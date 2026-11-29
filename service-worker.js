@@ -1,4 +1,4 @@
-const CACHE_NAME = "jon2-iphone-shell-v7";
+const CACHE_NAME = "jon2-iphone-shell-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
