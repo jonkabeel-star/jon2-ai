@@ -1401,3 +1401,36 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 
 </body>
 </html>
+
+/* Stable chat viewport: keep the header and composer anchored while only messages scroll */
+html,body{height:100%;overscroll-behavior:none}
+body:has(#assistant.j2-active){height:100dvh;overflow:hidden}
+#assistant.j2-active{
+ height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ padding-top:74px!important;padding-bottom:10px!important;
+}
+#assistant.j2-active .chat-shell{
+ flex:1 1 auto!important;display:flex!important;flex-direction:column!important;
+ min-height:0!important;height:100%!important;max-height:100%!important;overflow:hidden!important;
+}
+#assistant.j2-active .chat-top{flex:0 0 auto!important}
+#assistant.j2-active .messages{
+ flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch!important;scrollbar-gutter:stable;
+}
+#assistant.j2-active .composer{
+ position:relative!important;inset:auto!important;flex:0 0 auto!important;
+ margin-top:0!important;z-index:5!important;
+}
+#assistant.j2-active .status-note{flex:0 0 auto!important;margin-bottom:0!important}
+#assistant.j2-active .composer-field{transform:none!important}
+@media(max-width:760px){
+ #assistant.j2-active{padding:66px 10px 8px!important}
+ #assistant.j2-active .chat-shell{border-radius:18px!important}
+ #assistant.j2-active .chat-top{padding:10px 12px!important}
+ #assistant.j2-active .messages{padding:12px 7px!important}
+ #assistant.j2-active .composer{padding:7px 8px 9px!important}
+ #assistant.j2-active .status-note{padding:0 10px 8px!important}
+}
