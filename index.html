@@ -305,6 +305,78 @@ header{border-bottom-color:rgba(146,171,226,.13);backdrop-filter:blur(18px)}
  #assistant .composer button#send{width:100%;min-height:50px}
 }
 
+
+/* Signature Jon2 chat experience */
+#assistant{max-width:1120px;margin-inline:auto;padding-inline:12px}
+#assistant .section-head{margin-bottom:22px}
+#assistant .section-head h2{font-size:clamp(25px,4vw,36px);letter-spacing:-.7px}
+#assistant .section-head p{font-size:13px;line-height:1.9}
+#assistant .chat-shell{
+ border:1px solid rgba(135,160,255,.36)!important;border-radius:30px!important;
+ background:linear-gradient(155deg,#111d36 0%,#0b1427 52%,#09111f 100%)!important;
+ box-shadow:0 35px 100px rgba(0,0,0,.48),0 0 0 1px rgba(103,133,255,.07),0 0 70px rgba(80,112,255,.12)!important;
+ position:relative;isolation:isolate
+}
+#assistant .chat-shell:before{content:"";position:absolute;inset:0 12% auto;height:1px;background:linear-gradient(90deg,transparent,#9daeff,#66f2e0,transparent);z-index:1}
+#assistant .local-model-panel{margin:18px 20px 0!important;border:1px solid rgba(119,147,219,.17)!important;border-radius:16px!important;background:rgba(5,12,26,.52)!important;padding:12px 16px!important}
+#assistant .chat-top{padding:21px 24px!important;border-bottom:1px solid rgba(138,164,225,.14)!important}
+#assistant .chat-avatar{width:48px!important;height:48px!important;border-radius:17px!important;box-shadow:0 0 0 6px rgba(117,143,255,.08),0 10px 30px rgba(88,116,244,.32)!important}
+#assistant .messages{height:390px!important;padding:27px!important;background:radial-gradient(ellipse at 50% 0%,rgba(83,113,213,.07),transparent 55%)}
+#assistant .msg{font-size:15px!important;line-height:2.05!important;padding:16px 19px!important;border-radius:20px!important;max-width:min(82%,720px)!important}
+#assistant .bot{background:linear-gradient(135deg,rgba(31,47,78,.98),rgba(20,32,55,.98))!important;border:1px solid rgba(140,165,222,.17)!important}
+#assistant .user{background:linear-gradient(135deg,#536fca,#354d91)!important;border:1px solid rgba(181,196,255,.26)!important;box-shadow:0 12px 30px rgba(48,73,155,.22)}
+#assistant .composer-label{display:flex;align-items:center;gap:9px;padding:18px 22px 10px;color:#dfe7ff;font-size:13px;font-weight:750}
+#assistant .composer-spark{color:#75f0e2;font-size:18px;text-shadow:0 0 18px rgba(95,239,224,.6)}
+#assistant .composer-hint{margin-inline-start:auto;color:#8294bc;font-size:10px;font-weight:600;letter-spacing:.7px;direction:ltr}
+#assistant .composer{
+ display:flex!important;align-items:stretch!important;gap:12px!important;
+ padding:8px 18px 19px!important;border:0!important;background:transparent!important
+}
+#assistant .composer-field{
+ flex:1;min-width:0;display:flex;align-items:center;gap:12px;
+ border:1px solid rgba(137,164,239,.32);border-radius:23px;padding:8px 15px;
+ background:linear-gradient(145deg,rgba(5,12,26,.98),rgba(15,26,49,.98));
+ box-shadow:inset 0 2px 14px rgba(0,0,0,.26),0 12px 34px rgba(0,0,0,.16);
+ transition:border-color .2s,box-shadow .2s,transform .2s
+}
+#assistant .composer-field:focus-within{border-color:#8ca3ff;box-shadow:0 0 0 4px rgba(124,149,255,.13),0 0 36px rgba(93,125,255,.17),inset 0 2px 14px rgba(0,0,0,.22);transform:translateY(-1px)}
+#assistant .composer-leading{font-size:22px;color:#8ea6ff;text-shadow:0 0 18px rgba(116,145,255,.55)}
+#assistant .composer textarea#input{
+ flex:1!important;width:100%;min-width:0;min-height:76px!important;max-height:190px!important;
+ padding:18px 4px!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;color:#fff!important;
+ font-size:16px!important;line-height:1.8!important;resize:vertical!important
+}
+#assistant .composer textarea#input:focus{outline:none!important;border:0!important;box-shadow:none!important}
+#assistant .composer textarea#input::placeholder{color:#8999ba!important;opacity:1}
+#assistant .composer textarea#input:disabled{opacity:.78!important;cursor:not-allowed}
+#assistant .composer-shortcut{border:1px solid rgba(138,161,220,.2);border-radius:9px;padding:5px 8px;color:#8293b8;font-size:10px;font-weight:800;direction:ltr}
+#assistant .composer button#send{
+ min-width:124px!important;display:flex!important;align-items:center;justify-content:center;gap:10px;
+ padding:0 22px!important;border:1px solid rgba(205,215,255,.35)!important;border-radius:21px!important;
+ background:linear-gradient(145deg,#91a5ff 0%,#6e83f4 48%,#5369d9 100%)!important;
+ color:white!important;font-size:15px!important;font-weight:900!important;
+ box-shadow:0 14px 32px rgba(77,103,222,.34),inset 0 1px 0 rgba(255,255,255,.38)!important;
+ transition:transform .2s,filter .2s,box-shadow .2s
+}
+#assistant .composer button#send .send-icon{font-size:20px;transform:rotate(180deg)}
+#assistant .composer button#send:not(:disabled):hover{transform:translateY(-3px);filter:brightness(1.1);box-shadow:0 19px 40px rgba(77,103,222,.48),0 0 26px rgba(94,230,220,.17)!important}
+#assistant .composer button#send:disabled{opacity:.58!important;cursor:not-allowed;filter:saturate(.75)}
+#assistant .status-note{padding:0 24px 20px!important;color:#8494b5!important}
+@media(max-width:680px){
+ #assistant{padding-inline:0}
+ #assistant .chat-shell{border-radius:22px!important}
+ #assistant .messages{height:340px!important;padding:16px!important}
+ #assistant .msg{max-width:92%!important;font-size:14px!important}
+ #assistant .composer{padding:7px 11px 14px!important;gap:9px!important}
+ #assistant .composer-field{gap:8px;padding:7px 11px;border-radius:17px}
+ #assistant .composer textarea#input{min-height:68px!important;font-size:14px!important;padding:12px 2px!important}
+ #assistant .composer button#send{min-width:78px!important;padding:0 13px!important;border-radius:17px!important;flex-direction:column;gap:2px;font-size:11px!important}
+ #assistant .composer button#send .send-icon{font-size:18px}
+ #assistant .composer-hint{font-size:9px}
+ #assistant .local-model-panel{margin:12px 12px 0!important}
+}
+
 </style>
 </head>
 <body>
@@ -372,7 +444,8 @@ header{border-bottom-color:rgba(146,171,226,.13);backdrop-filter:blur(18px)}
     </div>
     <div class="chat-top"><div class="chat-title"><div class="chat-avatar">J2</div><div><strong data-t="assistantName">المساعد الذكي</strong><small id="status" data-t="offline">الخادم غير متصل حاليًا</small></div></div><button class="clear" id="clear" data-t="clear">مسح المحادثة</button></div>
     <div class="messages" id="messages" aria-live="polite"><div class="msg bot" data-t="welcome">أهلًا بك! المحادثة العامة ترد الآن بردود محدودة بالقواعد، وليست من النموذج الأصلي.</div></div>
-    <form class="composer" id="form"><textarea id="input" placeholder="الردود متوقفة حتى جاهزية محرك Jon2 الأصلي" data-ph="placeholder" maxlength="2000" required disabled></textarea><button class="send" id="send" type="submit" data-t="send" disabled>إرسال ↑</button></form>
+    <div class="composer-label"><span class="composer-spark">✦</span><span>مساحة أفكارك تبدأ من هنا</span><span class="composer-hint">Jon2 AI · Arabic first</span></div>
+    <form class="composer" id="form"><div class="composer-field"><span class="composer-leading">✧</span><textarea id="input" placeholder="اكتب سؤالك أو فكرتك هنا..." data-ph="placeholder" maxlength="2000" required disabled></textarea><span class="composer-shortcut">J2</span></div><button class="send" id="send" type="submit" data-t="send" disabled><span class="send-icon">➤</span><span>إرسال</span></button></form>
     <div class="status-note" id="statusNote" data-t="chatNote">الردود الحالية محدودة بالقواعد ولا تمثل قدرات النموذج الأصلي.</div>
   </div>
 </section>
