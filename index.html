@@ -1082,6 +1082,14 @@ document.getElementById("clear").addEventListener("click", async () => {
   sessionId = crypto.randomUUID();
   chatMessages = [];
   jon2SessionFacts = {};
+  const currentChat = chatHistory.find(item => item.id === activeChatId);
+  if (currentChat) {
+    currentChat.title = lang === "ar" ? "محادثة جديدة" : "New chat";
+    currentChat.sessionId = sessionId;
+    currentChat.messages = [];
+    currentChat.draft = "";
+    currentChat.sessionFacts = {};
+  }
   addMessage(translations[lang].welcome, "bot");
 });
 
