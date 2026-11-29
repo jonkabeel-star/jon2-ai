@@ -425,6 +425,17 @@ header{border-bottom-color:rgba(146,171,226,.13);backdrop-filter:blur(18px)}
  #assistant .composer button#send{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
 }
 
+
+/* Right-aligned send control, integrated into the composer */
+#assistant .composer-field{direction:rtl!important}
+#assistant .composer button#send{order:0!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;border-radius:14px!important;background:linear-gradient(145deg,#8d9fff 0%,#647cf2 52%,#4c62d7 100%)!important;color:#fff!important;border:1px solid rgba(210,220,255,.42)!important;box-shadow:0 5px 15px rgba(89,112,235,.28),inset 0 1px 0 rgba(255,255,255,.32)!important;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important}
+#assistant .composer textarea#input{order:1!important;text-align:right!important}
+#assistant .composer-leading{order:2!important}
+#assistant .composer button#send .send-icon{font-size:22px!important;line-height:1!important;transform:none!important;color:#fff!important}
+#assistant .composer button#send:disabled{opacity:.72!important;filter:saturate(.78)!important;background:linear-gradient(145deg,#8293e9,#586fdc)!important}
+#assistant .composer button#send:not(:disabled):hover{transform:translateY(-1px) scale(1.04)!important;filter:brightness(1.12)!important;box-shadow:0 7px 20px rgba(89,112,235,.4),0 0 0 3px rgba(126,151,255,.12)!important}
+@media(max-width:760px){#assistant .composer button#send{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;border-radius:13px!important}}
+
 </style>
 </head>
 <body>
@@ -493,7 +504,7 @@ header{border-bottom-color:rgba(146,171,226,.13);backdrop-filter:blur(18px)}
     <div class="chat-top"><div class="chat-title"><div class="chat-avatar">J2</div><div><strong data-t="assistantName">المساعد الذكي</strong><small id="status" data-t="offline">الخادم غير متصل حاليًا</small></div></div><button class="clear" id="clear" data-t="clear">مسح المحادثة</button></div>
     <div class="messages" id="messages" aria-live="polite"><div class="msg bot" data-t="welcome">أهلًا بك! المحادثة العامة ترد الآن بردود محدودة بالقواعد، وليست من النموذج الأصلي.</div></div>
     <div class="composer-label"><span class="composer-spark">✦</span><span>مساحة أفكارك تبدأ من هنا</span><span class="composer-hint">Jon2 AI · Arabic first</span></div>
-    <form class="composer" id="form"><div class="composer-field"><span class="composer-leading" aria-hidden="true">✧</span><textarea id="input" placeholder="اكتب سؤالك أو فكرتك هنا..." data-ph="placeholder" maxlength="2000" required disabled></textarea><button class="send" id="send" type="submit" data-t="send" aria-label="إرسال" title="إرسال" disabled><span class="send-icon" aria-hidden="true">➤</span></button></div></form>
+    <form class="composer" id="form"><div class="composer-field"><span class="composer-leading" aria-hidden="true">✧</span><textarea id="input" placeholder="اكتب سؤالك أو فكرتك هنا..." data-ph="placeholder" maxlength="2000" required disabled></textarea><button class="send" id="send" type="submit" data-t="send" aria-label="إرسال" title="إرسال" disabled><span class="send-icon" aria-hidden="true">↑</span></button></div></form>
     <div class="status-note" id="statusNote" data-t="chatNote">الردود الحالية محدودة بالقواعد ولا تمثل قدرات النموذج الأصلي.</div>
   </div>
 </section>
