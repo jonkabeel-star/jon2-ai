@@ -160,6 +160,13 @@ footer{display:none}
 .j2-side-brand .logo{width:32px;height:32px;font-size:14px}
 .j2-side-btn{width:100%;display:flex;align-items:center;gap:11px;border:0;border-radius:10px;background:transparent;color:#e8e8e8;text-align:right;padding:12px 13px;font-size:13px}
 .j2-side-btn:hover,.j2-side-btn.active{background:#2b2b2b}
+.j2-history{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0;max-height:42vh;padding:4px 2px}
+.j2-history-title{color:#999;font-size:11px;padding:10px 10px 5px}
+.j2-history-item{display:flex;align-items:center;gap:4px;border-radius:9px}
+.j2-history-item.active{background:#303030}
+.j2-history-open{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:#ddd;text-align:right;padding:10px;font-size:12px}
+.j2-history-delete{flex:0 0 30px;border:0;background:transparent;color:#999;padding:7px;border-radius:7px}
+.j2-history-delete:hover{background:#493030;color:#fff}
 .j2-side-muted{color:#999;font-size:11px;padding:20px 12px 5px}
 .j2-side-footer{margin-top:auto;border-top:1px solid #333;padding-top:12px;color:#999;font-size:11px;line-height:1.8}
 .j2-mobile-menu{display:none;border:0;background:transparent;color:#eee;font-size:22px;padding:8px}
@@ -527,7 +534,7 @@ html, body, #assistant, #assistant * {
 </style>
 </head>
 <body>
-<aside id="jon2Sidebar" aria-label="قائمة Jon2"><div class="j2-side-brand"><div class="logo">J2</div><span>Jon2 AI</span></div><button class="j2-side-btn" id="j2NewChat">＋ محادثة جديدة</button><button class="j2-side-btn active" data-j2-view="assistant">▤ المحادثة</button><button class="j2-side-btn" data-j2-view="search">⌕ البحث في الويب</button><button class="j2-side-btn" data-j2-view="tools">✧ استوديو الأدوات</button><button class="j2-side-btn" data-j2-view="videoStudio">🎬 استوديو الفيديو</button><button class="j2-side-btn" data-j2-view="imageStudio">🎨 استوديو الصور</button><button class="j2-side-btn" data-j2-view="voiceStudio">🎙️ الصوت والتعليق</button><button class="j2-side-btn" data-j2-view="automationStudio">▶️ تجهيز ونشر يوتيوب</button><button class="j2-side-btn" data-j2-view="jon2ApiSettings">⚙ إعدادات API</button><div class="j2-side-muted">Jon2 AI · معاينة تصميم</div><div class="j2-side-footer">Jon2 AI Studio</div></aside><div class="wrap">
+<aside id="jon2Sidebar" aria-label="قائمة Jon2"><div class="j2-side-brand"><div class="logo">J2</div><span>Jon2 AI</span></div><button class="j2-side-btn" id="j2NewChat">＋ محادثة جديدة</button><div class="j2-history-title">سجل المحادثات</div><div class="j2-history" id="j2ChatHistory" aria-label="سجل المحادثات"></div><button class="j2-side-btn active" data-j2-view="assistant">▤ المحادثة</button><button class="j2-side-btn" data-j2-view="search">⌕ البحث في الويب</button><button class="j2-side-btn" data-j2-view="tools">✧ استوديو الأدوات</button><button class="j2-side-btn" data-j2-view="videoStudio">🎬 استوديو الفيديو</button><button class="j2-side-btn" data-j2-view="imageStudio">🎨 استوديو الصور</button><button class="j2-side-btn" data-j2-view="voiceStudio">🎙️ الصوت والتعليق</button><button class="j2-side-btn" data-j2-view="automationStudio">▶️ تجهيز ونشر يوتيوب</button><button class="j2-side-btn" data-j2-view="jon2ApiSettings">⚙ إعدادات API</button><div class="j2-side-muted">Jon2 AI · معاينة تصميم</div><div class="j2-side-footer">Jon2 AI Studio</div></aside><div class="wrap">
 <header>
   <a class="brand" href="#" aria-label="Jon2 AI home"><div class="logo">J2</div><div><div class="brand-name">Jon2 AI</div><div class="brand-sub" data-t="brandSub">منصتك للإبداع بالذكاء الاصطناعي</div></div></a>
   <div class="header-actions"><button class="j2-mobile-menu" id="j2MenuToggle" aria-label="فتح القائمة">☰</button><a class="nav-link" href="#search" data-t="searchNav">البحث</a><a class="nav-link" href="#assistant" data-t="assistantNav">المحادثة العامة</a><a class="nav-link" href="#tools" data-t="toolsNav">الأدوات</a><button class="lang" id="language">English 🌐</button></div>
@@ -668,6 +675,9 @@ brandSub:"Your AI-powered creative space",toolsNav:"Tools",eyebrow:"A creative s
 const STORAGE_KEY = "jon2_ai_site_state_v2";
 const LEGACY_STORAGE_KEY = "jon2_ai_site_state_v1";
 const MAX_SAVED_MESSAGES = 100;
+const CHAT_HISTORY_KEY = "jon2_chat_history_v1";
+let chatHistory = [];
+let activeChatId = "";
 // Set window.JON2_API_BASE_URL in the page before this script when the API host is deployed.
 const API_BASE_URL = (() => {
   const configured = String(window.JON2_API_BASE_URL || (location.hostname.endsWith("github.io") ? "" : location.origin)).trim();
@@ -720,6 +730,22 @@ function loadSavedState() {
 
 function saveState() {
   try {
+    if (activeChatId) {
+      const current = chatHistory.find(item => item.id === activeChatId);
+      if (current) {
+        current.sessionId = sessionId;
+        current.messages = chatMessages.slice(-MAX_SAVED_MESSAGES);
+        current.draft = document.getElementById("input")?.value.slice(0, 2000) || "";
+        current.sessionFacts = jon2SessionFacts;
+        current.updatedAt = Date.now();
+        const firstUser = current.messages.find(item => item.kind === "user" && item.text.trim());
+        if (firstUser && (!current.title || current.title === "محادثة جديدة" || current.title === "New chat")) {
+          current.title = firstUser.text.trim().replace(/\s+/g, " ").slice(0, 42);
+        }
+        localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify({version:1,activeChatId,items:chatHistory.slice(-100)}));
+        renderChatHistory();
+      }
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       version: 2,
       sessionId,
@@ -732,6 +758,116 @@ function saveState() {
     console.warn("Jon2 AI could not save state in this browser.", error);
   }
 }
+
+function renderChatHistory() {
+  const list = document.getElementById("j2ChatHistory");
+  if (!list) return;
+  list.replaceChildren();
+  [...chatHistory].sort((a,b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach(item => {
+    const row = document.createElement("div");
+    row.className = "j2-history-item" + (item.id === activeChatId ? " active" : "");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "j2-history-open";
+    open.textContent = item.title || (lang === "ar" ? "محادثة جديدة" : "New chat");
+    open.title = open.textContent;
+    open.addEventListener("click", () => switchChat(item.id));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "j2-history-delete";
+    remove.textContent = "×";
+    remove.title = lang === "ar" ? "حذف المحادثة" : "Delete chat";
+    remove.setAttribute("aria-label", remove.title);
+    remove.addEventListener("click", event => {
+      event.stopPropagation();
+      if (!window.confirm(lang === "ar" ? "هل تريد حذف هذه المحادثة نهائيًا من هذا الجهاز؟" : "Delete this chat from this device?")) return;
+      chatHistory = chatHistory.filter(chat => chat.id !== item.id);
+      if (activeChatId === item.id) {
+        activeChatId = "";
+        if (chatHistory.length) switchChat([...chatHistory].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0].id);
+        else createNewChat();
+      } else {
+        localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify({version:1,activeChatId,items:chatHistory}));
+        renderChatHistory();
+      }
+    });
+    row.append(open, remove);
+    list.appendChild(row);
+  });
+}
+
+function initializeChatHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHAT_HISTORY_KEY) || "null");
+    if (saved && saved.version === 1 && Array.isArray(saved.items)) {
+      chatHistory = saved.items.filter(item => item && typeof item.id === "string" && Array.isArray(item.messages))
+        .slice(-100);
+      activeChatId = typeof saved.activeChatId === "string" ? saved.activeChatId : "";
+    }
+  } catch (error) {
+    console.warn("Jon2 chat history could not be read.", error);
+  }
+  if (!chatHistory.length) {
+    activeChatId = crypto.randomUUID();
+    chatHistory = [{
+      id: activeChatId,
+      sessionId: sessionId || crypto.randomUUID(),
+      title: "محادثة جديدة",
+      messages: chatMessages.slice(-MAX_SAVED_MESSAGES),
+      draft: savedDraft,
+      sessionFacts: jon2SessionFacts,
+      updatedAt: Date.now()
+    }];
+  }
+  let current = chatHistory.find(item => item.id === activeChatId);
+  if (!current) {
+    current = chatHistory[0];
+    activeChatId = current.id;
+  }
+  sessionId = current.sessionId || crypto.randomUUID();
+  chatMessages = Array.isArray(current.messages) ? current.messages.slice(-MAX_SAVED_MESSAGES) : [];
+  savedDraft = typeof current.draft === "string" ? current.draft : "";
+  jon2SessionFacts = current.sessionFacts && typeof current.sessionFacts === "object" ? current.sessionFacts : {};
+  renderChatHistory();
+}
+
+function switchChat(id) {
+  if (id === activeChatId) return;
+  saveState();
+  const selected = chatHistory.find(item => item.id === id);
+  if (!selected) return;
+  stopJon2Speech();
+  activeChatId = selected.id;
+  sessionId = selected.sessionId || crypto.randomUUID();
+  chatMessages = Array.isArray(selected.messages) ? selected.messages.slice(-MAX_SAVED_MESSAGES) : [];
+  savedDraft = typeof selected.draft === "string" ? selected.draft : "";
+  jon2SessionFacts = selected.sessionFacts && typeof selected.sessionFacts === "object" ? selected.sessionFacts : {};
+  document.getElementById("input").value = savedDraft;
+  if (!chatMessages.length) chatMessages = [{text:translations[lang].welcome,kind:"bot"}];
+  renderMessages();
+  saveState();
+  renderChatHistory();
+  document.getElementById("assistant")?.scrollIntoView({block:"start"});
+}
+
+function createNewChat() {
+  saveState();
+  stopJon2Speech();
+  activeChatId = crypto.randomUUID();
+  sessionId = crypto.randomUUID();
+  chatMessages = [{text:translations[lang].welcome,kind:"bot"}];
+  jon2SessionFacts = {};
+  savedDraft = "";
+  document.getElementById("input").value = "";
+  chatHistory.push({id:activeChatId,sessionId,title:"محادثة جديدة",messages:chatMessages.slice(),draft:"",sessionFacts:{},updatedAt:Date.now()});
+  chatHistory = chatHistory.slice(-100);
+  renderMessages();
+  saveState();
+  renderChatHistory();
+  document.getElementById("input").focus();
+}
+
+window.JON2_NEW_CHAT = createNewChat;
 
 function setLang(next) {
   lang = next;
@@ -1240,6 +1376,7 @@ document.getElementById("form").addEventListener("submit", async event => {
 });
 
 loadSavedState();
+initializeChatHistory();
 setLang(lang);
 updateChatNote();
 syncChatControls();
@@ -1456,8 +1593,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  buttons.forEach(btn=>btn.addEventListener('click',()=>showView(btn.dataset.j2View)));
  document.getElementById('j2NewChat')?.addEventListener('click',()=>{
    showView('assistant');
-   document.getElementById('clear')?.click();
-   document.getElementById('input')?.focus();
+   window.JON2_NEW_CHAT?.();
  });
  menu?.addEventListener('click',()=>sidebar?.classList.toggle('open'));
  document.addEventListener('click',e=>{
