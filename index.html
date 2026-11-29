@@ -458,6 +458,64 @@ html { scroll-behavior: auto !important; }
   overflow-anchor: none;
   scroll-behavior: auto !important;
 }
+
+/* Mobile chat: keep the app frame fixed; scroll only the message history */
+@media (max-width: 760px) {
+  body.j2-chat-viewport {
+    height: 100%;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+  body.j2-chat-viewport #assistant {
+    position: fixed !important;
+    inset: 58px 0 auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: calc(var(--j2-visual-height, 100dvh) - 58px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 12px 8px !important;
+    margin: 0 !important;
+  }
+  body.j2-chat-viewport #assistant .chat-shell {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  body.j2-chat-viewport #assistant .local-model-panel,
+  body.j2-chat-viewport #assistant .chat-top,
+  body.j2-chat-viewport #assistant .composer,
+  body.j2-chat-viewport #assistant .status-note {
+    flex: 0 0 auto !important;
+  }
+  body.j2-chat-viewport #assistant .messages {
+    flex: 1 1 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scroll-behavior: auto !important;
+  }
+  body.j2-chat-viewport #assistant .composer {
+    position: relative !important;
+    inset: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1382,6 +1440,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  const buttons=[...document.querySelectorAll('[data-j2-view]')];
  const views=['assistant','search','tools','videoStudio','imageStudio','voiceStudio','automationStudio','jon2ApiSettings'];
  function showView(id){
+   document.body.classList.toggle('j2-chat-viewport',id==='assistant');
    views.forEach(name=>{const el=document.getElementById(name);if(el)el.classList.toggle('j2-active',name===id)});
    buttons.forEach(btn=>btn.classList.toggle('active',btn.dataset.j2View===id));
    if(sidebar)sidebar.classList.remove('open');
@@ -1418,6 +1477,25 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  });
  studioIds.forEach(id=>document.getElementById(id)?.addEventListener('change',saveStudioDraft));
  showView('assistant');
+})();
+</script>
+
+
+<script>
+/* Track the iPhone's visible viewport as the keyboard opens and closes. */
+(function () {
+  const root = document.documentElement;
+  const viewport = window.visualViewport;
+  function syncJon2ChatViewport() {
+    const height = viewport ? viewport.height : window.innerHeight;
+    root.style.setProperty("--j2-visual-height", Math.max(0, height) + "px");
+  }
+  syncJon2ChatViewport();
+  if (viewport) {
+    viewport.addEventListener("resize", syncJon2ChatViewport, { passive: true });
+    viewport.addEventListener("scroll", syncJon2ChatViewport, { passive: true });
+  }
+  window.addEventListener("resize", syncJon2ChatViewport, { passive: true });
 })();
 </script>
 
