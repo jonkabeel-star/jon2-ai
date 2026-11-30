@@ -19,7 +19,7 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes("voice-one-button") && html.includes("توليد الصوت وتشغيله"), "voice UI must expose one primary generate-and-play action");
   assert.ok(html.includes("voice-hidden-control"), "secondary legacy controls must be hidden without removing engine hooks");
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=22"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=23"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()') && engine.includes('generateBtn.disabled = !textInput.value.trim() || busy'), "single generate action must activate when text is entered and disable while busy");
 });
@@ -28,9 +28,10 @@ test("service worker app shell includes the voice engine", () => {
   assert.ok(worker.includes('"./voice-engine.js?v=22"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
+  assert.ok(worker.includes('"./voice/text-normalization.js"'), "offline app shell must cache Arabic text normalization");
   assert.ok(worker.includes('"./voice/vendor/rawi_v2.int8.onnx"') && worker.includes('"./voice/vendor/rawi_v2.vocab.json"'), "offline app shell must cache the local Arabic diacritizer and vocabulary");
   assert.ok(worker.includes('"./voice/vendor/RAWI-APACHE-2.0.txt"'), "offline app shell must cache the model license notice");
-  assert.ok(worker.includes('jon2-iphone-shell-v23'));
+  assert.ok(worker.includes('jon2-iphone-shell-v24'));
   assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
   assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
@@ -41,6 +42,8 @@ test("service worker app shell includes the voice engine", () => {
 test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/nabra-tts.js"));
   assert.ok(engine.includes("./voice/audio-quality.js"), "speech PCM quality conditioning must run locally before WAV encoding");
+  assert.ok(engine.includes("./voice/text-normalization.js") && engine.includes("normalizeSpeechText(text)"), "Arabic text must be normalized before synthesis");
+  assert.ok(engine.includes("tts.stream(speechText, { speed: SPEECH_SPEED })"), "Nabra must receive the normalized text");
   assert.ok(engine.includes("enhanceSpeechPcm(audio, sampleRate)"), "generated PCM must be conditioned before export");
   assert.ok(engine.includes("let tts = await loadEngine()"), "backend fallback must reassign the active TTS instance safely");
   assert.ok(engine.includes("./voice/vendor/ort/"));
@@ -65,7 +68,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(guard.includes('textInput.addEventListener("input", syncButton)'), "independent guard must enable generation on input even if the module fails");
   assert.ok(guard.includes("stopImmediatePropagation"), "guard must prevent a dead generate click from being silently ignored");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
-  assert.ok(engine.includes("tts.stream(text, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
+  assert.ok(engine.includes("tts.stream(speechText, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
   assert.ok(engine.includes("const SPEECH_SPEED = 0.88"), "speaking rate must be slower than the default rate");
   assert.ok(engine.includes("تم تجهيز المقطع"), "synthesis must report chunk-level progress instead of appearing frozen");
   assert.ok(engine.includes("استغرق التحويل") && engine.includes("elapsed"), "synthesis must report measured conversion time");
