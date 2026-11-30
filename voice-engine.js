@@ -1,5 +1,5 @@
 /* Jon2 local Arabic TTS — text is synthesized in-browser; no text API is called. */
-import { enhanceSpeechPcm } from "./voice/audio-quality.js";
+import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.js";
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -210,7 +210,7 @@ import { enhanceSpeechPcm } from "./voice/audio-quality.js";
       }
       const conditioned = enhanceSpeechPcm(audio, sampleRate);
       const cleanAudio = conditioned.audio;
-      const wav = tts.toWav(cleanAudio);
+      const wav = encodeVerifiedPcm16Wav(cleanAudio, sampleRate);
       if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
       showBlob(wav, cleanAudio, sampleRate);
       const duration = conditioned.after.durationSeconds.toFixed(1);
