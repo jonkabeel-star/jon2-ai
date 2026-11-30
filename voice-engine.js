@@ -238,8 +238,19 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
       if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
       showBlob(wav, cleanAudio, sampleRate);
       const duration = conditioned.after.durationSeconds.toFixed(1);
+      // Attempt automatic playback after synthesis. iOS Safari may block
+      // playback after async model inference; the native player remains the fallback.
+      audioEl.pause();
+      audioEl.muted = false;
+      audioEl.volume = 1;
+      audioEl.currentTime = 0;
+      const autoPlayback = audioEl.play();
+      if (autoPlayback && typeof autoPlayback.then === "function") {
+        autoPlayback.then(() => say("الصوت جاهز ويعمل الآن."))
+          .catch(() => say("الصوت جاهز. اضغط تشغيل في مشغل الصوت إذا منع Safari التشغيل التلقائي."));
+      }
       const elapsed = ((performance.now() - synthesisStartedAt) / 1000).toFixed(1);
-      say("تم توليد الصوت بمعدل أهدأ — مدة الصوت " + duration + " ثانية، وزمن التحويل " + elapsed + " ثانية. يمكنك الاستماع أو تنزيل WAV أو MP3.");
+      say("تم تجهيز الصوت — " + duration + " ثانية. استغرق التحويل " + elapsed + " ثانية.");
       return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
