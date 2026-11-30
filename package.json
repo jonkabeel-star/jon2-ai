@@ -10,7 +10,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "lamejs": "1.2.1",
-    "nabra-tts": "0.1.0",
+    "nabra-tts": "git+https://github.com/Oddadmix/nabra-tts.git#16b5281ce61993df3526740990cf845a3f3036f4",
     "onnxruntime-web": "1.30.0"
   }
 }
