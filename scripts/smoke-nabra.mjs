@@ -1,10 +1,15 @@
 import { NabraTTS } from "../voice/vendor/nabra-tts.js";
 import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "../voice/audio-quality.js";
 
+// Regression coverage for representative Arabic text shapes. These checks verify
+// phonemizer output and valid audible PCM/WAV; they do not score human naturalness.
 const samples = [
-  { label: "فصحى", text: "السَّلَامُ عَلَيْكُمْ. أَهْلًا بِكُمْ فِي جُون ٢." },
-  { label: "مصري", text: "أهلاً بيك، عامل إيه؟ النهارده هنجرّب جودة الصوت العربي في جون تو." },
-  { label: "ترقيم وأرقام", text: "الاختبار رقم ١: الصوت واضح؟ نعم، نراجع النطق ثم نكمل." }
+  { label: "فصحى مشكولة", text: "السَّلَامُ عَلَيْكُمْ. أَهْلًا بِكُمْ فِي جُون ٢." },
+  { label: "مصري يومي", text: "أهلاً بيك، عامل إيه؟ النهارده هنجرّب جودة الصوت العربي في جون تو." },
+  { label: "فصحى وجمل طويلة", text: "يسعدنا أن نرحّب بكم في استوديو جون تو. نعمل الآن على تحسين وضوح النطق، مع الحفاظ على هدوء الصوت وتوازن مستواه، ومن دون تغيير معنى النص." },
+  { label: "ترقيم ووقفات", text: "لحظة... هل الصوت واضح؟ نعم! خُذ نفسًا، ثم أكمل القراءة بهدوء." },
+  { label: "أرقام وتاريخ", text: "الاختبار رقم ١٢، بتاريخ ٣٠ نوفمبر ٢٠٢٦، والنتيجة تُراجع قبل اعتمادها." },
+  { label: "تعليمات مصرية", text: "خلّينا نسمع الجملة دي للآخر، وبعدها نراجع وضوح الحروف والوقفات من غير ما نستعجل." }
 ];
 const wasmPaths = new URL("../voice/vendor/ort/", import.meta.url).href;
 let tts;
@@ -45,9 +50,9 @@ try {
     let payloadPeak = 0;
     let payloadSquares = 0;
     for (let offset = 44; offset + 1 < header.length; offset += 2) {
-      const sample = Math.abs(view.getInt16(offset, true));
-      if (sample > payloadPeak) payloadPeak = sample;
-      payloadSquares += sample * sample;
+      const sampleValue = Math.abs(view.getInt16(offset, true));
+      if (sampleValue > payloadPeak) payloadPeak = sampleValue;
+      payloadSquares += sampleValue * sampleValue;
     }
     const payloadRms = Math.sqrt(payloadSquares / Math.max(1, (header.length - 44) / 2));
     if (riff !== "RIFF" || wave !== "WAVE" || wav.size <= 44 || payloadPeak < 1 || payloadRms < 1) {
@@ -78,7 +83,7 @@ try {
     reports
   }, null, 2));
   if (reports.length !== samples.length) throw new Error("Not all Arabic speech quality samples passed.");
-  } catch (error) {
+} catch (error) {
   console.error("Voice audio smoke test failed:", error);
   process.exitCode = 1;
 } finally {
