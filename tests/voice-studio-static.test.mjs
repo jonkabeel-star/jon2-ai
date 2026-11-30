@@ -17,16 +17,18 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=20"></script>'));
+  assert.ok(html.includes("voice-one-button") && html.includes("توليد الصوت وتشغيله"), "voice UI must expose one primary generate-and-play action");
+  assert.ok(html.includes("voice-hidden-control"), "secondary legacy controls must be hidden without removing engine hooks");
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=21"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>') && html.includes("توليد الصوت</button>"), "generate action must remain disabled until the engine is ready");
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=20"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=21"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v21'));
+  assert.ok(worker.includes('jon2-iphone-shell-v22'));
   assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
   assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
@@ -70,14 +72,15 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("loadEngine(engineAttemptIndex + 1)"), "non-finite PCM must retry using the next FP32/WASM backend");
   assert.ok(engine.includes("بعد تجربة أوضاع التشغيل المتوافقة"), "invalid PCM must remain a hard failure if all backends fail");
   assert.ok(engine.includes("audioEl.load()"), "generated WAV must be reloaded before playback");
-  assert.ok(engine.includes('generateBtn.addEventListener("click"'), "generation must be a separate user action");
-  assert.ok(engine.includes('playBtn.addEventListener("click"'), "playback must require its own explicit user tap after generation");
+  assert.ok(engine.includes('generateBtn.addEventListener("click"'), "single primary action must trigger synthesis");
+  assert.ok(engine.includes("const autoPlayback = audioEl.play()"), "generated speech should attempt automatic playback");
+  assert.ok(engine.includes('playBtn.addEventListener("click"'), "legacy playback fallback handler must remain available");
   assert.ok(engine.includes("const nativePlayback = audioEl.play()"), "iPhone Safari must start native WAV playback directly inside the play tap");
   assert.ok(engine.includes("const audioContextUnlock = unlockPlaybackAudio()"), "Web Audio fallback must also be unlocked from the play tap");
   assert.ok(engine.includes("if (context.state !== \"running\") await context.resume()"), "resume Web Audio immediately before playback");
   assert.ok(engine.includes("trying Web Audio"), "fall back to Web Audio if native WAV playback fails");
   assert.ok(engine.includes("audioEl.volume = 1"), "ensure native playback is not muted");
-  assert.ok(html.includes('id="jon2TtsPlay" disabled>▶ تشغيل الصوت</button>'), "dedicated playback control must be visible");
+  assert.ok(html.includes('id="jon2TtsPlay" disabled>تشغيل الصوت</button>'), "legacy playback fallback hook must remain in the DOM");
   assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
   assert.ok(engine.includes("text.length > 4000"));
   const mp3Handler = engine.split('mp3Btn?.addEventListener("click", async () => {')[1]?.split('textInput.addEventListener("input"')[0] ?? "";
