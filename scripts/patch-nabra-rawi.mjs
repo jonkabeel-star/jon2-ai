@@ -75,6 +75,7 @@ import { fetchCached } from './cache';
 const isMark = (value: string) => /\\p{M}/u.test(value);
 const isSymbol = (value: string) => /\\p{So}/u.test(value);
 const isLetter = (value: string) => /\\p{L}/u.test(value);
+const isTashkeel = (value: string) => /[ً-ْٰ]/u.test(value);
 const isAllowedTashkeel = (value: string) => [...value].every((mark) => /[ً-ْٰ]/u.test(mark));
 
 export class RawiV2Diacritizer {
@@ -132,7 +133,10 @@ export class RawiV2Diacritizer {
         if (logits.data[offset + cls] > logits.data[offset + best]) best = cls;
       }
       modelIndex++;
-      const hasHumanMark = i + 1 < original.length && isMark(original[i + 1]);
+      let hasHumanMark = false;
+      for (let j = i + 1; j < original.length && isMark(original[j]); j++) {
+        if (isTashkeel(original[j])) { hasHumanMark = true; break; }
+      }
       if (isLetter(ch) && !hasHumanMark) {
         const mark = this.classToMark[best] ?? '';
         if (isAllowedTashkeel(mark)) output += ch + mark;
@@ -157,7 +161,7 @@ export class RawiV2Diacritizer {
 
 function gitBlobSha(bytes) {
   return createHash("sha1")
-    .update(Buffer.concat([Buffer.from(`blob ${bytes.length}\\0`), Buffer.from(bytes)]))
+    .update(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), Buffer.from(bytes)]))
     .digest("hex");
 }
 
