@@ -648,12 +648,13 @@ html, body, #assistant, #assistant * {
       <label for="voiceStandaloneText">النص العربي المراد تحويله إلى صوت<textarea id="voiceStandaloneText" maxlength="4000" placeholder="اكتب النص العربي هنا... يُفضّل إضافة التشكيل للكلمات التي تحتمل أكثر من نطق."></textarea></label>
     </div>
     <div class="creator-actions">
-      <button class="creator-btn primary" type="button" id="jon2TtsPlay" disabled>توليد الصوت</button>
+      <button class="creator-btn primary" type="button" id="jon2TtsGenerate" disabled>توليد الصوت</button>
+      <button class="creator-btn" type="button" id="jon2TtsPlay" disabled>▶ تشغيل الصوت</button>
       <button class="creator-btn" type="button" id="jon2TtsLoad">تحميل المحرك مسبقًا</button>
       <button class="creator-btn" type="button" id="jon2TtsStop">إيقاف</button>
     </div>
     <progress id="jon2TtsProgress" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>
-    <audio id="jon2TtsAudio" controls preload="none" style="display:block;width:100%;margin-top:14px"></audio>
+    <audio id="jon2TtsAudio" controls playsinline preload="auto" style="display:block;width:100%;margin-top:14px"></audio>
     <div class="creator-actions" style="margin-top:12px">
       <button class="creator-btn" type="button" id="jon2TtsWav" disabled>تنزيل WAV</button>
       <button class="creator-btn" type="button" id="jon2TtsMp3" disabled>تنزيل MP3</button>
@@ -1689,6 +1690,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 })();
 </script>
 
-<script type="module" src="./voice-engine.js?v=14"></script>
+<script type="module" src="./voice-engine.js?v=15"></script>
 </body>
 </html>
