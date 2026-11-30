@@ -21,7 +21,7 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes("voice-hidden-control"), "secondary legacy controls must be hidden without removing engine hooks");
   assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=21"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
-  assert.ok(html.includes('id="jon2TtsGenerate" disabled>') && html.includes("توليد الصوت</button>"), "generate action must remain disabled until the engine is ready");
+  assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()') && engine.includes('generateBtn.disabled = !textInput.value.trim() || busy'), "single generate action must activate when text is entered and disable while busy");
 });
 
 test("service worker app shell includes the voice engine", () => {
@@ -64,7 +64,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("tts.stream(text, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
   assert.ok(engine.includes("const SPEECH_SPEED = 0.88"), "speaking rate must be slower than the default rate");
   assert.ok(engine.includes("تم تجهيز المقطع"), "synthesis must report chunk-level progress instead of appearing frozen");
-  assert.ok(engine.includes("زمن التحويل"), "synthesis must report measured conversion time");
+  assert.ok(engine.includes("استغرق التحويل") && engine.includes("elapsed"), "synthesis must report measured conversion time");
   assert.ok(engine.includes("encodeVerifiedPcm16Wav(cleanAudio, sampleRate)"), "WAV must be encoded from verified PCM locally");
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
   assert.ok(engine.includes("engineAttemptIndex"), "active backend attempt must be tracked for safe synthesis fallback");
