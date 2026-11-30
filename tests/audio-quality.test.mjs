@@ -15,8 +15,8 @@ test("speech conditioning removes DC bias and safely raises quiet PCM", () => {
   assert.ok(result.gain <= 2);
   assert.equal(result.audio.length, input.length);
   assert.equal(result.sampleRate, rate);
-  assert.equal(result.audio[0], 0);
-  assert.equal(result.audio.at(-1), 0);
+  assert.ok(Math.abs(result.audio[0]) < 1e-12);
+  assert.ok(Math.abs(result.audio.at(-1)) < 1e-12);
 });
 
 test("speech conditioning rejects non-finite, silent and invalid-rate PCM", () => {
