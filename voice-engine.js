@@ -24,7 +24,7 @@
   function setBusy(value) {
     busy = value;
     loadBtn.disabled = value;
-    playBtn.disabled = value || !engine;
+    playBtn.disabled = value || !textInput.value.trim();
     wavBtn.disabled = value || !currentBlob;
     mp3Btn.disabled = value || !currentBlob;
   }
@@ -109,7 +109,7 @@
       }
 
       const details = failures.join(" | ");
-      say("تعذر تحميل محرك الصوت بعد تجربة أوضاع التوافق. التفاصيل الفنية: " + details);
+      say("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح: " + details);
       throw new Error(details || "All Nabra loading modes failed");
     } finally {
       progress.hidden = true;
@@ -176,15 +176,20 @@
     return new Blob(chunks, { type: "audio/mpeg" });
   }
 
-  loadBtn.addEventListener("click", () => loadEngine().catch(() => {}));
+  loadBtn.addEventListener("click", () => loadEngine().catch((error) => say("فشل تحميل المحرك: " + errorText(error))));
   playBtn.addEventListener("click", async () => {
     try {
-      if (!currentBlob) await synthesize();
-      if (currentBlob) {
+      const generated = await synthesize();
+      if (!generated || !currentBlob) return;
+      try {
         await audioEl.play();
-        say("يتم تشغيل الصوت المولّد على جهازك.");
+        say("تم توليد الصوت وتشغيله على جهازك.");
+      } catch (playError) {
+        say("تم توليد الصوت. اضغط تشغيل من مشغل الصوت الظاهر أسفل الزر.");
       }
-    } catch (error) { say("تعذر تشغيل الصوت في هذا المتصفح."); }
+    } catch (error) {
+      say("تعذر إكمال التوليد: " + errorText(error));
+    }
   });
   stopBtn?.addEventListener("click", () => { audioEl.pause(); audioEl.currentTime = 0; say("تم إيقاف التشغيل."); });
   wavBtn?.addEventListener("click", () => {
@@ -207,8 +212,12 @@
   });
   textInput.addEventListener("input", () => {
     clearAudio();
-    playBtn.disabled = !engine || busy;
-    say("اكتب النص ثم اضغط توليد الصوت.");
+    playBtn.disabled = !textInput.value.trim() || busy;
+    if (textInput.value.trim()) {
+      say("النص جاهز. اضغط «توليد الصوت»؛ سيُحمّل المحرك تلقائيًا إذا لم يكن جاهزًا.");
+    } else {
+      say("اكتب النص العربي لتفعيل زر توليد الصوت.");
+    }
   });
   setBusy(false);
 })();
