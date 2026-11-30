@@ -28,6 +28,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
   function say(message) { status.textContent = message; }
   function setBusy(value) {
     busy = value;
+    window.__jon2VoiceBusy = value;
     loadBtn.disabled = value;
     generateBtn.disabled = value || !textInput.value.trim();
     playBtn.disabled = value || !currentAudio;
@@ -337,5 +338,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
       say("اكتب النص العربي لتفعيل زر توليد الصوت.");
     }
   });
+  window.__jon2VoiceEngineReady = true;
+  window.__jon2VoiceEngineFailed = false;
   setBusy(false);
 })();
