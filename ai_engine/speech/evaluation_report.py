@@ -9,6 +9,7 @@ import argparse
 import json
 from pathlib import Path
 from statistics import mean
+import math
 
 
 SCORE_FIELDS = (
@@ -63,21 +64,47 @@ def build_report(prompt_bank: dict, evaluation: dict) -> dict:
         else:
             raise ValueError(f"{prompt_id}: generation_success must be true or false.")
 
-        if result.get("playback_success") is True:
+        playback = result.get("playback_success")
+        if not isinstance(playback, bool):
+            raise ValueError(f"{prompt_id}: playback_success must be true or false.")
+        if playback and generated is not True:
+            raise ValueError(f"{prompt_id}: playback cannot succeed when generation failed.")
+        if playback:
             played += 1
             group["playback_successful"] += 1
 
-        scores = result.get("scores_1_to_5") or {}
+        scores = result.get("scores_1_to_5")
+        if scores is None:
+            scores = {}
+        if not isinstance(scores, dict):
+            raise ValueError(f"{prompt_id}: scores_1_to_5 must be an object.")
         for field in SCORE_FIELDS:
             score = scores.get(field)
             if score is not None:
-                if isinstance(score, bool) or not isinstance(score, (int, float)) or not 1 <= score <= 5:
-                    raise ValueError(f"{prompt_id}: {field} must be between 1 and 5.")
+                if (
+                    isinstance(score, bool)
+                    or not isinstance(score, (int, float))
+                    or not math.isfinite(score)
+                    or not 1 <= score <= 5
+                ):
+                    raise ValueError(f"{prompt_id}: {field} must be a finite number between 1 and 5.")
                 group["scores"][field].append(float(score))
 
         generation_seconds = result.get("generation_seconds")
         duration_seconds = result.get("audio_duration_seconds")
-        if generation_seconds is not None and duration_seconds is not None:
+        if (generation_seconds is None) != (duration_seconds is None):
+            raise ValueError(f"{prompt_id}: provide both timing values or neither.")
+        if generation_seconds is not None:
+            for field, value in (
+                ("generation_seconds", generation_seconds),
+                ("audio_duration_seconds", duration_seconds),
+            ):
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)
+                ):
+                    raise ValueError(f"{prompt_id}: {field} must be a finite number.")
             if generation_seconds < 0 or duration_seconds <= 0:
                 raise ValueError(f"{prompt_id}: invalid timing values.")
             rtf = round(generation_seconds / duration_seconds, 4)
