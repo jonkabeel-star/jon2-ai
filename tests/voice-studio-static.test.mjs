@@ -29,6 +29,10 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("NabraTTS.load"));
   assert.ok(engine.includes('dtype: "fp16"'));
   assert.ok(engine.includes('device: "auto"'));
+  assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
+  assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: false'), "main-thread fallback must exist");
+  assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
+  assert.ok(engine.includes("engine.device"), "successful backend must be reported");
   assert.ok(engine.includes("tts.generate(text)"));
   assert.ok(engine.includes("tts.toWav(result.audio)"));
   assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
