@@ -61,7 +61,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
   assert.ok(engine.includes("تعذر تجهيز محرك الصوت. تحقق من الاتصال ثم أعد المحاولة."), "load failure must expose browser diagnostics");
   assert.ok(engine.includes("تعذر إنشاء الصوت. جرّب نصًا أقصر أو أعد المحاولة."), "synthesis failure must expose browser diagnostics");
-  assert.ok(engine.includes("engine.device"), "successful backend must be reported");
+  assert.ok(engine.includes("tts.device"), "active backend must remain available for internal fallback diagnostics");
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("window.__jon2VoiceBusy = value"), "voice module must share its busy state with the independent UI guard");
   assert.ok(engine.includes("window.__jon2VoiceEngineReady = true"), "voice module must announce successful initialization");
