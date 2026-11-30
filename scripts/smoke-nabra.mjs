@@ -1,5 +1,6 @@
 import { NabraTTS } from "../voice/vendor/nabra-tts.js";
 import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "../voice/audio-quality.js";
+import { normalizeSpeechText } from "../voice/text-normalization.js";
 
 // Regression coverage for representative Arabic text shapes. These checks verify
 // phonemizer output and valid audible PCM/WAV; they do not score human naturalness.
@@ -25,12 +26,13 @@ try {
 
   const reports = [];
   for (const sample of samples) {
-    const phonemes = await tts.phonemize(sample.text);
+    const speechText = normalizeSpeechText(sample.text);
+    const phonemes = await tts.phonemize(speechText);
     if (!Array.isArray(phonemes) || phonemes.every((part) => !String(part).trim())) {
       throw new Error("Arabic phonemizer returned no phonemes for " + sample.label + ".");
     }
 
-    const result = await tts.generate(sample.text);
+    const result = await tts.generate(speechText);
     const audio = result.audio;
     const sampleRate = Number(result.sampleRate);
     if (!(audio instanceof Float32Array) || !Number.isFinite(sampleRate) || sampleRate < 8000 || audio.length < sampleRate * 0.25) {
