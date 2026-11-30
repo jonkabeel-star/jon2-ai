@@ -28,6 +28,7 @@ test("service worker app shell includes the voice engine", () => {
   assert.ok(worker.includes('"./voice-engine.js?v=22"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
+  assert.ok(worker.includes('"./voice/text-normalization.js"'), "offline app shell must cache Arabic text normalization");
   assert.ok(worker.includes('jon2-iphone-shell-v23'));
   assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
   assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
