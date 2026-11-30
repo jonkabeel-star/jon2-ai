@@ -64,7 +64,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(guard.includes('textInput.addEventListener("input", syncButton)'), "independent guard must enable generation on input even if the module fails");
   assert.ok(guard.includes("stopImmediatePropagation"), "guard must prevent a dead generate click from being silently ignored");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
-  assert.ok(engine.includes("tts.stream(text, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
+  assert.ok(engine.includes("tts.stream(speechText, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
   assert.ok(engine.includes("const SPEECH_SPEED = 0.88"), "speaking rate must be slower than the default rate");
   assert.ok(engine.includes("تم تجهيز المقطع"), "synthesis must report chunk-level progress instead of appearing frozen");
   assert.ok(engine.includes("استغرق التحويل") && engine.includes("elapsed"), "synthesis must report measured conversion time");
