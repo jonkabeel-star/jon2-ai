@@ -1,0 +1,31 @@
+name: Jon2 Voice Studio static checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "voice-engine.js"
+      - "service-worker.js"
+      - "THIRD_PARTY_NOTICES.md"
+      - "tests/voice-studio-static.test.mjs"
+      - ".github/workflows/jon2-voice-static-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse voice engine
+        run: node --check voice-engine.js
+      - name: Run voice studio static tests
+        run: node --test tests/voice-studio-static.test.mjs
