@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enhanceSpeechPcm, inspectSpeechPcm } from "../voice/audio-quality.js";
+import { enhanceSpeechPcm, inspectSpeechPcm, encodeVerifiedPcm16Wav } from "../voice/audio-quality.js";
 
 test("speech conditioning removes DC bias and safely raises quiet PCM", () => {
   const rate = 24000;
@@ -36,4 +36,20 @@ test("speech conditioning preserves a non-clipped waveform and bounded peak", ()
   assert.ok(result.after.peak <= 0.851);
   assert.ok(result.after.rms > 0.1);
   assert.ok(result.gain < 1);
+});
+
+
+test("verified WAV encoder writes non-zero PCM payload and rejects silence", async () => {
+  const rate = 24000;
+  const audio = new Float32Array(rate);
+  for (let i = 0; i < audio.length; i++) audio[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / rate);
+  const wav = encodeVerifiedPcm16Wav(audio, rate);
+  const bytes = new Uint8Array(await wav.arrayBuffer());
+  assert.equal(String.fromCharCode(...bytes.slice(0, 4)), "RIFF");
+  assert.equal(String.fromCharCode(...bytes.slice(8, 12)), "WAVE");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let peak = 0;
+  for (let offset = 44; offset < bytes.length; offset += 2) peak = Math.max(peak, Math.abs(view.getInt16(offset, true)));
+  assert.ok(peak > 10000, "serialized WAV payload must contain audible-level PCM");
+  assert.throws(() => encodeVerifiedPcm16Wav(new Float32Array(rate), rate), /silent/);
 });
