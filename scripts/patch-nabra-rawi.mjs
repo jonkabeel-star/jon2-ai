@@ -16,6 +16,12 @@ const FILES = {
     size: 3334,
     gitBlobSha: "093db57223e4787e9d96a4e9ea23d29f59139bc3",
   },
+  license: {
+    name: "RAWI-APACHE-2.0.txt",
+    url: `https://raw.githubusercontent.com/TigreGotico/text2tashkeel/${UPSTREAM_REVISION}/LICENSE`,
+    size: 11666,
+    gitBlobSha: "b342c24312266a792781517593384b0746a9659f",
+  },
 };
 
 function replaceOnce(source, needle, replacement, label) {
