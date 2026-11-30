@@ -163,50 +163,74 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
     if (text.length > 4000) { say("قسّم النص إلى مقاطع أقصر من 4000 حرف للحصول على نتيجة مستقرة."); return null; }
     let tts = await loadEngine();
     setBusy(true);
-    say("جارٍ توليد الصوت محليًا على جهازك…");
+    const SPEECH_SPEED = 0.88;
+    const synthesisStartedAt = performance.now();
+    progress.hidden = false;
+    progress.removeAttribute("value");
+    say("جارٍ توليد الصوت بمعدل أهدأ، وسيظهر تقدم كل مقطع…");
     try {
-      let result;
       let audio;
-      let sampleRate;
+      let sampleRate = 24000;
       let peak;
       let rms;
       for (let synthesisAttempt = 0; synthesisAttempt < 3; synthesisAttempt++) {
-        result = await tts.generate(text);
-        audio = result?.audio;
-        sampleRate = Number(result?.sampleRate);
-        if (!(audio instanceof Float32Array) || !Number.isFinite(sampleRate) || sampleRate < 8000) {
-          throw new Error("صيغة الصوت الناتج غير صالحة من المحرك.");
-        }
-        if (audio.length < sampleRate * 0.08) {
-          throw new Error("المحرك لم يُخرج مدة صوت كافية. جرّب نصًا أطول.");
-        }
-        peak = 0;
+        const audioParts = [];
+        let totalSamples = 0;
         let sumSquares = 0;
         let invalidIndex = -1;
-        for (let i = 0; i < audio.length; i++) {
-          const sample = audio[i];
-          if (!Number.isFinite(sample)) { invalidIndex = i; break; }
-          const magnitude = Math.abs(sample);
-          if (magnitude > peak) peak = magnitude;
-          sumSquares += sample * sample;
+        let chunkNumber = 0;
+        peak = 0;
+        sampleRate = 24000;
+
+        for await (const part of tts.stream(text, { speed: SPEECH_SPEED })) {
+          chunkNumber++;
+          const partAudio = part?.audio;
+          const partRate = Number(part?.sampleRate);
+          if (!(partAudio instanceof Float32Array) || !Number.isFinite(partRate) || partRate < 8000) {
+            throw new Error("صيغة أحد مقاطع الصوت الناتج غير صالحة من المحرك.");
+          }
+          if (partRate !== sampleRate) throw new Error("تغيّر معدل عينات الصوت بين المقاطع.");
+          audioParts.push(partAudio);
+          totalSamples += partAudio.length;
+          for (let i = 0; i < partAudio.length; i++) {
+            const sample = partAudio[i];
+            if (!Number.isFinite(sample)) { invalidIndex = totalSamples - partAudio.length + i; break; }
+            const magnitude = Math.abs(sample);
+            if (magnitude > peak) peak = magnitude;
+            sumSquares += sample * sample;
+          }
+          say("جارٍ توليد الصوت — تم تجهيز المقطع " + chunkNumber + "…");
+          if (invalidIndex >= 0) break;
         }
+
         if (invalidIndex >= 0) {
           const badBackend = String(tts.device || "unknown");
-          if (engineAttemptIndex >= 2) {
+          if (engineAttemptIndex >= 1) {
             throw new Error("الصوت الناتج يحتوي على عينة غير صالحة عند الموضع " + invalidIndex + " بعد تجربة أوضاع التشغيل المتوافقة.");
           }
-          say("اكتشف المحرك عينة صوت غير صالحة (" + badBackend + "). جارٍ إعادة المحاولة تلقائيًا بوضع FP32/WASM الأكثر توافقًا…");
+          say("اكتشف المحرك عينة صوت غير صالحة (" + badBackend + "). جارٍ إعادة المحاولة بوضع FP32/WASM…");
           try { await tts.dispose?.(); } catch (disposeError) { console.warn("Jon2 TTS fallback dispose failed:", disposeError); }
           engine = null;
           tts = await loadEngine(engineAttemptIndex + 1);
           setBusy(true);
           continue;
         }
+        if (!totalSamples) throw new Error("لم يُنتج المحرك أي مقاطع صوتية.");
+        audio = new Float32Array(totalSamples);
+        let offset = 0;
+        for (const partAudio of audioParts) {
+          audio.set(partAudio, offset);
+          offset += partAudio.length;
+        }
+        if (audio.length < sampleRate * 0.08) {
+          throw new Error("المحرك لم يُخرج مدة صوت كافية. جرّب نصًا أطول.");
+        }
         rms = Math.sqrt(sumSquares / audio.length);
         break;
       }
-      if (peak < 0.00001 || rms < 0.000001) {
-        throw new Error("المحرك أعاد ملفًا صامتًا (لا توجد عينات صوت مسموعة). لن يتم تنزيل ملف فارغ.");
+      progress.hidden = true;
+      if (!(audio instanceof Float32Array) || peak < 0.00001 || rms < 0.000001) {
+        throw new Error("المحرك أعاد ملفًا صامتًا أو غير مكتمل. لن يتم تنزيل ملف فارغ.");
       }
       const conditioned = enhanceSpeechPcm(audio, sampleRate);
       const cleanAudio = conditioned.audio;
@@ -214,13 +238,15 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
       if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
       showBlob(wav, cleanAudio, sampleRate);
       const duration = conditioned.after.durationSeconds.toFixed(1);
-      say("تم توليد الصوت ومعالجة مستواه — " + duration + " ثانية. ذروة الإشارة: " + conditioned.after.peak.toFixed(3) + ". يمكنك الاستماع أو تنزيل WAV أو MP3.");
+      const elapsed = ((performance.now() - synthesisStartedAt) / 1000).toFixed(1);
+      say("تم توليد الصوت بمعدل أهدأ — مدة الصوت " + duration + " ثانية، وزمن التحويل " + elapsed + " ثانية. يمكنك الاستماع أو تنزيل WAV أو MP3.");
       return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
       say("فشل توليد الصوت. تفاصيل الخطأ: " + errorText(error));
       return null;
     } finally {
+      progress.hidden = true;
       setBusy(false);
     }
   }
