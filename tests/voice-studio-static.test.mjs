@@ -16,13 +16,13 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=12"></script>'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=13"></script>'));
   assert.ok(html.includes('id="jon2TtsPlay" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=12"'));
-  assert.ok(worker.includes('jon2-iphone-shell-v12'));
+  assert.ok(worker.includes('"./voice-engine.js?v=13"'));
+  assert.ok(worker.includes('jon2-iphone-shell-v13'));
 });
 
 test("voice engine pins package version and uses in-browser synthesis", () => {
@@ -47,6 +47,9 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("audioEl.load()"), "generated WAV must be reloaded before playback");
   assert.ok(engine.includes("unlockPlaybackAudio()"), "iOS audio must be unlocked on the tap before asynchronous generation");
   assert.ok(engine.includes("playPcm(generated.audio, generated.sampleRate, context)"), "generated PCM must have a direct Web Audio playback path");
+  assert.ok(engine.includes("if (context.state !== \"running\") await context.resume()"), "resume Web Audio immediately before playback");
+  assert.ok(engine.includes("trying the WAV player"), "fall back to HTML audio if Web Audio playback fails");
+  assert.ok(engine.includes("audioEl.volume = 1"), "ensure the fallback player is audible");
   assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
   assert.ok(engine.includes("text.length > 4000"));
   const mp3Handler = engine.split('mp3Btn?.addEventListener("click", async () => {')[1]?.split('textInput.addEventListener("input"')[0] ?? "";
