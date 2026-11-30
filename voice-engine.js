@@ -100,9 +100,9 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
   }
   function formatDiagnostic(error, phase) {
     const raw = errorText(error)
-      .replace(/https?:\\/\\/[^\\s|]+/gi, "[رابط ملف محجوب]")
-      .replace(/(?:[A-Za-z]:)?\\/[^\\s|]+/g, "[مسار ملف محجوب]")
-      .replace(/\\s+/g, " ")
+      .replace(/https?:\/\/[^\s|]+/gi, "[رابط ملف محجوب]")
+      .replace(/(?:[A-Za-z]:)?\/[^\s|]+/g, "[مسار ملف محجوب]")
+      .replace(/\s+/g, " ")
       .trim();
     const detail = raw.slice(0, 180) || "سبب غير معروف";
     return "فشل " + phase + ": " + detail + " — لم يُرسل النص إلى أي خدمة صوتية.";
