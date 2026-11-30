@@ -15,7 +15,7 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsStop", "jon2TtsWav", "jon2TtsMp3",
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
-  assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
+  assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=14"></script>'));
   assert.ok(html.includes('id="jon2TtsPlay" disabled>توليد الصوت</button>'));
 });
@@ -42,7 +42,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح:"), "load failure must expose browser diagnostics");
   assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
   assert.ok(engine.includes("engine.device"), "successful backend must be reported");
-  assert.ok(engine.includes('playBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
+  assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.generate(text)"));
   assert.ok(engine.includes("tts.toWav(audio)"));
