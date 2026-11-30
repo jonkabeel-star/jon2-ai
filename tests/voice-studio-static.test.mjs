@@ -21,7 +21,7 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=11"'));
   assert.ok(worker.includes('jon2-iphone-shell-v11'));
 });
 
