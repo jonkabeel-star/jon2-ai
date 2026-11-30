@@ -1,4 +1,5 @@
 /* Jon2 local Arabic TTS — text is synthesized in-browser; no text API is called. */
+import { enhanceSpeechPcm } from "./voice/audio-quality.js";
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -160,7 +161,7 @@
     const text = textInput.value.trim();
     if (!text) { say("اكتب النص أولًا."); return null; }
     if (text.length > 4000) { say("قسّم النص إلى مقاطع أقصر من 4000 حرف للحصول على نتيجة مستقرة."); return null; }
-    const tts = await loadEngine();
+    let tts = await loadEngine();
     setBusy(true);
     say("جارٍ توليد الصوت محليًا على جهازك…");
     try {
@@ -207,12 +208,14 @@
       if (peak < 0.00001 || rms < 0.000001) {
         throw new Error("المحرك أعاد ملفًا صامتًا (لا توجد عينات صوت مسموعة). لن يتم تنزيل ملف فارغ.");
       }
-      const wav = tts.toWav(audio);
+      const conditioned = enhanceSpeechPcm(audio, sampleRate);
+      const cleanAudio = conditioned.audio;
+      const wav = tts.toWav(cleanAudio);
       if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
-      showBlob(wav, audio, sampleRate);
-      const duration = (audio.length / sampleRate).toFixed(1);
-      say("تم توليد صوت فعلي — " + duration + " ثانية. مستوى الإشارة: " + peak.toFixed(4) + ". يمكنك الاستماع أو تنزيل WAV أو MP3.");
-      return { audio: result.audio, sampleRate: result.sampleRate, wav };
+      showBlob(wav, cleanAudio, sampleRate);
+      const duration = conditioned.after.durationSeconds.toFixed(1);
+      say("تم توليد الصوت ومعالجة مستواه — " + duration + " ثانية. ذروة الإشارة: " + conditioned.after.peak.toFixed(3) + ". يمكنك الاستماع أو تنزيل WAV أو MP3.");
+      return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
       say("فشل توليد الصوت. تفاصيل الخطأ: " + errorText(error));
