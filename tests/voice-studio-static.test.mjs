@@ -16,13 +16,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=13"></script>'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=14"></script>'));
   assert.ok(html.includes('id="jon2TtsPlay" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=13"'));
-  assert.ok(worker.includes('jon2-iphone-shell-v13'));
+  assert.ok(worker.includes('"./voice-engine.js?v=14"'));
+  assert.ok(worker.includes('jon2-iphone-shell-v14'));
+  assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
+  assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
+  assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
 });
 
 test("voice engine pins package version and uses in-browser synthesis", () => {
