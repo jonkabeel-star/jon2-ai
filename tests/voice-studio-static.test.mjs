@@ -34,6 +34,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: false'), "main-thread fallback must exist");
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
   assert.ok(engine.includes("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح:"), "load failure must expose browser diagnostics");
+  assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
   assert.ok(engine.includes("engine.device"), "successful backend must be reported");
   assert.ok(engine.includes('playBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
