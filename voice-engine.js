@@ -264,7 +264,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
           .catch(() => say("الصوت جاهز. اضغط تشغيل في مشغل الصوت إذا منع Safari التشغيل التلقائي."));
       }
       const elapsed = ((performance.now() - synthesisStartedAt) / 1000).toFixed(1);
-      say("الصوت جاهز (" + duration + " ث). الإجمالي " + elapsed + " ث | أول مقطع " + (firstChunkMs / 1000).toFixed(1) + " ث | التوليد " + (streamElapsedMs / 1000).toFixed(1) + " ث | المعالجة " + (processingElapsedMs / 1000).toFixed(1) + " ث | حفظ WAV " + (encodingElapsedMs / 1000).toFixed(1) + " ث.");
+      say("الصوت جاهز (" + duration + " ث). استغرق التحويل " + elapsed + " ث | أول مقطع " + (firstChunkMs / 1000).toFixed(1) + " ث | التوليد " + (streamElapsedMs / 1000).toFixed(1) + " ث | المعالجة " + (processingElapsedMs / 1000).toFixed(1) + " ث | حفظ WAV " + (encodingElapsedMs / 1000).toFixed(1) + " ث.");
       return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
