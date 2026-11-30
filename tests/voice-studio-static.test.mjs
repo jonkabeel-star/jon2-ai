@@ -11,18 +11,18 @@ const [html, engine, worker, notices] = await Promise.all([
 
 test("voice studio exposes text, load, playback, stop and both exports", () => {
   for (const id of [
-    "voiceStandaloneText", "jon2TtsLoad", "jon2TtsPlay",
+    "voiceStandaloneText", "jon2TtsLoad", "jon2TtsGenerate", "jon2TtsPlay",
     "jon2TtsStop", "jon2TtsWav", "jon2TtsMp3",
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
-  assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=14"></script>'));
-  assert.ok(html.includes('id="jon2TtsPlay" disabled>توليد الصوت</button>'));
+  assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=15"></script>'));
+  assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=14"'));
-  assert.ok(worker.includes('jon2-iphone-shell-v14'));
+  assert.ok(worker.includes('"./voice-engine.js?v=15"'));
+  assert.ok(worker.includes('jon2-iphone-shell-v15'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -42,17 +42,20 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح:"), "load failure must expose browser diagnostics");
   assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
   assert.ok(engine.includes("engine.device"), "successful backend must be reported");
-  assert.ok(engine.includes('playBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
+  assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.generate(text)"));
   assert.ok(engine.includes("tts.toWav(audio)"));
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
   assert.ok(engine.includes("audioEl.load()"), "generated WAV must be reloaded before playback");
-  assert.ok(engine.includes("unlockPlaybackAudio()"), "iOS audio must be unlocked on the tap before asynchronous generation");
-  assert.ok(engine.includes("playPcm(generated.audio, generated.sampleRate, context)"), "generated PCM must have a direct Web Audio playback path");
+  assert.ok(engine.includes('generateBtn.addEventListener("click"'), "generation must be a separate user action");
+  assert.ok(engine.includes('playBtn.addEventListener("click"'), "playback must require its own explicit user tap after generation");
+  assert.ok(engine.includes("const nativePlayback = audioEl.play()"), "iPhone Safari must start native WAV playback directly inside the play tap");
+  assert.ok(engine.includes("const audioContextUnlock = unlockPlaybackAudio()"), "Web Audio fallback must also be unlocked from the play tap");
   assert.ok(engine.includes("if (context.state !== \"running\") await context.resume()"), "resume Web Audio immediately before playback");
-  assert.ok(engine.includes("trying the WAV player"), "fall back to HTML audio if Web Audio playback fails");
-  assert.ok(engine.includes("audioEl.volume = 1"), "ensure the fallback player is audible");
+  assert.ok(engine.includes("trying Web Audio"), "fall back to Web Audio if native WAV playback fails");
+  assert.ok(engine.includes("audioEl.volume = 1"), "ensure native playback is not muted");
+  assert.ok(html.includes('id="jon2TtsPlay" disabled>▶ تشغيل الصوت</button>'), "dedicated playback control must be visible");
   assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
   assert.ok(engine.includes("text.length > 4000"));
   const mp3Handler = engine.split('mp3Btn?.addEventListener("click", async () => {')[1]?.split('textInput.addEventListener("input"')[0] ?? "";

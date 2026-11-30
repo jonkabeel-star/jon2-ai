@@ -642,23 +642,24 @@ html, body, #assistant, #assistant * {
 </section>
 <section class="creator-studio j2-view" id="imageStudio"><div class="creator-head"><div><h1>استوديو الصور</h1><p>إعداد وصف الصور والشخصيات ومشاهد الفيديو مع الحفاظ على ثبات شكل الشخصية.</p></div></div><div class="creator-grid"><div class="creator-card"><h2>وصف الصورة</h2><div class="creator-form"><label>اكتب وصف الصورة<textarea id="imagePrompt" placeholder="الشخصية، المكان، الإضاءة، الأسلوب..."></textarea></label><label>المقاس<select><option>16:9 — مشاهد فيديو</option><option>1:1 — مربع</option><option>9:16 — Shorts</option></select></label></div><div class="creator-status info">واجهة تجهيز فقط؛ مولّد الصور غير متصل بعد.</div></div><div class="creator-card"><h2>مرجع الشخصية</h2><div class="creator-form"><label>ارفع صورة مرجعية<input type="file" accept="image/*"></label><label>ملاحظات الثبات<textarea placeholder="ألوان الملابس، ملامح الشخصية، العمر التقريبي للشخصية الخيالية..."></textarea></label></div></div></div></section>
 <section class="creator-studio j2-view" id="voiceStudio">
-  <div class="creator-head"><div><h1>استوديو الصوت والتعليق</h1><p>توليد صوت عربي محليًا مع الاستماع وتنزيل الملفات.</p></div></div>
+  <div class="creator-head"><div><h1>استوديو الصوت والتعليق</h1><p>توليد صوت عربي محليًا، ثم تشغيله بزر مستقل والاستماع وتنزيل الملفات.</p></div></div>
   <div class="creator-card">
     <div class="creator-form">
       <label for="voiceStandaloneText">النص العربي المراد تحويله إلى صوت<textarea id="voiceStandaloneText" maxlength="4000" placeholder="اكتب النص العربي هنا... يُفضّل إضافة التشكيل للكلمات التي تحتمل أكثر من نطق."></textarea></label>
     </div>
     <div class="creator-actions">
-      <button class="creator-btn primary" type="button" id="jon2TtsPlay" disabled>توليد الصوت</button>
+      <button class="creator-btn primary" type="button" id="jon2TtsGenerate" disabled>توليد الصوت</button>
+      <button class="creator-btn" type="button" id="jon2TtsPlay" disabled>▶ تشغيل الصوت</button>
       <button class="creator-btn" type="button" id="jon2TtsLoad">تحميل المحرك مسبقًا</button>
       <button class="creator-btn" type="button" id="jon2TtsStop">إيقاف</button>
     </div>
     <progress id="jon2TtsProgress" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>
-    <audio id="jon2TtsAudio" controls preload="none" style="display:block;width:100%;margin-top:14px"></audio>
+    <audio id="jon2TtsAudio" controls playsinline preload="auto" style="display:block;width:100%;margin-top:14px"></audio>
     <div class="creator-actions" style="margin-top:12px">
       <button class="creator-btn" type="button" id="jon2TtsWav" disabled>تنزيل WAV</button>
       <button class="creator-btn" type="button" id="jon2TtsMp3" disabled>تنزيل MP3</button>
     </div>
-    <div class="creator-status info" id="jon2TtsStatus" role="status" aria-live="polite">اكتب النص لتفعيل زر توليد الصوت. عند أول توليد، سيُحمّل المحرك الحقيقي إلى هذا الجهاز؛ قد يستغرق ذلك وقتًا واتصالًا بالإنترنت.</div>
+    <div class="creator-status info" id="jon2TtsStatus" role="status" aria-live="polite">اكتب النص واضغط «توليد الصوت». بعد اكتمال التوليد اضغط «تشغيل الصوت» للاستماع؛ عند أول مرة سيُحمّل المحرك إلى جهازك وقد يستغرق ذلك وقتًا واتصالًا بالإنترنت.</div>
     <p class="creator-help">النسخة الأولى تدعم العربية الفصحى بصوت واحد، ولا تدّعي دعم اللهجة المصرية بعد. النص لا يُرسل إلى واجهة API صوتية؛ المتصفح ينزّل ملفات المحرك من مصادرها عند أول استخدام. جودة النطق تتحسن بإضافة التشكيل. MP3 يُرمّز محليًا بعد التوليد.</p>
   </div>
 </section>
@@ -1689,6 +1690,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 })();
 </script>
 
-<script type="module" src="./voice-engine.js?v=14"></script>
+<script type="module" src="./voice-engine.js?v=15"></script>
 </body>
 </html>
