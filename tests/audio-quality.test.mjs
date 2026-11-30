@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { enhanceSpeechPcm, inspectSpeechPcm } from "../voice/audio-quality.js";
+
+test("speech conditioning removes DC bias and safely raises quiet PCM", () => {
+  const rate = 24000;
+  const input = new Float32Array(rate);
+  for (let i = 0; i < input.length; i++) {
+    input[i] = 0.18 * Math.sin(2 * Math.PI * 220 * i / rate) + 0.025;
+  }
+  const result = enhanceSpeechPcm(input, rate);
+  assert.ok(Math.abs(result.after.dcOffset) < 0.0001);
+  assert.ok(result.after.peak > result.before.peak);
+  assert.ok(result.after.peak <= 0.851);
+  assert.ok(result.gain <= 2);
+  assert.equal(result.audio.length, input.length);
+  assert.equal(result.sampleRate, rate);
+  assert.equal(result.audio[0], 0);
+  assert.equal(result.audio.at(-1), 0);
+});
+
+test("speech conditioning rejects non-finite, silent and invalid-rate PCM", () => {
+  const valid = new Float32Array(24000).fill(0.1);
+  const invalid = new Float32Array(valid);
+  invalid[123] = Number.NaN;
+  assert.throws(() => inspectSpeechPcm(invalid, 24000), /index 123/);
+  assert.throws(() => enhanceSpeechPcm(new Float32Array(24000), 24000), /silent/);
+  assert.throws(() => enhanceSpeechPcm(valid, 1000), /sample rate/);
+});
+
+test("speech conditioning preserves a non-clipped waveform and bounded peak", () => {
+  const rate = 24000;
+  const input = new Float32Array(rate);
+  for (let i = 0; i < input.length; i++) input[i] = 0.98 * Math.sin(2 * Math.PI * 180 * i / rate);
+  const result = enhanceSpeechPcm(input, rate);
+  assert.ok(result.after.peak <= 0.851);
+  assert.ok(result.after.rms > 0.1);
+  assert.ok(result.gain < 1);
+});
