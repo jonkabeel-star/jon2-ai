@@ -1,5 +1,5 @@
 import { NabraTTS } from "../voice/vendor/nabra-tts.js";
-import { enhanceSpeechPcm } from "../voice/audio-quality.js";
+import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "../voice/audio-quality.js";
 
 const samples = [
   { label: "فصحى", text: "السَّلَامُ عَلَيْكُمْ. أَهْلًا بِكُمْ فِي جُون ٢." },
@@ -37,11 +37,20 @@ try {
       throw new Error("Conditioned speech failed its signal-quality gate for " + sample.label + ".");
     }
 
-    const wav = tts.toWav(conditioned.audio);
+    const wav = encodeVerifiedPcm16Wav(conditioned.audio, sampleRate);
     const header = new Uint8Array(await wav.arrayBuffer());
     const riff = String.fromCharCode(...header.slice(0, 4));
     const wave = String.fromCharCode(...header.slice(8, 12));
-    if (riff !== "RIFF" || wave !== "WAVE" || wav.size <= 44) {
+    const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+    let payloadPeak = 0;
+    let payloadSquares = 0;
+    for (let offset = 44; offset + 1 < header.length; offset += 2) {
+      const sample = Math.abs(view.getInt16(offset, true));
+      if (sample > payloadPeak) payloadPeak = sample;
+      payloadSquares += sample * sample;
+    }
+    const payloadRms = Math.sqrt(payloadSquares / Math.max(1, (header.length - 44) / 2));
+    if (riff !== "RIFF" || wave !== "WAVE" || wav.size <= 44 || payloadPeak < 1 || payloadRms < 1) {
       throw new Error("WAV encoding failed validation for " + sample.label + ".");
     }
 
@@ -52,7 +61,7 @@ try {
       rawPeak: Number(conditioned.before.peak.toFixed(6)),
       rawRms: Number(conditioned.before.rms.toFixed(6)),
       conditionedPeak: Number(conditioned.after.peak.toFixed(6)),
-      conditionedRms: Number(conditioned.after.rms.toFixed(6)),
+      conditionedRms: Number(conditioned.after.rms.toFixed(6)),\n      wavPayloadPeak: payloadPeak,\n      wavPayloadRms: Number(payloadRms.toFixed(2)),
       dcOffsetRemoved: Number(conditioned.dcRemoved.toFixed(6)),
       appliedGain: Number(conditioned.gain.toFixed(4)),
       wavBytes: wav.size,
