@@ -25,7 +25,7 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=22"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=23"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
   assert.ok(worker.includes('"./voice/text-normalization.js"'), "offline app shell must cache Arabic text normalization");
