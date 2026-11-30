@@ -17,7 +17,7 @@ export function normalizeSpeechText(input) {
     .replace(/۔/g, ".")
     .replace(/…/g, "...")
     .replace(/[\t\v\f ]+/g, " ")
-    .replace(/ *([,;!?]+|\\.{1,3}) */g, "$1 ")
+    .replace(/ *([,;!?]+|\.{1,3}) */g, "$1 ")
     .replace(/ {2,}/g, " ")
     .trim();
 }
