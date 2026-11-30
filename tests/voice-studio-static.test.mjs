@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, engine, worker, notices] = await Promise.all([
+const [html, engine, worker, notices, guard] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../voice-engine.js", import.meta.url), "utf8"),
   readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
   readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"),
+  readFile(new URL("../voice-ui-guard.js", import.meta.url), "utf8"),
 ]);
 
 test("voice studio exposes text, load, playback, stop and both exports", () => {
@@ -16,14 +17,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=17"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=18"></script>'));
+  assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=17"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=18"'));
+  assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v17'));
+  assert.ok(worker.includes('jon2-iphone-shell-v18'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -47,6 +50,10 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
   assert.ok(engine.includes("engine.device"), "successful backend must be reported");
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
+  assert.ok(engine.includes("window.__jon2VoiceBusy = value"), "voice module must share its busy state with the independent UI guard");
+  assert.ok(engine.includes("window.__jon2VoiceEngineReady = true"), "voice module must announce successful initialization");
+  assert.ok(guard.includes('textInput.addEventListener("input", syncButton)'), "independent guard must enable generation on input even if the module fails");
+  assert.ok(guard.includes("stopImmediatePropagation"), "guard must prevent a dead generate click from being silently ignored");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.generate(text)"));
   assert.ok(engine.includes("encodeVerifiedPcm16Wav(cleanAudio, sampleRate)"), "WAV must be encoded from verified PCM locally");
