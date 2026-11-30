@@ -101,7 +101,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
   async function loadEngine(startAt = 0) {
     if (engine) return engine;
     setBusy(true);
-    progress.hidden = false;
+    progress.hidden = true;
     progress.value = 0;
 
     const attempts = [
@@ -120,7 +120,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
       for (let index = startAt; index < attempts.length; index++) {
         const attempt = attempts[index];
         progress.value = 0;
-        say("محاولة " + (index + 1) + " من " + attempts.length + ": " + attempt.label + ". اترك الصفحة مفتوحة أثناء التحميل.");
+        say("جارٍ تجهيز محرك الصوت...");
         try {
           const { NabraTTS } = await import("./voice/vendor/nabra-tts.js");
           engine = await NabraTTS.load({
@@ -133,12 +133,12 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
               if (total > 0) {
                 progress.value = Math.min(100, Math.round((loaded / total) * 100));
                 const fileLabel = file === "model" ? "ملف النموذج" : file === "voice" ? "ملف الصوت" : "ملف التشكيل العربي";
-                say(attempt.label + " — " + fileLabel + ": " + progress.value + "%");
+                say("جارٍ تجهيز محرك الصوت...");
               }
             }
           });
           engineAttemptIndex = index;
-          say((engine.diacritizerAvailable ? "محرك الفصحى والتشكيل العربي جاهز على جهازك. " : "محرك الفصحى جاهز، لكن التشكيل الآلي غير متاح. ") + "طريقة التشغيل: " + engine.device + ". النص لا يُرسل إلى خادم توليد صوت.");
+          say("محرك الصوت جاهز.");
           generateBtn.disabled = false;
           return engine;
         } catch (error) {
@@ -152,8 +152,8 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
       const details = failures.join(" | ");
       const memoryFailure = /out of memory|memory access out of bounds|allocation failed/i.test(details);
       say(memoryFailure
-        ? "تعذر تشغيل النموذج بسبب حد الذاكرة في المتصفح. أوقفنا المحاولات الإضافية لتجنب زيادة الضغط على Safari. تفاصيل الخطأ: " + details
-        : "فشل تحميل المحرك. تفاصيل الخطأ من المتصفح: " + details);
+        ? "تعذر تجهيز الصوت على هذا الجهاز. أغلق بعض التطبيقات ثم أعد المحاولة."
+        : "تعذر تجهيز محرك الصوت. تحقق من الاتصال ثم أعد المحاولة.");
       throw new Error(details || "All Nabra loading modes failed");
     } finally {
       progress.hidden = true;
@@ -171,7 +171,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
     const synthesisStartedAt = performance.now();
     progress.hidden = false;
     progress.removeAttribute("value");
-    say("جارٍ توليد الصوت بمعدل أهدأ، وسيظهر تقدم كل مقطع…");
+    say("جارٍ تحويل النص إلى صوت...");
     try {
       let audio;
       let sampleRate = 24000;
@@ -210,7 +210,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
             if (magnitude > peak) peak = magnitude;
             sumSquares += sample * sample;
           }
-          say("جارٍ توليد الصوت — تم تجهيز المقطع " + chunkNumber + "…");
+          
           if (invalidIndex >= 0) break;
         }
 
@@ -220,7 +220,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
           if (engineAttemptIndex >= 1) {
             throw new Error("الصوت الناتج يحتوي على عينة غير صالحة عند الموضع " + invalidIndex + " بعد تجربة أوضاع التشغيل المتوافقة.");
           }
-          say("اكتشف المحرك عينة صوت غير صالحة (" + badBackend + "). جارٍ إعادة المحاولة بوضع FP32/WASM…");
+          say("جارٍ إعادة تجهيز الصوت...");
           try { await tts.dispose?.(); } catch (disposeError) { console.warn("Jon2 TTS fallback dispose failed:", disposeError); }
           engine = null;
           tts = await loadEngine(engineAttemptIndex + 1);
@@ -266,11 +266,12 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
           .catch(() => say("الصوت جاهز. اضغط تشغيل في مشغل الصوت إذا منع Safari التشغيل التلقائي."));
       }
       const elapsed = ((performance.now() - synthesisStartedAt) / 1000).toFixed(1);
-      say("الصوت جاهز (" + duration + " ث). استغرق التحويل " + elapsed + " ث | أول مقطع " + (firstChunkMs / 1000).toFixed(1) + " ث | التوليد " + (streamElapsedMs / 1000).toFixed(1) + " ث | المعالجة " + (processingElapsedMs / 1000).toFixed(1) + " ث | حفظ WAV " + (encodingElapsedMs / 1000).toFixed(1) + " ث.");
+      console.info("Jon2 voice timing (local only):", { totalMs: performance.now() - synthesisStartedAt, firstChunkMs, streamElapsedMs, processingElapsedMs, encodingElapsedMs, durationSeconds: Number(duration) });
+      say("الصوت جاهز · " + elapsed + " ثانية.");
       return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
-      say("فشل توليد الصوت. تفاصيل الخطأ: " + errorText(error));
+      say("تعذر إنشاء الصوت. جرّب نصًا أقصر أو أعد المحاولة.");
       return null;
     } finally {
       progress.hidden = true;
@@ -316,12 +317,12 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
     return new Blob(chunks, { type: "audio/mpeg" });
   }
 
-  loadBtn.addEventListener("click", () => loadEngine().catch((error) => say("فشل تحميل المحرك: " + errorText(error))));
+  loadBtn.addEventListener("click", () => loadEngine().catch(() => say("تعذر تجهيز الصوت. أعد المحاولة بعد لحظة.")));
   generateBtn.addEventListener("click", async () => {
     try {
       await synthesize();
     } catch (error) {
-      say("تعذر توليد الصوت: " + errorText(error));
+      say("تعذر إنشاء الصوت. أعد المحاولة.");
     }
   });
 
