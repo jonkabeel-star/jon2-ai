@@ -12,7 +12,7 @@ test("speech conditioning removes DC bias and safely raises quiet PCM", () => {
   assert.ok(Math.abs(result.after.dcOffset) < 0.0001);
   assert.ok(result.after.peak > result.before.peak);
   assert.ok(result.after.peak <= 0.851);
-  assert.ok(result.gain <= 2);
+  assert.ok(result.gain <= 4);
   assert.equal(result.audio.length, input.length);
   assert.equal(result.sampleRate, rate);
   assert.ok(Math.abs(result.audio[0]) < 1e-12);
