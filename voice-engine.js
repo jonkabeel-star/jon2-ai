@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const textInput = $("voiceStandaloneText");
   const loadBtn = $("jon2TtsLoad");
+  const generateBtn = $("jon2TtsGenerate");
   const playBtn = $("jon2TtsPlay");
   const stopBtn = $("jon2TtsStop");
   const wavBtn = $("jon2TtsWav");
@@ -11,7 +12,7 @@
   const audioEl = $("jon2TtsAudio");
   const status = $("jon2TtsStatus");
   const progress = $("jon2TtsProgress");
-  if (!textInput || !loadBtn || !playBtn || !status || !audioEl) return;
+  if (!textInput || !loadBtn || !generateBtn || !playBtn || !status || !audioEl) return;
 
   let engine = null;
   let currentBlob = null;
@@ -26,7 +27,8 @@
   function setBusy(value) {
     busy = value;
     loadBtn.disabled = value;
-    playBtn.disabled = value || !textInput.value.trim();
+    generateBtn.disabled = value || !textInput.value.trim();
+    playBtn.disabled = value || !currentAudio;
     wavBtn.disabled = value || !currentBlob;
     mp3Btn.disabled = value || !currentBlob;
   }
@@ -71,6 +73,7 @@
     currentSampleRate = 24000;
     wavBtn.disabled = true;
     mp3Btn.disabled = true;
+    playBtn.disabled = true;
   }
   function showBlob(blob, audio, sampleRate) {
     clearAudio();
@@ -82,6 +85,7 @@
     audioEl.load();
     wavBtn.disabled = false;
     mp3Btn.disabled = false;
+    playBtn.disabled = false;
   }
   function errorText(error) {
     if (!error) return "سبب غير معروف";
@@ -132,7 +136,7 @@
             }
           });
           say("محرك الفصحى جاهز على جهازك. طريقة التشغيل: " + engine.device + ". النص لا يُرسل إلى خادم توليد صوت.");
-          playBtn.disabled = false;
+          generateBtn.disabled = false;
           return engine;
         } catch (error) {
           const detail = errorText(error);
@@ -234,41 +238,48 @@
   }
 
   loadBtn.addEventListener("click", () => loadEngine().catch((error) => say("فشل تحميل المحرك: " + errorText(error))));
+  generateBtn.addEventListener("click", async () => {
+    try {
+      await synthesize();
+    } catch (error) {
+      say("تعذر توليد الصوت: " + errorText(error));
+    }
+  });
+
   playBtn.addEventListener("click", async () => {
-    // Unlock Web Audio synchronously from the tap, before model loading/generation awaits.
-    const audioReady = unlockPlaybackAudio().catch((error) => {
-      console.warn("Jon2 Web Audio unlock failed; falling back to the audio element:", error);
+    if (!currentBlob || !currentAudio) {
+      say("ولّد الصوت أولًا، ثم اضغط تشغيل الصوت.");
+      return;
+    }
+    // Start native WAV playback immediately in the user's tap. This avoids
+    // losing iOS Safari's user-activation window during model loading.
+    audioEl.pause();
+    audioEl.muted = false;
+    audioEl.volume = 1;
+    audioEl.currentTime = 0;
+    const nativePlayback = audioEl.play();
+    // Unlock Web Audio in the same gesture as a fallback.
+    const audioContextUnlock = unlockPlaybackAudio().catch((error) => {
+      console.warn("Jon2 Web Audio unlock failed:", error);
       return null;
     });
+    say("جارٍ بدء تشغيل الصوت من مشغل الجهاز…");
     try {
-      const generated = await synthesize();
-      if (!generated || !currentBlob) return;
-      let played = false;
-      try {
-        const context = await audioReady;
-        if (context) {
-          if (context.state !== "running") await context.resume();
-          await playPcm(generated.audio, generated.sampleRate, context);
-          played = true;
-        }
-      } catch (playError) {
-        console.warn("Jon2 Web Audio playback failed; trying the WAV player:", playError);
-      }
-      if (!played) {
-        try {
-          audioEl.muted = false;
-          audioEl.volume = 1;
-          audioEl.currentTime = 0;
-          await audioEl.play();
-          played = true;
-        } catch (fallbackError) {
-          console.error("Jon2 WAV playback fallback failed:", fallbackError);
-          say("تم إنشاء ملف الصوت، لكن المتصفح منع تشغيله تلقائيًا. اضغط زر التشغيل داخل مشغل الصوت أسفل الصفحة.");
-        }
-      }
-      if (played) say("تم تشغيل الصوت على جهازك.");
-    } catch (error) {
-      say("تعذر إكمال التوليد: " + errorText(error));
+      await nativePlayback;
+      say("بدأ تشغيل ملف الصوت. يمكنك التحكم فيه من مشغل الصوت أسفل الزر.");
+      return;
+    } catch (nativeError) {
+      console.warn("Jon2 native WAV playback failed; trying Web Audio:", nativeError);
+    }
+    try {
+      const context = await audioContextUnlock;
+      if (!context) throw new Error("لا يدعم المتصفح تشغيل Web Audio.");
+      if (context.state !== "running") await context.resume();
+      await playPcm(currentAudio, currentSampleRate, context);
+      say("انتهى تشغيل الصوت عبر Web Audio.");
+    } catch (fallbackError) {
+      console.error("Jon2 playback failed:", fallbackError);
+      say("تم إنشاء ملف الصوت، لكن تعذر بدء التشغيل. اضغط زر التشغيل ▶ داخل مشغل الصوت نفسه، وتأكد من رفع صوت الجهاز وإلغاء وضع الصامت.");
     }
   });
   stopBtn?.addEventListener("click", () => { if (activeSource) { try { activeSource.stop(); } catch {} activeSource = null; } audioEl.pause(); audioEl.currentTime = 0; say("تم إيقاف التشغيل."); });
@@ -292,7 +303,8 @@
   });
   textInput.addEventListener("input", () => {
     clearAudio();
-    playBtn.disabled = !textInput.value.trim() || busy;
+    generateBtn.disabled = !textInput.value.trim() || busy;
+    playBtn.disabled = true;
     if (textInput.value.trim()) {
       say("النص جاهز. اضغط «توليد الصوت»؛ سيُحمّل المحرك تلقائيًا إذا لم يكن جاهزًا.");
     } else {
