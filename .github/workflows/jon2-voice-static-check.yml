@@ -14,6 +14,8 @@ on:
       - "package.json"
       - "scripts/smoke-nabra.mjs"
       - "scripts/smoke-rawi-v2-web.mjs"
+      - "scripts/patch-nabra-rawi.mjs"
+      - "scripts/build-nabra-voice.mjs"
       - ".github/workflows/jon2-voice-static-check.yml"
   workflow_dispatch:
 
@@ -37,6 +39,8 @@ jobs:
         run: |
           node --check voice-engine.js
           node --check scripts/smoke-rawi-v2-web.mjs
+          node --check scripts/patch-nabra-rawi.mjs
+          node --check scripts/build-nabra-voice.mjs
       - name: Run voice studio static tests
         run: node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs
       - name: Run isolated Rawi-v2 ONNX Runtime Web smoke
