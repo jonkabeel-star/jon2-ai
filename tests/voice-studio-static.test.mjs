@@ -14,36 +14,36 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "voiceStandaloneText", "jon2TtsLoad", "jon2TtsPlay",
     "jon2TtsStop", "jon2TtsWav", "jon2TtsMp3",
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
-  ]) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(html, /<audio[^>]+controls/);
-  assert.match(html, /type="module" src="\\.\\/voice-engine\\.js"/);
+  ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
+  assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js"></script>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.match(worker, /\\.\\/voice-engine\\.js/);
-  assert.match(worker, /jon2-iphone-shell-v10/);
+  assert.ok(worker.includes('"./voice-engine.js"'));
+  assert.ok(worker.includes('jon2-iphone-shell-v10'));
 });
 
 test("voice engine pins package version and uses in-browser synthesis", () => {
-  assert.match(engine, /nabra-tts@0\\.1\\.0/);
-  assert.match(engine, /NabraTTS\\.load/);
-  assert.match(engine, /dtype:\\s*"fp16"/);
-  assert.match(engine, /device:\\s*"auto"/);
-  assert.match(engine, /tts\\.generate\\(text\\)/);
-  assert.match(engine, /tts\\.toWav\\(result\\.audio\\)/);
-  assert.match(engine, /encodeMp3\\(currentAudio, currentSampleRate, lamejs\\)/);
-  assert.match(engine, /text\\.length > 4000/);
+  assert.ok(engine.includes("nabra-tts@0.1.0/+esm"));
+  assert.ok(engine.includes("NabraTTS.load"));
+  assert.ok(engine.includes('dtype: "fp16"'));
+  assert.ok(engine.includes('device: "auto"'));
+  assert.ok(engine.includes("tts.generate(text)"));
+  assert.ok(engine.includes("tts.toWav(result.audio)"));
+  assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
+  assert.ok(engine.includes("text.length > 4000"));
   const mp3Handler = engine.split('mp3Btn?.addEventListener("click", async () => {')[1]?.split('textInput.addEventListener("input"')[0] ?? "";
   assert.ok(mp3Handler.length > 0, "MP3 handler must exist");
-  assert.doesNotMatch(mp3Handler, /\\.generate\\(/, "MP3 export must reuse generated audio");
-  assert.doesNotMatch(engine, /fetch\\s*\\(\\s*["'`]\\/api\\//);
+  assert.ok(!mp3Handler.includes(".generate("), "MP3 export must reuse generated audio");
+  assert.ok(!engine.includes('fetch("/api/'), "voice text must not be sent to a Jon2 API");
 });
 
 test("third-party license and data-flow disclosures are present", () => {
-  assert.match(notices, /GPL-3\\.0-or-later/);
-  assert.match(notices, /Apache-2\\.0/);
-  assert.match(notices, /LGPL-3\\.0/);
-  assert.match(notices, /lame\\.sourceforge\\.net/);
-  assert.match(notices, /jsDelivr and Hugging Face/);
-  assert.match(notices, /does not send entered text/);
+  assert.ok(notices.includes("GPL-3.0-or-later"));
+  assert.ok(notices.includes("Apache-2.0"));
+  assert.ok(notices.includes("LGPL-3.0"));
+  assert.ok(notices.includes("lame.sourceforge.net"));
+  assert.ok(notices.includes("jsDelivr and Hugging Face"));
+  assert.ok(notices.includes("does not send entered text"));
 });
