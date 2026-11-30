@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, readdir, copyFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { patchNabraSource, downloadRawiAssets } from "./patch-nabra-rawi.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -21,6 +22,7 @@ try {
     "https://github.com/Oddadmix/nabra-tts.git", sourceDir
   ], { stdio: "inherit" });
   execFileSync("git", ["-C", sourceDir, "checkout", "--quiet", nabraCommit], { stdio: "inherit" });
+  await patchNabraSource(sourceDir);
 
   // Reproduce the upstream lockfile exactly, including the tsup build tool.
   execFileSync("npm", [
@@ -33,6 +35,7 @@ try {
   const ortDist = join(root, "node_modules", "onnxruntime-web", "dist");
 
   await mkdir(ortOutput, { recursive: true });
+  await downloadRawiAssets(outputDir);
   await build({
     entryPoints: [entry],
     outfile: join(outputDir, "nabra-tts.js"),
