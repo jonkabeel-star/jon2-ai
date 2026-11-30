@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 const entry = require.resolve("nabra-tts");
+const lameEntry = require.resolve("lamejs");
 const ortDist = join(root, "node_modules", "onnxruntime-web", "dist");
 const outputDir = join(root, "voice", "vendor");
 const ortOutput = join(outputDir, "ort");
@@ -19,6 +20,19 @@ await build({
   format: "esm",
   platform: "browser",
   target: "es2022",
+  minify: true,
+  sourcemap: false,
+  legalComments: "none",
+});
+
+await build({
+  entryPoints: [lameEntry],
+  outfile: join(outputDir, "lamejs.js"),
+  bundle: true,
+  format: "iife",
+  globalName: "lamejs",
+  platform: "browser",
+  target: "es2020",
   minify: true,
   sourcemap: false,
   legalComments: "none",
