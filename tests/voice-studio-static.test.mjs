@@ -17,16 +17,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=18"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=19"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=18"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=19"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v18'));
+  assert.ok(worker.includes('jon2-iphone-shell-v19'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -44,7 +44,9 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes('dtype: "fp16"'));
   assert.ok(engine.includes('device: "auto"'));
   assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
-  assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: false'), "main-thread fallback must exist");
+  assert.ok(!engine.includes('dtype: "fp32", device: "wasm", worker: false'), "must not retry WASM on the memory-constrained main thread");
+  assert.ok(engine.includes("cache: false"), "avoid an extra Cache Storage copy of model bytes during memory-constrained initialization");
+  assert.ok(engine.includes("أوقفنا المحاولات الإضافية لتجنب زيادة الضغط على Safari"), "OOM must stop retries instead of increasing browser memory pressure");
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
   assert.ok(engine.includes("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح:"), "load failure must expose browser diagnostics");
   assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
