@@ -4,7 +4,7 @@ const APP_SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "./jon2-config.js",
-  "./voice-engine.js?v=21",
+  "./voice-engine.js?v=22",
   "./voice-ui-guard.js?v=1",
   "./voice/audio-quality.js",
   "./voice/text-normalization.js",
