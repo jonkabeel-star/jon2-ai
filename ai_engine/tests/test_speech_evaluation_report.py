@@ -74,6 +74,36 @@ class EvaluationReportTests(unittest.TestCase):
         self.assertIsNone(report["mean_real_time_factor"])
         self.assertEqual(report["successful_count"], 0)
 
+    def test_rejects_non_boolean_playback_status(self):
+        bad = result("msa-001")
+        bad["playback_success"] = None
+        with self.assertRaisesRegex(ValueError, "playback_success"):
+            build_report(PROMPTS, {"results": [bad]})
+
+    def test_rejects_playback_success_after_generation_failure(self):
+        bad = result("msa-001", False)
+        bad["playback_success"] = True
+        with self.assertRaisesRegex(ValueError, "playback cannot succeed"):
+            build_report(PROMPTS, {"results": [bad]})
+
+    def test_rejects_non_finite_scores(self):
+        bad = result("msa-001")
+        bad["scores_1_to_5"]["naturalness"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            build_report(PROMPTS, {"results": [bad]})
+
+    def test_rejects_incomplete_timing_pair(self):
+        bad = result("msa-001")
+        bad["audio_duration_seconds"] = None
+        with self.assertRaisesRegex(ValueError, "both timing values"):
+            build_report(PROMPTS, {"results": [bad]})
+
+    def test_rejects_non_finite_timing(self):
+        bad = result("msa-001")
+        bad["generation_seconds"] = float("inf")
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            build_report(PROMPTS, {"results": [bad]})
+
 
 if __name__ == "__main__":
     unittest.main()
