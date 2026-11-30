@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "jon2-voice-eval-prompts-v1",
+  "purpose": "Text-only evaluation prompts for Arabic speech synthesis. Not training data.",
+  "status": "EVALUATION_ONLY",
+  "languages": [
+    "ar-MSA",
+    "ar-EG"
+  ],
+  "usage_rules": [
+    "Keep this prompt bank separate from any training corpus.",
+    "Use the same prompts and settings for every system being compared.",
+    "Do not infer audio quality from text-only checks.",
+    "Record model, voice, runtime, device, date, and configuration with each listening result."
+  ],
+  "prompts": [
+    {
+      "id": "msa-001",
+      "locale": "ar-MSA",
+      "category": "short",
+      "text": "مرحبًا، كيف يمكنني مساعدتك اليوم؟"
+    },
+    {
+      "id": "msa-002",
+      "locale": "ar-MSA",
+      "category": "question",
+      "text": "هل وصلت الرسالة إلى فريق الدعم؟"
+    },
+    {
+      "id": "msa-003",
+      "locale": "ar-MSA",
+      "category": "long",
+      "text": "تعمل المبادرة على تحسين جودة الخدمات الرقمية، مع مراعاة سهولة الاستخدام وحماية بيانات المستفيدين."
+    },
+    {
+      "id": "msa-004",
+      "locale": "ar-MSA",
+      "category": "numbers",
+      "text": "يبدأ الاجتماع في الساعة التاسعة والنصف صباحًا، يوم الثلاثاء الموافق الخامس عشر من ديسمبر."
+    },
+    {
+      "id": "msa-005",
+      "locale": "ar-MSA",
+      "category": "punctuation",
+      "text": "انتظر قليلًا... هل تسمعني الآن؟ نعم، الصوت واضح."
+    },
+    {
+      "id": "msa-006",
+      "locale": "ar-MSA",
+      "category": "names",
+      "text": "تواصلت مريم مع أحمد لمراجعة تقرير المشروع."
+    },
+    {
+      "id": "msa-007",
+      "locale": "ar-MSA",
+      "category": "hamza",
+      "text": "أُعلن افتتاح المؤسسة بعد إتمام الإجراءات اللازمة."
+    },
+    {
+      "id": "msa-008",
+      "locale": "ar-MSA",
+      "category": "taa-marbuta",
+      "text": "تتميز المدينة بحديقة واسعة ومكتبة عامة ومدرسة حديثة."
+    },
+    {
+      "id": "msa-009",
+      "locale": "ar-MSA",
+      "category": "shadda",
+      "text": "إنَّ التَّعلُّم المستمرَّ يساعد على تطوير المهارات."
+    },
+    {
+      "id": "msa-010",
+      "locale": "ar-MSA",
+      "category": "mixed",
+      "text": "يرجى إرسال الملف بصيغة PDF قبل الساعة 4:30 مساءً."
+    },
+    {
+      "id": "msa-011",
+      "locale": "ar-MSA",
+      "category": "question",
+      "text": "ما الفرق بين الذاكرة المؤقتة والذاكرة طويلة الأمد؟"
+    },
+    {
+      "id": "msa-012",
+      "locale": "ar-MSA",
+      "category": "imperative",
+      "text": "اقرأ التعليمات بعناية، ثم احفظ التغييرات قبل إغلاق الصفحة."
+    },
+    {
+      "id": "msa-013",
+      "locale": "ar-MSA",
+      "category": "numbers",
+      "text": "بلغت نسبة الإنجاز 87.5 بالمئة خلال اثني عشر يومًا."
+    },
+    {
+      "id": "msa-014",
+      "locale": "ar-MSA",
+      "category": "foreign-terms",
+      "text": "يمكن فتح الرابط باستخدام متصفح Safari أو Chrome."
+    },
+    {
+      "id": "msa-015",
+      "locale": "ar-MSA",
+      "category": "contrast",
+      "text": "سافر سامر صباحًا، بينما عاد سالم مساءً."
+    },
+    {
+      "id": "msa-016",
+      "locale": "ar-MSA",
+      "category": "long",
+      "text": "عندما تتوافر معلومات موثوقة، ينبغي توضيح مصدرها وتاريخها، أما إذا كانت الأدلة غير كافية فيجب التصريح بذلك."
+    },
+    {
+      "id": "msa-017",
+      "locale": "ar-MSA",
+      "category": "diacritics",
+      "text": "عَلِمَ الطّالبُ أنَّ العِلْمَ طريقٌ إلى التقدُّم."
+    },
+    {
+      "id": "msa-018",
+      "locale": "ar-MSA",
+      "category": "currency",
+      "text": "تبلغ تكلفة الاشتراك مئتين وخمسين جنيهًا مصريًّا شهريًّا."
+    },
+    {
+      "id": "msa-019",
+      "locale": "ar-MSA",
+      "category": "date",
+      "text": "سوف تُراجع النتائج في الأول من يناير عام ألفين وسبعة وعشرين."
+    },
+    {
+      "id": "msa-020",
+      "locale": "ar-MSA",
+      "category": "list",
+      "text": "تشمل الخطة البحث، والتحليل، والاختبار، ثم نشر النسخة المعتمدة."
+    },
+    {
+      "id": "msa-021",
+      "locale": "ar-MSA",
+      "category": "negation",
+      "text": "لم يتم اعتماد الملف حتى الآن، ولن يبدأ التنفيذ قبل المراجعة."
+    },
+    {
+      "id": "msa-022",
+      "locale": "ar-MSA",
+      "category": "conditional",
+      "text": "إذا انقطع الاتصال، فاحفظ عملك محليًّا ثم حاول مرة أخرى."
+    },
+    {
+      "id": "msa-023",
+      "locale": "ar-MSA",
+      "category": "pronunciation",
+      "text": "هذا شرحٌ موجزٌ لطريقة تشغيل النظام وتحديثه."
+    },
+    {
+      "id": "msa-024",
+      "locale": "ar-MSA",
+      "category": "acronym",
+      "text": "يعرض التقرير نتائج اختبار واجهة API وملف JSON."
+    },
+    {
+      "id": "msa-025",
+      "locale": "ar-MSA",
+      "category": "emphasis",
+      "text": "الأهم هو وضوح النطق، وثبات مستوى الصوت، وخلو التسجيل من التشويش."
+    },
+    {
+      "id": "eg-001",
+      "locale": "ar-EG",
+      "category": "short",
+      "text": "أهلًا، عامل إيه النهارده؟"
+    },
+    {
+      "id": "eg-002",
+      "locale": "ar-EG",
+      "category": "question",
+      "text": "ممكن تقول لي وصلت لفين في الشغل؟"
+    },
+    {
+      "id": "eg-003",
+      "locale": "ar-EG",
+      "category": "long",
+      "text": "أنا محتاج أراجع الخطوات واحدة واحدة، عشان نتأكد إن كل حاجة شغالة من غير مشاكل."
+    },
+    {
+      "id": "eg-004",
+      "locale": "ar-EG",
+      "category": "numbers",
+      "text": "المعاد بكرة الساعة تمانية ونص الصبح."
+    },
+    {
+      "id": "eg-005",
+      "locale": "ar-EG",
+      "category": "punctuation",
+      "text": "استنى ثانية... كده الصوت واضح عندك؟"
+    },
+    {
+      "id": "eg-006",
+      "locale": "ar-EG",
+      "category": "names",
+      "text": "سارة كلمت محمود وقالت له إن الملف جاهز."
+    },
+    {
+      "id": "eg-007",
+      "locale": "ar-EG",
+      "category": "negation",
+      "text": "أنا مش عايز أنشر أي حاجة قبل ما نراجع النتيجة."
+    },
+    {
+      "id": "eg-008",
+      "locale": "ar-EG",
+      "category": "imperative",
+      "text": "افتح الصفحة، واكتب الجملة، وبعد كده دوس على زر التشغيل."
+    },
+    {
+      "id": "eg-009",
+      "locale": "ar-EG",
+      "category": "shadda",
+      "text": "خلّينا نجرّب المرّة دي بصوت أهدى شوية."
+    },
+    {
+      "id": "eg-010",
+      "locale": "ar-EG",
+      "category": "mixed",
+      "text": "ابعت التقرير PDF على الإيميل قبل الساعة 5."
+    },
+    {
+      "id": "eg-011",
+      "locale": "ar-EG",
+      "category": "question",
+      "text": "هو ينفع نسمع التسجيل قبل ما نحمله؟"
+    },
+    {
+      "id": "eg-012",
+      "locale": "ar-EG",
+      "category": "long",
+      "text": "لو التوليد أخد وقت طويل، لازم نظهر للمستخدم إن العملية لسه شغالة من غير ما نجمّد الواجهة."
+    },
+    {
+      "id": "eg-013",
+      "locale": "ar-EG",
+      "category": "numbers",
+      "text": "الطلب رقمه ٣٧٢١، والمبلغ ألف ومئتين وخمسين جنيه."
+    },
+    {
+      "id": "eg-014",
+      "locale": "ar-EG",
+      "category": "contrast",
+      "text": "أنا قلت له يستنى، لكنه بدأ الشغل من غير ما يرجع لي."
+    },
+    {
+      "id": "eg-015",
+      "locale": "ar-EG",
+      "category": "colloquial",
+      "text": "ماشي، خلّص اللي في إيدك وبعدين نبص على النتيجة سوا."
+    },
+    {
+      "id": "eg-016",
+      "locale": "ar-EG",
+      "category": "conditional",
+      "text": "لو النت فصل، استنى شوية وجرب تاني من غير ما تعيد تحميل الصفحة."
+    },
+    {
+      "id": "eg-017",
+      "locale": "ar-EG",
+      "category": "pronunciation",
+      "text": "الجو النهارده حر، بس بالليل ممكن الدنيا تبرد."
+    },
+    {
+      "id": "eg-018",
+      "locale": "ar-EG",
+      "category": "foreign-terms",
+      "text": "افتح Settings وبعدها اختار Voice Studio."
+    },
+    {
+      "id": "eg-019",
+      "locale": "ar-EG",
+      "category": "date",
+      "text": "هنقابل بعض يوم الخميس، تلاتة ديسمبر، الساعة ستة المغرب."
+    },
+    {
+      "id": "eg-020",
+      "locale": "ar-EG",
+      "category": "negation",
+      "text": "مفيش أي ملف اترفع، وكل المعالجة حصلت على الجهاز."
+    },
+    {
+      "id": "eg-021",
+      "locale": "ar-EG",
+      "category": "emphasis",
+      "text": "المهم إن الكلام يطلع طبيعي، مش سريع ومش متقطع."
+    },
+    {
+      "id": "eg-022",
+      "locale": "ar-EG",
+      "category": "list",
+      "text": "عايزين نراجع السرعة، ووضوح الحروف، والوقفات، ومستوى الصوت."
+    },
+    {
+      "id": "eg-023",
+      "locale": "ar-EG",
+      "category": "question",
+      "text": "إيه اللي حصل لما ضغطت على زر توليد الصوت؟"
+    },
+    {
+      "id": "eg-024",
+      "locale": "ar-EG",
+      "category": "mixed",
+      "text": "النسخة رقم 2.1 جاهزة للاختبار على iPhone."
+    },
+    {
+      "id": "eg-025",
+      "locale": "ar-EG",
+      "category": "long",
+      "text": "أنا سامع الصوت كويس، بس التحويل بياخد وقت، فمحتاجين نحسّن السرعة من غير ما نبوّظ النطق."
+    }
+  ]
+}
