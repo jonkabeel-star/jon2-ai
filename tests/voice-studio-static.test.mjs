@@ -19,14 +19,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=20"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
-  assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
+  assert.ok(html.includes('id="jon2TtsGenerate" disabled>') && html.includes("توليد الصوت</button>"), "generate action must remain disabled until the engine is ready");
 });
 
 test("service worker app shell includes the voice engine", () => {
   assert.ok(worker.includes('"./voice-engine.js?v=20"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v20'));
+  assert.ok(worker.includes('jon2-iphone-shell-v21'));
+  assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
+  assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
