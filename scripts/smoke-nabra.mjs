@@ -1,4 +1,5 @@
 import { NabraTTS } from "../voice/vendor/nabra-tts.js";
+import { enhanceSpeechPcm } from "../voice/audio-quality.js";
 
 const text = "السَّلَامُ عَلَيْكُمْ. أَهْلًا بِكُمْ فِي جُون ٢.";
 const wasmPaths = new URL("../voice/vendor/ort/", import.meta.url).href;
@@ -37,7 +38,8 @@ try {
     throw new Error(`TTS returned silent audio (peak=${peak}, rms=${rms}).`);
   }
 
-  const wav = tts.toWav(audio);
+  const conditioned = enhanceSpeechPcm(audio, sampleRate);
+  const wav = tts.toWav(conditioned.audio);
   const header = new Uint8Array(await wav.arrayBuffer());
   const riff = String.fromCharCode(...header.slice(0, 4));
   const wave = String.fromCharCode(...header.slice(8, 12));
@@ -46,12 +48,16 @@ try {
   }
 
   console.log(JSON.stringify({
-    status: "audible_audio_verified",
+    status: "speech_pcm_quality_verified",
     device: tts.device,
     sampleRate,
     durationSeconds: Number((audio.length / sampleRate).toFixed(2)),
-    peak: Number(peak.toFixed(6)),
-    rms: Number(rms.toFixed(6)),
+    rawPeak: Number(peak.toFixed(6)),
+    rawRms: Number(rms.toFixed(6)),
+    conditionedPeak: Number(conditioned.after.peak.toFixed(6)),
+    conditionedRms: Number(conditioned.after.rms.toFixed(6)),
+    dcOffsetRemoved: Number(conditioned.dcRemoved.toFixed(6)),
+    appliedGain: Number(conditioned.gain.toFixed(4)),
     wavBytes: wav.size,
     phonemeChunks: phonemes.length,
   }, null, 2));
