@@ -32,6 +32,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
     window.__jon2VoiceBusy = value;
     loadBtn.disabled = value;
     generateBtn.disabled = value || !textInput.value.trim();
+    generateBtn.setAttribute("aria-busy", value ? "true" : "false");
     playBtn.disabled = value || !currentAudio;
     wavBtn.disabled = value || !currentBlob;
     mp3Btn.disabled = value || !currentBlob;
