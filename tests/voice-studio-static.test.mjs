@@ -16,17 +16,20 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=11"></script>'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=12"></script>'));
   assert.ok(html.includes('id="jon2TtsPlay" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=11"'));
-  assert.ok(worker.includes('jon2-iphone-shell-v11'));
+  assert.ok(worker.includes('"./voice-engine.js?v=12"'));
+  assert.ok(worker.includes('jon2-iphone-shell-v12'));
 });
 
 test("voice engine pins package version and uses in-browser synthesis", () => {
-  assert.ok(engine.includes("nabra-tts@0.1.0/+esm"));
+  assert.ok(engine.includes("./voice/vendor/nabra-tts.js"));
+  assert.ok(engine.includes("./voice/vendor/ort/"));
+  assert.ok(engine.includes("./voice/vendor/lamejs.js"));
+  assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
   assert.ok(engine.includes("NabraTTS.load"));
   assert.ok(engine.includes('dtype: "fp16"'));
   assert.ok(engine.includes('device: "auto"'));
@@ -53,6 +56,6 @@ test("third-party license and data-flow disclosures are present", () => {
   assert.ok(notices.includes("Apache-2.0"));
   assert.ok(notices.includes("LGPL-3.0"));
   assert.ok(notices.includes("lame.sourceforge.net"));
-  assert.ok(notices.includes("jsDelivr and Hugging Face"));
+  assert.ok(notices.includes("self-hosted code/runtime assets") && notices.includes("Hugging Face"));
   assert.ok(notices.includes("does not send entered text"));
 });

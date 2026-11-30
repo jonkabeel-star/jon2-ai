@@ -1,16 +1,17 @@
 # Jon2 Voice Studio — third-party notices
 
-This feature loads the following software and model at runtime from their upstream hosts. Jon2 does not copy these files into this repository.
+This feature bundles the following browser runtime software into locally hosted website assets during the GitHub Actions build. The ONNX model and voice pack remain downloaded from Hugging Face at runtime.
 
 ## Nabra TTS browser package
 
 - Package: `nabra-tts@0.1.0`
 - Upstream: https://github.com/Oddadmix/nabra-tts
+- Package source: pinned upstream Git commit `16b5281ce61993df3526740990cf845a3f3036f4` (GitHub dependency; not published to npm registry).
 - Package code: Apache-2.0
 - Important bundled component: eSpeak NG 1.52 and Arabic/English phoneme data, GPL-3.0-or-later.
 - Upstream third-party notice: https://github.com/Oddadmix/nabra-tts/blob/main/THIRD_PARTY_NOTICES.md
 
-The Nabra package bundles the GPL-licensed eSpeak NG component in its browser worker. Jon2 currently imports the published package from jsDelivr at runtime and does not redistribute or modify that package in this repository. This notice is provided for transparency and is not a legal opinion. Obtain a license review before self-hosting, bundling, modifying, or redistributing the package or its worker assets.
+The Nabra package bundles the GPL-licensed eSpeak NG component in its browser worker. Jon2 builds and self-hosts the package bundle and its worker/runtime dependencies. This is redistribution; obtain a license review and include all required upstream notices and corresponding source/license materials before public release. This notice is not a legal opinion.
 
 ## Nabra-7M-Distill ONNX model
 
@@ -22,7 +23,7 @@ The Nabra package bundles the GPL-licensed eSpeak NG component in its browser wo
 
 - Upstream: https://github.com/microsoft/onnxruntime
 - License: MIT
-- Runtime assets are loaded as dependencies of Nabra TTS.
+- Runtime assets are copied into `voice/vendor/ort/` and served locally by Jon2.
 
 ## MP3 encoder
 
@@ -30,9 +31,9 @@ The Nabra package bundles the GPL-licensed eSpeak NG component in its browser wo
 - Upstream: https://github.com/zhuker/lamejs
 - License: LGPL-3.0 (published package metadata and CDN listing).
 - Acknowledgement: LAME / lame.sourceforge.net.
-- Current use: dynamically loaded as a separate script from jsDelivr only when the user requests MP3 export; not copied into this repository.
+- Current use: bundled and served locally as `voice/vendor/lamejs.js`.
 - Upstream license text: https://cdn.jsdelivr.net/npm/lamejs@1.2.1/LICENSE.
 
 ## Data flow
 
-Text synthesis is performed in the user's browser. The current integration does not send entered text to a Jon2 server or a speech-generation API. The browser does contact jsDelivr and Hugging Face to download code/runtime/model assets. This distinction should be retained in all user-facing privacy notices.
+Text synthesis is performed in the user's browser. The current integration does not send entered text to a Jon2 server or a speech-generation API. The browser loads the self-hosted code/runtime assets from the Jon2 website and contacts Hugging Face to download model/voice assets. This distinction should be retained in all user-facing privacy notices.

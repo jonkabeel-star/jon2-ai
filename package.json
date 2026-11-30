@@ -1,0 +1,16 @@
+{
+  "name": "jon2-static-voice-build",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned build dependencies for Jon2's self-hosted browser TTS runtime",
+  "scripts": {
+    "build:voice": "node scripts/build-nabra-voice.mjs",
+    "test:voice": "node --test tests/voice-studio-static.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "lamejs": "1.2.1",
+    "nabra-tts": "git+https://github.com/Oddadmix/nabra-tts.git#16b5281ce61993df3526740990cf845a3f3036f4",
+    "onnxruntime-web": "1.30.0"
+  }
+}
