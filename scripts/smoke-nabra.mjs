@@ -83,6 +83,7 @@ try {
   console.log(JSON.stringify({
     status: "arabic_speech_pcm_quality_verified",
     backend: tts.device,
+    diacritizerAvailable: tts.diacritizerAvailable,
     samplesPassed: reports.length,
     reports
   }, null, 2));
