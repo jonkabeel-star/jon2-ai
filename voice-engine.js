@@ -131,7 +131,7 @@
       return { audio: result.audio, sampleRate: result.sampleRate, wav };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
-      say("تعذر توليد هذا النص. جرّب نصًا أقصر أو أضف التشكيل للكلمات الملتبسة.");
+      say("فشل توليد الصوت. تفاصيل الخطأ: " + errorText(error));
       return null;
     } finally {
       setBusy(false);
