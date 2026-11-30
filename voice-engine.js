@@ -98,6 +98,15 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
     const message = error.message ? String(error.message) : String(error);
     return (name + ": " + message).slice(0, 260);
   }
+  function formatDiagnostic(error, phase) {
+    const raw = errorText(error)
+      .replace(/https?:\/\/[^\s|]+/gi, "[رابط ملف محجوب]")
+      .replace(/(?:[A-Za-z]:)?\/[^\s|]+/g, "[مسار ملف محجوب]")
+      .replace(/\s+/g, " ")
+      .trim();
+    const detail = raw.slice(0, 180) || "سبب غير معروف";
+    return "فشل " + phase + ": " + detail + " — لم يُرسل النص إلى أي خدمة صوتية.";
+  }
 
   async function loadEngine(startAt = 0) {
     if (engine) return engine;
@@ -272,7 +281,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
       return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
-      say("تعذر إنشاء الصوت. جرّب نصًا أقصر أو أعد المحاولة.");
+      say(formatDiagnostic(error, "توليد الصوت"));
       return null;
     } finally {
       progress.hidden = true;
@@ -318,12 +327,13 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
     return new Blob(chunks, { type: "audio/mpeg" });
   }
 
-  loadBtn.addEventListener("click", () => loadEngine().catch(() => say("تعذر تجهيز الصوت. أعد المحاولة بعد لحظة.")));
+  loadBtn.addEventListener("click", () => loadEngine().catch(error => say(formatDiagnostic(error, "تحميل المحرك"))));
   generateBtn.addEventListener("click", async () => {
     try {
       await synthesize();
     } catch (error) {
-      say("تعذر إنشاء الصوت. أعد المحاولة.");
+      console.error("Jon2 TTS click handler failed", error);
+      say(formatDiagnostic(error, "توليد الصوت"));
     }
   });
 
