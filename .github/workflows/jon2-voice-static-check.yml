@@ -7,10 +7,12 @@ on:
       - "index.html"
       - "voice-engine.js"
       - "voice/audio-quality.js"
+      - "voice/text-normalization.js"
       - "service-worker.js"
       - "THIRD_PARTY_NOTICES.md"
       - "tests/voice-studio-static.test.mjs"
       - "tests/audio-quality.test.mjs"
+      - "tests/text-normalization.test.mjs"
       - "package.json"
       - "scripts/smoke-nabra.mjs"
       - "scripts/smoke-rawi-v2-web.mjs"
@@ -42,6 +44,6 @@ jobs:
           node --check scripts/patch-nabra-rawi.mjs
           node --check scripts/build-nabra-voice.mjs
       - name: Run voice studio static tests
-        run: node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs
+        run: node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs tests/text-normalization.test.mjs
       - name: Run isolated Rawi-v2 ONNX Runtime Web smoke
         run: node scripts/smoke-rawi-v2-web.mjs

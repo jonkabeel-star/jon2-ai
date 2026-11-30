@@ -5,7 +5,7 @@
   "description": "Pinned build dependencies for Jon2's self-hosted browser TTS runtime",
   "scripts": {
     "build:voice": "node scripts/build-nabra-voice.mjs",
-    "test:voice": "node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs",
+    "test:voice": "node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs tests/text-normalization.test.mjs",
     "smoke:voice": "node scripts/smoke-nabra.mjs"
   },
   "devDependencies": {
