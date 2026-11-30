@@ -1,5 +1,6 @@
 /* Jon2 local Arabic TTS — text is synthesized in-browser; no text API is called. */
 import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.js";
+import { buildVoiceBackendAttempts } from "./voice/backend-policy.js";
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -17,6 +18,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
 
   let engine = null;
   let engineAttemptIndex = -1;
+  let engineAttemptCount = 0;
   let currentBlob = null;
   let currentUrl = null;
   let currentAudio = null;
@@ -97,26 +99,28 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
     return (name + ": " + message).slice(0, 260);
   }
 
+  async function hasFp16WebGpu() {
+    try {
+      const gpu = globalThis.navigator?.gpu;
+      if (!gpu || typeof gpu.requestAdapter !== "function") return false;
+      const adapter = await gpu.requestAdapter();
+      return Boolean(adapter && adapter.features?.has("shader-f16"));
+    } catch (error) {
+      console.info("Jon2 FP16 WebGPU preflight unavailable; using FP32/WASM.", error);
+      return false;
+    }
+  }
+
   async function loadEngine(startAt = 0) {
     if (engine) return engine;
     setBusy(true);
     progress.hidden = false;
     progress.value = 0;
 
-    const attempts = [
-      {
-        label: "FP16 تلقائي",
-        options: { dtype: "fp16", device: "auto", worker: true }
-      },
-      {
-        label: "FP32 متوافق عبر WASM",
-        options: { dtype: "fp32", device: "wasm", worker: true }
-      },
-      {
-        label: "FP32 عبر WASM دون Worker",
-        options: { dtype: "fp32", device: "wasm", worker: false }
-      }
-    ];
+    const attempts = buildVoiceBackendAttempts({
+      supportsFp16WebGpu: await hasFp16WebGpu()
+    });
+    engineAttemptCount = attempts.length;
     const failures = [];
 
     try {
@@ -146,12 +150,15 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
           const detail = errorText(error);
           failures.push(attempt.label + " — " + detail);
           console.error("Jon2 TTS load attempt failed:", attempt.label, error);
-          if (/failed to fetch|networkerror|network request failed/i.test(detail)) break;
+          if (/failed to fetch|networkerror|network request failed|out of memory|memory access out of bounds|allocation failed/i.test(detail)) break;
         }
       }
 
       const details = failures.join(" | ");
-      say("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح: " + details);
+      const memoryLimited = failures.some(item => /out of memory|memory access out of bounds|allocation failed/i.test(item));
+      say(memoryLimited
+        ? "توقف التحميل لأن ذاكرة المتصفح غير كافية لتشغيل نموذج الصوت على هذا الجهاز. لم نكرر المحاولة على الخيط الرئيسي حتى لا نزيد الضغط على Safari. التفاصيل: " + details
+        : "فشل تحميل المحرك. تفاصيل الخطأ من المتصفح: " + details);
       throw new Error(details || "All Nabra loading modes failed");
     } finally {
       progress.hidden = true;
@@ -193,7 +200,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
         }
         if (invalidIndex >= 0) {
           const badBackend = String(tts.device || "unknown");
-          if (engineAttemptIndex >= 2) {
+          if (engineAttemptIndex >= engineAttemptCount - 1) {
             throw new Error("الصوت الناتج يحتوي على عينة غير صالحة عند الموضع " + invalidIndex + " بعد تجربة أوضاع التشغيل المتوافقة.");
           }
           say("اكتشف المحرك عينة صوت غير صالحة (" + badBackend + "). جارٍ إعادة المحاولة تلقائيًا بوضع FP32/WASM الأكثر توافقًا…");

@@ -10,6 +10,8 @@ on:
       - "service-worker.js"
       - "THIRD_PARTY_NOTICES.md"
       - "tests/voice-studio-static.test.mjs"
+      - "tests/voice-backend-policy.test.mjs"
+      - "voice/backend-policy.js"
       - "tests/audio-quality.test.mjs"
       - "package.json"
       - "scripts/smoke-nabra.mjs"
