@@ -126,16 +126,18 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
             ...attempt.options,
             cache: false,
             wasmPaths: new URL("./voice/vendor/ort/", document.baseURI).href,
+            diacritizerModelUrl: new URL("./voice/vendor/rawi_v2.int8.onnx", document.baseURI).href,
+            diacritizerVocabUrl: new URL("./voice/vendor/rawi_v2.vocab.json", document.baseURI).href,
             onProgress: ({ file, loaded, total }) => {
               if (total > 0) {
                 progress.value = Math.min(100, Math.round((loaded / total) * 100));
-                const fileLabel = file === "model" ? "ملف النموذج" : "ملف الصوت";
+                const fileLabel = file === "model" ? "ملف النموذج" : file === "voice" ? "ملف الصوت" : "ملف التشكيل العربي";
                 say(attempt.label + " — " + fileLabel + ": " + progress.value + "%");
               }
             }
           });
           engineAttemptIndex = index;
-          say("محرك الفصحى جاهز على جهازك. طريقة التشغيل: " + engine.device + ". النص لا يُرسل إلى خادم توليد صوت.");
+          say((engine.diacritizerAvailable ? "محرك الفصحى والتشكيل العربي جاهز على جهازك. " : "محرك الفصحى جاهز، لكن التشكيل الآلي غير متاح. ") + "طريقة التشغيل: " + engine.device + ". النص لا يُرسل إلى خادم توليد صوت.");
           generateBtn.disabled = false;
           return engine;
         } catch (error) {
