@@ -1,16 +1,29 @@
 import { build } from "esbuild";
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import { mkdir, readdir, copyFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
-const entry = require.resolve("nabra-tts");
-const lameEntry = require.resolve("lamejs");
-const ortDist = join(root, "node_modules", "onnxruntime-web", "dist");
+const nabraRoot = join(root, "node_modules", "nabra-tts");
 const outputDir = join(root, "voice", "vendor");
 const ortOutput = join(outputDir, "ort");
+
+// Git dependencies are installed from source and do not contain their published
+// dist/ files. Build the exact pinned source revision before resolving its ESM entry.
+execFileSync("npm", [
+  "install", "--prefix", nabraRoot, "--include=dev",
+  "--no-audit", "--no-fund"
+], { stdio: "inherit" });
+execFileSync("npm", [
+  "run", "build", "--prefix", nabraRoot
+], { stdio: "inherit" });
+
+const entry = fileURLToPath(import.meta.resolve("nabra-tts"));
+const lameEntry = require.resolve("lamejs");
+const ortDist = join(root, "node_modules", "onnxruntime-web", "dist");
 
 await mkdir(ortOutput, { recursive: true });
 await build({
