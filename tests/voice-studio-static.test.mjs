@@ -19,16 +19,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes("voice-one-button") && html.includes("توليد الصوت وتشغيله"), "voice UI must expose one primary generate-and-play action");
   assert.ok(html.includes("voice-hidden-control"), "secondary legacy controls must be hidden without removing engine hooks");
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=21"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=22"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()') && engine.includes('generateBtn.disabled = !textInput.value.trim() || busy'), "single generate action must activate when text is entered and disable while busy");
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=21"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=22"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v22'));
+  assert.ok(worker.includes('jon2-iphone-shell-v23'));
   assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
   assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
@@ -39,6 +39,8 @@ test("service worker app shell includes the voice engine", () => {
 test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/nabra-tts.js"));
   assert.ok(engine.includes("./voice/audio-quality.js"), "speech PCM quality conditioning must run locally before WAV encoding");
+  assert.ok(engine.includes("./voice/text-normalization.js") && engine.includes("normalizeSpeechText(text)"), "Arabic punctuation and invisible formatting must be normalized before G2P");
+  assert.ok(engine.includes("tts.stream(speechText, { speed: SPEECH_SPEED })"), "the normalized speech text must be sent to Nabra");
   assert.ok(engine.includes("enhanceSpeechPcm(audio, sampleRate)"), "generated PCM must be conditioned before export");
   assert.ok(engine.includes("let tts = await loadEngine()"), "backend fallback must reassign the active TTS instance safely");
   assert.ok(engine.includes("./voice/vendor/ort/"));
