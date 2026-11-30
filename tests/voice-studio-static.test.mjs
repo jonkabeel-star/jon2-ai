@@ -56,6 +56,6 @@ test("third-party license and data-flow disclosures are present", () => {
   assert.ok(notices.includes("Apache-2.0"));
   assert.ok(notices.includes("LGPL-3.0"));
   assert.ok(notices.includes("lame.sourceforge.net"));
-  assert.ok(notices.includes("jsDelivr and Hugging Face"));
+  assert.ok(notices.includes("self-hosted code/runtime assets") && notices.includes("Hugging Face"));
   assert.ok(notices.includes("does not send entered text"));
 });
