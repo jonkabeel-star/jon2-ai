@@ -648,8 +648,8 @@ html, body, #assistant, #assistant * {
       <label for="voiceStandaloneText">النص العربي المراد تحويله إلى صوت<textarea id="voiceStandaloneText" maxlength="4000" placeholder="اكتب النص العربي هنا... يُفضّل إضافة التشكيل للكلمات التي تحتمل أكثر من نطق."></textarea></label>
     </div>
     <div class="creator-actions">
-      <button class="creator-btn primary" type="button" id="jon2TtsLoad">تحميل محرك الصوت</button>
-      <button class="creator-btn primary" type="button" id="jon2TtsPlay" disabled>توليد واستماع</button>
+      <button class="creator-btn primary" type="button" id="jon2TtsPlay" disabled>توليد الصوت</button>
+      <button class="creator-btn" type="button" id="jon2TtsLoad">تحميل المحرك مسبقًا</button>
       <button class="creator-btn" type="button" id="jon2TtsStop">إيقاف</button>
     </div>
     <progress id="jon2TtsProgress" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress>
@@ -658,7 +658,7 @@ html, body, #assistant, #assistant * {
       <button class="creator-btn" type="button" id="jon2TtsWav" disabled>تنزيل WAV</button>
       <button class="creator-btn" type="button" id="jon2TtsMp3" disabled>تنزيل MP3</button>
     </div>
-    <div class="creator-status info" id="jon2TtsStatus" role="status" aria-live="polite">محرك Nabra للفصحى يعمل داخل المتصفح. التحميل الأول يحتاج اتصالًا بالإنترنت لتنزيل ملفات النموذج، ثم تُخزّن مؤقتًا على الجهاز.</div>
+    <div class="creator-status info" id="jon2TtsStatus" role="status" aria-live="polite">اكتب النص لتفعيل زر توليد الصوت. عند أول توليد، سيُحمّل المحرك الحقيقي إلى هذا الجهاز؛ قد يستغرق ذلك وقتًا واتصالًا بالإنترنت.</div>
     <p class="creator-help">النسخة الأولى تدعم العربية الفصحى بصوت واحد، ولا تدّعي دعم اللهجة المصرية بعد. النص لا يُرسل إلى واجهة API صوتية؛ المتصفح ينزّل ملفات المحرك من مصادرها عند أول استخدام. جودة النطق تتحسن بإضافة التشكيل. MP3 يُرمّز محليًا بعد التوليد.</p>
   </div>
 </section>
@@ -1679,6 +1679,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 })();
 </script>
 
-<script type="module" src="./voice-engine.js"></script>
+<script type="module" src="./voice-engine.js?v=11"></script>
 </body>
 </html>
