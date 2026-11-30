@@ -30,6 +30,9 @@ test("service worker app shell includes the voice engine", () => {
 
 test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/nabra-tts.js"));
+  assert.ok(engine.includes("./voice/audio-quality.js"), "speech PCM quality conditioning must run locally before WAV encoding");
+  assert.ok(engine.includes("enhanceSpeechPcm(audio, sampleRate)"), "generated PCM must be conditioned before export");
+  assert.ok(engine.includes("let tts = await loadEngine()"), "backend fallback must reassign the active TTS instance safely");
   assert.ok(engine.includes("./voice/vendor/ort/"));
   assert.ok(engine.includes("./voice/vendor/lamejs.js"));
   assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
