@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, engine, worker, notices, guard] = await Promise.all([
+const [html, engine, worker, notices, guard, backendPolicy] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../voice-engine.js", import.meta.url), "utf8"),
   readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
   readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"),
   readFile(new URL("../voice-ui-guard.js", import.meta.url), "utf8"),
+  readFile(new URL("../voice/backend-policy.js", import.meta.url), "utf8"),
 ]);
 
 test("voice studio exposes text, load, playback, stop and both exports", () => {
@@ -42,10 +43,10 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/lamejs.js"));
   assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
   assert.ok(engine.includes("NabraTTS.load"));
-  assert.ok(engine.includes('dtype: "fp16"'));
-  assert.ok(engine.includes('device: "webgpu"'), "FP16 must use an explicitly preflighted WebGPU backend");
+  assert.ok(backendPolicy.includes('dtype: "fp16"'));
+  assert.ok(backendPolicy.includes('device: "webgpu"'), "FP16 must use an explicitly preflighted WebGPU backend");
   assert.ok(engine.includes("hasFp16WebGpu"), "FP16 must be gated by WebGPU shader-f16 support");
-  assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
+  assert.ok(backendPolicy.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
   assert.ok(!engine.includes("worker: false"), "browser load failures must not retry WASM on the memory-heavier main thread");
   assert.ok(engine.includes("out of memory"), "fatal memory errors must stop further backend retries");
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
