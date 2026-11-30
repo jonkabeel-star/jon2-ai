@@ -28,8 +28,10 @@ The Nabra package bundles the GPL-licensed eSpeak NG component in its browser wo
 
 - Package: `lamejs@1.2.1`
 - Upstream: https://github.com/zhuker/lamejs
-- License: verify the exact published package license and notices before any bundling or redistribution.
-- Current use: dynamically loaded from jsDelivr only when the user requests MP3 export; not copied into this repository.
+- License: LGPL-3.0 (published package metadata and CDN listing).
+- Acknowledgement: LAME / lame.sourceforge.net.
+- Current use: dynamically loaded as a separate script from jsDelivr only when the user requests MP3 export; not copied into this repository.
+- Upstream license text: https://cdn.jsdelivr.net/npm/lamejs@1.2.1/LICENSE.
 
 ## Data flow
 
