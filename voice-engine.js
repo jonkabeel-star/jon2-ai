@@ -47,6 +47,7 @@
     currentSampleRate = sampleRate;
     currentUrl = URL.createObjectURL(blob);
     audioEl.src = currentUrl;
+    audioEl.load();
     wavBtn.disabled = false;
     mp3Btn.disabled = false;
   }
@@ -126,9 +127,32 @@
     say("جارٍ توليد الصوت محليًا على جهازك…");
     try {
       const result = await tts.generate(text);
-      const wav = tts.toWav(result.audio);
-      showBlob(wav, result.audio, result.sampleRate);
-      say("تم توليد الصوت بنجاح. يمكنك الاستماع أو تنزيل WAV أو MP3.");
+      const audio = result?.audio;
+      const sampleRate = Number(result?.sampleRate);
+      if (!(audio instanceof Float32Array) || !Number.isFinite(sampleRate) || sampleRate < 8000) {
+        throw new Error("صيغة الصوت الناتج غير صالحة من المحرك.");
+      }
+      if (audio.length < sampleRate * 0.08) {
+        throw new Error("المحرك لم يُخرج مدة صوت كافية. جرّب نصًا أطول.");
+      }
+      let peak = 0;
+      let sumSquares = 0;
+      for (let i = 0; i < audio.length; i++) {
+        const sample = audio[i];
+        if (!Number.isFinite(sample)) throw new Error("الصوت الناتج يحتوي على عينات غير صالحة.");
+        const magnitude = Math.abs(sample);
+        if (magnitude > peak) peak = magnitude;
+        sumSquares += sample * sample;
+      }
+      const rms = Math.sqrt(sumSquares / audio.length);
+      if (peak < 0.00001 || rms < 0.000001) {
+        throw new Error("المحرك أعاد ملفًا صامتًا (لا توجد عينات صوت مسموعة). لن يتم تنزيل ملف فارغ.");
+      }
+      const wav = tts.toWav(audio);
+      if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
+      showBlob(wav, audio, sampleRate);
+      const duration = (audio.length / sampleRate).toFixed(1);
+      say("تم توليد صوت فعلي — " + duration + " ثانية. مستوى الإشارة: " + peak.toFixed(4) + ". يمكنك الاستماع أو تنزيل WAV أو MP3.");
       return { audio: result.audio, sampleRate: result.sampleRate, wav };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
