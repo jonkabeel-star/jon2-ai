@@ -53,3 +53,20 @@ Do not replace the current Nabra fallback until the original Jon2 model:
 - passes human listening review and an explicit release approval.
 
 Free CPU checks can validate metadata and evaluation scripts, but they do not establish that a competitive TTS model can be trained within free compute limits.
+
+
+## Generate a report
+
+1. Make a private working copy of `evaluation_results.template.json`; do not commit listener identities or audio files.
+2. Set a unique evaluation ID and fill the run metadata.
+3. Add one result object for each attempted prompt, using the exact `prompt_id` from the prompt bank. Record failures too; do not mark unattempted prompts as successful.
+4. After scoring, run:
+
+```bash
+python ai_engine/speech/evaluation_report.py \
+  --prompts ai_engine/speech/evaluation_prompts.v1.json \
+  --results /private/path/evaluation-results.json \
+  --output /private/path/evaluation-report.json
+```
+
+The report keeps MSA and Egyptian Arabic separate, counts missing/failed attempts, checks score ranges and duplicate IDs, and calculates real-time factor when both timing values exist. Keep raw recordings and identifiable notes outside the repository under appropriate access controls. The report is descriptive only and cannot approve training or release.
