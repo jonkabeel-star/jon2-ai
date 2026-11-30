@@ -15,6 +15,7 @@
   if (!textInput || !loadBtn || !generateBtn || !playBtn || !status || !audioEl) return;
 
   let engine = null;
+  let engineAttemptIndex = -1;
   let currentBlob = null;
   let currentUrl = null;
   let currentAudio = null;
@@ -94,7 +95,7 @@
     return (name + ": " + message).slice(0, 260);
   }
 
-  async function loadEngine() {
+  async function loadEngine(startAt = 0) {
     if (engine) return engine;
     setBusy(true);
     progress.hidden = false;
@@ -117,7 +118,7 @@
     const failures = [];
 
     try {
-      for (let index = 0; index < attempts.length; index++) {
+      for (let index = startAt; index < attempts.length; index++) {
         const attempt = attempts[index];
         progress.value = 0;
         say("محاولة " + (index + 1) + " من " + attempts.length + ": " + attempt.label + ". اترك الصفحة مفتوحة أثناء التحميل.");
@@ -135,6 +136,7 @@
               }
             }
           });
+          engineAttemptIndex = index;
           say("محرك الفصحى جاهز على جهازك. طريقة التشغيل: " + engine.device + ". النص لا يُرسل إلى خادم توليد صوت.");
           generateBtn.disabled = false;
           return engine;
@@ -162,25 +164,46 @@
     setBusy(true);
     say("جارٍ توليد الصوت محليًا على جهازك…");
     try {
-      const result = await tts.generate(text);
-      const audio = result?.audio;
-      const sampleRate = Number(result?.sampleRate);
-      if (!(audio instanceof Float32Array) || !Number.isFinite(sampleRate) || sampleRate < 8000) {
-        throw new Error("صيغة الصوت الناتج غير صالحة من المحرك.");
+      let result;
+      let audio;
+      let sampleRate;
+      let peak;
+      let rms;
+      while (true) {
+        result = await tts.generate(text);
+        audio = result?.audio;
+        sampleRate = Number(result?.sampleRate);
+        if (!(audio instanceof Float32Array) || !Number.isFinite(sampleRate) || sampleRate < 8000) {
+          throw new Error("صيغة الصوت الناتج غير صالحة من المحرك.");
+        }
+        if (audio.length < sampleRate * 0.08) {
+          throw new Error("المحرك لم يُخرج مدة صوت كافية. جرّب نصًا أطول.");
+        }
+        peak = 0;
+        let sumSquares = 0;
+        let invalidIndex = -1;
+        for (let i = 0; i < audio.length; i++) {
+          const sample = audio[i];
+          if (!Number.isFinite(sample)) { invalidIndex = i; break; }
+          const magnitude = Math.abs(sample);
+          if (magnitude > peak) peak = magnitude;
+          sumSquares += sample * sample;
+        }
+        if (invalidIndex >= 0) {
+          const badBackend = String(tts.device || "unknown");
+          if (engineAttemptIndex >= 2) {
+            throw new Error("الصوت الناتج يحتوي على عينة غير صالحة عند الموضع " + invalidIndex + " بعد تجربة أوضاع التشغيل المتوافقة.");
+          }
+          say("اكتشف المحرك عينة صوت غير صالحة (" + badBackend + "). جارٍ إعادة المحاولة تلقائيًا بوضع FP32/WASM الأكثر توافقًا…");
+          try { await tts.dispose?.(); } catch (disposeError) { console.warn("Jon2 TTS fallback dispose failed:", disposeError); }
+          engine = null;
+          tts = await loadEngine(engineAttemptIndex + 1);
+          setBusy(true);
+          continue;
+        }
+        rms = Math.sqrt(sumSquares / audio.length);
+        break;
       }
-      if (audio.length < sampleRate * 0.08) {
-        throw new Error("المحرك لم يُخرج مدة صوت كافية. جرّب نصًا أطول.");
-      }
-      let peak = 0;
-      let sumSquares = 0;
-      for (let i = 0; i < audio.length; i++) {
-        const sample = audio[i];
-        if (!Number.isFinite(sample)) throw new Error("الصوت الناتج يحتوي على عينات غير صالحة.");
-        const magnitude = Math.abs(sample);
-        if (magnitude > peak) peak = magnitude;
-        sumSquares += sample * sample;
-      }
-      const rms = Math.sqrt(sumSquares / audio.length);
       if (peak < 0.00001 || rms < 0.000001) {
         throw new Error("المحرك أعاد ملفًا صامتًا (لا توجد عينات صوت مسموعة). لن يتم تنزيل ملف فارغ.");
       }
