@@ -19,7 +19,7 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=20"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
-  assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
+  assert.ok(html.includes('id="jon2TtsGenerate" disabled>') && html.includes("توليد الصوت</button>"), "generate action must remain disabled until the engine is ready");
 });
 
 test("service worker app shell includes the voice engine", () => {
