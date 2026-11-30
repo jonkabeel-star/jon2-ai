@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html, engine, worker, notices] = await Promise.all([
+  readFile(new URL("../index.html", import.meta.url), "utf8"),
+  readFile(new URL("../voice-engine.js", import.meta.url), "utf8"),
+  readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
+  readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"),
+]);
+
+test("voice studio exposes text, load, playback, stop and both exports", () => {
+  for (const id of [
+    "voiceStandaloneText", "jon2TtsLoad", "jon2TtsPlay",
+    "jon2TtsStop", "jon2TtsWav", "jon2TtsMp3",
+    "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
+  ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
+  assert.ok(html.includes('<audio id="jon2TtsAudio" controls'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js"></script>'));
+});
+
+test("service worker app shell includes the voice engine", () => {
+  assert.ok(worker.includes('"./voice-engine.js"'));
+  assert.ok(worker.includes('jon2-iphone-shell-v10'));
+});
+
+test("voice engine pins package version and uses in-browser synthesis", () => {
+  assert.ok(engine.includes("nabra-tts@0.1.0/+esm"));
+  assert.ok(engine.includes("NabraTTS.load"));
+  assert.ok(engine.includes('dtype: "fp16"'));
+  assert.ok(engine.includes('device: "auto"'));
+  assert.ok(engine.includes("tts.generate(text)"));
+  assert.ok(engine.includes("tts.toWav(result.audio)"));
+  assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
+  assert.ok(engine.includes("text.length > 4000"));
+  const mp3Handler = engine.split('mp3Btn?.addEventListener("click", async () => {')[1]?.split('textInput.addEventListener("input"')[0] ?? "";
+  assert.ok(mp3Handler.length > 0, "MP3 handler must exist");
+  assert.ok(!mp3Handler.includes(".generate("), "MP3 export must reuse generated audio");
+  assert.ok(!engine.includes('fetch("/api/'), "voice text must not be sent to a Jon2 API");
+});
+
+test("third-party license and data-flow disclosures are present", () => {
+  assert.ok(notices.includes("GPL-3.0-or-later"));
+  assert.ok(notices.includes("Apache-2.0"));
+  assert.ok(notices.includes("LGPL-3.0"));
+  assert.ok(notices.includes("lame.sourceforge.net"));
+  assert.ok(notices.includes("jsDelivr and Hugging Face"));
+  assert.ok(notices.includes("does not send entered text"));
+});
