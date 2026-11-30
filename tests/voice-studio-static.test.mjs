@@ -42,7 +42,11 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes('playBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.generate(text)"));
-  assert.ok(engine.includes("tts.toWav(result.audio)"));
+  assert.ok(engine.includes("tts.toWav(audio)"));
+  assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
+  assert.ok(engine.includes("audioEl.load()"), "generated WAV must be reloaded before playback");
+  assert.ok(engine.includes("unlockPlaybackAudio()"), "iOS audio must be unlocked on the tap before asynchronous generation");
+  assert.ok(engine.includes("playPcm(generated.audio, generated.sampleRate, context)"), "generated PCM must have a direct Web Audio playback path");
   assert.ok(engine.includes("encodeMp3(currentAudio, currentSampleRate, lamejs)"));
   assert.ok(engine.includes("text.length > 4000"));
   const mp3Handler = engine.split('mp3Btn?.addEventListener("click", async () => {')[1]?.split('textInput.addEventListener("input"')[0] ?? "";

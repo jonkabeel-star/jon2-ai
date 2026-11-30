@@ -18,6 +18,8 @@
   let currentUrl = null;
   let currentAudio = null;
   let currentSampleRate = 24000;
+  let playbackContext = null;
+  let activeSource = null;
   let busy = false;
 
   function say(message) { status.textContent = message; }
@@ -28,7 +30,37 @@
     wavBtn.disabled = value || !currentBlob;
     mp3Btn.disabled = value || !currentBlob;
   }
+  async function unlockPlaybackAudio() {
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) return null;
+    if (!playbackContext || playbackContext.state === "closed") playbackContext = new AudioContextCtor();
+    if (playbackContext.state !== "running") await playbackContext.resume();
+    return playbackContext;
+  }
+  async function playPcm(audio, sampleRate, context) {
+    if (activeSource) {
+      try { activeSource.stop(); } catch {}
+      activeSource = null;
+    }
+    const buffer = context.createBuffer(1, audio.length, sampleRate);
+    buffer.copyToChannel(audio, 0);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    activeSource = source;
+    await new Promise((resolve, reject) => {
+      source.onended = () => {
+        if (activeSource === source) activeSource = null;
+        resolve();
+      };
+      try { source.start(0); } catch (error) { activeSource = null; reject(error); }
+    });
+  }
   function clearAudio() {
+    if (activeSource) {
+      try { activeSource.stop(); } catch {}
+      activeSource = null;
+    }
     audioEl.pause();
     audioEl.removeAttribute("src");
     audioEl.load();
@@ -47,6 +79,7 @@
     currentSampleRate = sampleRate;
     currentUrl = URL.createObjectURL(blob);
     audioEl.src = currentUrl;
+    audioEl.load();
     wavBtn.disabled = false;
     mp3Btn.disabled = false;
   }
@@ -126,9 +159,32 @@
     say("جارٍ توليد الصوت محليًا على جهازك…");
     try {
       const result = await tts.generate(text);
-      const wav = tts.toWav(result.audio);
-      showBlob(wav, result.audio, result.sampleRate);
-      say("تم توليد الصوت بنجاح. يمكنك الاستماع أو تنزيل WAV أو MP3.");
+      const audio = result?.audio;
+      const sampleRate = Number(result?.sampleRate);
+      if (!(audio instanceof Float32Array) || !Number.isFinite(sampleRate) || sampleRate < 8000) {
+        throw new Error("صيغة الصوت الناتج غير صالحة من المحرك.");
+      }
+      if (audio.length < sampleRate * 0.08) {
+        throw new Error("المحرك لم يُخرج مدة صوت كافية. جرّب نصًا أطول.");
+      }
+      let peak = 0;
+      let sumSquares = 0;
+      for (let i = 0; i < audio.length; i++) {
+        const sample = audio[i];
+        if (!Number.isFinite(sample)) throw new Error("الصوت الناتج يحتوي على عينات غير صالحة.");
+        const magnitude = Math.abs(sample);
+        if (magnitude > peak) peak = magnitude;
+        sumSquares += sample * sample;
+      }
+      const rms = Math.sqrt(sumSquares / audio.length);
+      if (peak < 0.00001 || rms < 0.000001) {
+        throw new Error("المحرك أعاد ملفًا صامتًا (لا توجد عينات صوت مسموعة). لن يتم تنزيل ملف فارغ.");
+      }
+      const wav = tts.toWav(audio);
+      if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
+      showBlob(wav, audio, sampleRate);
+      const duration = (audio.length / sampleRate).toFixed(1);
+      say("تم توليد صوت فعلي — " + duration + " ثانية. مستوى الإشارة: " + peak.toFixed(4) + ". يمكنك الاستماع أو تنزيل WAV أو MP3.");
       return { audio: result.audio, sampleRate: result.sampleRate, wav };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
@@ -179,20 +235,32 @@
 
   loadBtn.addEventListener("click", () => loadEngine().catch((error) => say("فشل تحميل المحرك: " + errorText(error))));
   playBtn.addEventListener("click", async () => {
+    // Unlock Web Audio synchronously from the tap, before model loading/generation awaits.
+    const audioReady = unlockPlaybackAudio().catch((error) => {
+      console.warn("Jon2 Web Audio unlock failed; falling back to the audio element:", error);
+      return null;
+    });
     try {
       const generated = await synthesize();
       if (!generated || !currentBlob) return;
       try {
-        await audioEl.play();
-        say("تم توليد الصوت وتشغيله على جهازك.");
+        const context = await audioReady;
+        if (context) {
+          await playPcm(generated.audio, generated.sampleRate, context);
+          say("تم توليد الصوت وتشغيله مباشرة على جهازك.");
+        } else {
+          await audioEl.play();
+          say("تم توليد الصوت وتشغيله على جهازك.");
+        }
       } catch (playError) {
-        say("تم توليد الصوت. اضغط تشغيل من مشغل الصوت الظاهر أسفل الزر.");
+        console.warn("Jon2 audio playback failed:", playError);
+        say("تم توليد الصوت. اضغط زر التشغيل في مشغل الصوت أسفل الصفحة.");
       }
     } catch (error) {
       say("تعذر إكمال التوليد: " + errorText(error));
     }
   });
-  stopBtn?.addEventListener("click", () => { audioEl.pause(); audioEl.currentTime = 0; say("تم إيقاف التشغيل."); });
+  stopBtn?.addEventListener("click", () => { if (activeSource) { try { activeSource.stop(); } catch {} activeSource = null; } audioEl.pause(); audioEl.currentTime = 0; say("تم إيقاف التشغيل."); });
   wavBtn?.addEventListener("click", () => {
     if (currentBlob) download(currentBlob, "jon2-arabic-voice.wav");
   });

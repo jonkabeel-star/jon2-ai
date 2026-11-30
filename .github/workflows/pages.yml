@@ -32,6 +32,8 @@ jobs:
         run: npm run build:voice
       - name: Run Voice Studio static checks
         run: npm run test:voice
+      - name: Verify real Arabic speech contains audible PCM samples
+        run: npm run smoke:voice
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
