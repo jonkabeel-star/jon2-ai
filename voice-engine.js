@@ -243,19 +243,30 @@
     try {
       const generated = await synthesize();
       if (!generated || !currentBlob) return;
+      let played = false;
       try {
         const context = await audioReady;
         if (context) {
+          if (context.state !== "running") await context.resume();
           await playPcm(generated.audio, generated.sampleRate, context);
-          say("تم توليد الصوت وتشغيله مباشرة على جهازك.");
-        } else {
-          await audioEl.play();
-          say("تم توليد الصوت وتشغيله على جهازك.");
+          played = true;
         }
       } catch (playError) {
-        console.warn("Jon2 audio playback failed:", playError);
-        say("تم توليد الصوت. اضغط زر التشغيل في مشغل الصوت أسفل الصفحة.");
+        console.warn("Jon2 Web Audio playback failed; trying the WAV player:", playError);
       }
+      if (!played) {
+        try {
+          audioEl.muted = false;
+          audioEl.volume = 1;
+          audioEl.currentTime = 0;
+          await audioEl.play();
+          played = true;
+        } catch (fallbackError) {
+          console.error("Jon2 WAV playback fallback failed:", fallbackError);
+          say("تم إنشاء ملف الصوت، لكن المتصفح منع تشغيله تلقائيًا. اضغط زر التشغيل داخل مشغل الصوت أسفل الصفحة.");
+        }
+      }
+      if (played) say("تم تشغيل الصوت على جهازك.");
     } catch (error) {
       say("تعذر إكمال التوليد: " + errorText(error));
     }
