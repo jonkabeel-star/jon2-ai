@@ -40,6 +40,7 @@ try {
     format: "esm",
     platform: "browser",
     target: "es2022",
+    external: ["module"],
     minify: true,
     sourcemap: false,
     legalComments: "none",
