@@ -16,6 +16,8 @@
   let engine = null;
   let currentBlob = null;
   let currentUrl = null;
+  let currentAudio = null;
+  let currentSampleRate = 24000;
   let busy = false;
 
   function say(message) { status.textContent = message; }
@@ -33,12 +35,16 @@
     if (currentUrl) URL.revokeObjectURL(currentUrl);
     currentUrl = null;
     currentBlob = null;
+    currentAudio = null;
+    currentSampleRate = 24000;
     wavBtn.disabled = true;
     mp3Btn.disabled = true;
   }
-  function showBlob(blob) {
+  function showBlob(blob, audio, sampleRate) {
     clearAudio();
     currentBlob = blob;
+    currentAudio = audio;
+    currentSampleRate = sampleRate;
     currentUrl = URL.createObjectURL(blob);
     audioEl.src = currentUrl;
     wavBtn.disabled = false;
@@ -85,7 +91,7 @@
     try {
       const result = await tts.generate(text);
       const wav = tts.toWav(result.audio);
-      showBlob(wav);
+      showBlob(wav, result.audio, result.sampleRate);
       say("تم توليد الصوت بنجاح. يمكنك الاستماع أو تنزيل WAV أو MP3.");
       return { audio: result.audio, sampleRate: result.sampleRate, wav };
     } catch (error) {
@@ -154,11 +160,9 @@
       if (!currentBlob) return;
       setBusy(true);
       say("جارٍ تجهيز ملف MP3 على جهازك…");
-      const tts = await loadEngine();
-      const text = textInput.value.trim();
-      const result = await tts.generate(text);
+      if (!currentAudio) throw new Error("No generated audio is available");
       const lamejs = await loadLame();
-      const mp3 = encodeMp3(result.audio, result.sampleRate, lamejs);
+      const mp3 = encodeMp3(currentAudio, currentSampleRate, lamejs);
       download(mp3, "jon2-arabic-voice.mp3");
       say("تم إنشاء ملف MP3 وتنزيله. لم يُرسل النص إلى خدمة صوتية.");
     } catch (error) {
