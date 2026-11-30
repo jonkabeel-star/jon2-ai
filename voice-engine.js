@@ -1,5 +1,6 @@
 /* Jon2 local Arabic TTS — text is synthesized in-browser; no text API is called. */
 import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.js";
+import { normalizeSpeechText } from "./voice/text-normalization.js";
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -161,6 +162,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
     const text = textInput.value.trim();
     if (!text) { say("اكتب النص أولًا."); return null; }
     if (text.length > 4000) { say("قسّم النص إلى مقاطع أقصر من 4000 حرف للحصول على نتيجة مستقرة."); return null; }
+    const speechText = normalizeSpeechText(text);
     let tts = await loadEngine();
     setBusy(true);
     const SPEECH_SPEED = 0.88;
@@ -182,7 +184,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
         peak = 0;
         sampleRate = 24000;
 
-        for await (const part of tts.stream(text, { speed: SPEECH_SPEED })) {
+        for await (const part of tts.stream(speechText, { speed: SPEECH_SPEED })) {
           chunkNumber++;
           const partAudio = part?.audio;
           const partRate = Number(part?.sampleRate);
