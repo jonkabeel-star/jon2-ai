@@ -47,6 +47,10 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("tts.generate(text)"));
   assert.ok(engine.includes("tts.toWav(audio)"));
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
+  assert.ok(engine.includes("engineAttemptIndex"), "active backend attempt must be tracked for safe synthesis fallback");
+  assert.ok(engine.includes("tts.dispose?.()"), "invalid backend must be disposed before fallback");
+  assert.ok(engine.includes("loadEngine(engineAttemptIndex + 1)"), "non-finite PCM must retry using the next FP32/WASM backend");
+  assert.ok(engine.includes("بعد تجربة أوضاع التشغيل المتوافقة"), "invalid PCM must remain a hard failure if all backends fail");
   assert.ok(engine.includes("audioEl.load()"), "generated WAV must be reloaded before playback");
   assert.ok(engine.includes('generateBtn.addEventListener("click"'), "generation must be a separate user action");
   assert.ok(engine.includes('playBtn.addEventListener("click"'), "playback must require its own explicit user tap after generation");
