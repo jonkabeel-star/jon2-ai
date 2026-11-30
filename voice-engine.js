@@ -1,0 +1,175 @@
+/* Jon2 local Arabic TTS — text is synthesized in-browser; no text API is called. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const textInput = $("voiceStandaloneText");
+  const loadBtn = $("jon2TtsLoad");
+  const playBtn = $("jon2TtsPlay");
+  const stopBtn = $("jon2TtsStop");
+  const wavBtn = $("jon2TtsWav");
+  const mp3Btn = $("jon2TtsMp3");
+  const audioEl = $("jon2TtsAudio");
+  const status = $("jon2TtsStatus");
+  const progress = $("jon2TtsProgress");
+  if (!textInput || !loadBtn || !playBtn || !status || !audioEl) return;
+
+  let engine = null;
+  let currentBlob = null;
+  let currentUrl = null;
+  let busy = false;
+
+  function say(message) { status.textContent = message; }
+  function setBusy(value) {
+    busy = value;
+    loadBtn.disabled = value;
+    playBtn.disabled = value || !engine;
+    wavBtn.disabled = value || !currentBlob;
+    mp3Btn.disabled = value || !currentBlob;
+  }
+  function clearAudio() {
+    audioEl.pause();
+    audioEl.removeAttribute("src");
+    audioEl.load();
+    if (currentUrl) URL.revokeObjectURL(currentUrl);
+    currentUrl = null;
+    currentBlob = null;
+    wavBtn.disabled = true;
+    mp3Btn.disabled = true;
+  }
+  function showBlob(blob) {
+    clearAudio();
+    currentBlob = blob;
+    currentUrl = URL.createObjectURL(blob);
+    audioEl.src = currentUrl;
+    wavBtn.disabled = false;
+    mp3Btn.disabled = false;
+  }
+  async function loadEngine() {
+    if (engine) return engine;
+    setBusy(true);
+    progress.hidden = false;
+    progress.value = 0;
+    say("جارٍ تحميل محرك النطق العربي لأول مرة (حوالي 30 ميجابايت). سيُحفظ في ذاكرة المتصفح.");
+    try {
+      const { NabraTTS } = await import("https://cdn.jsdelivr.net/npm/nabra-tts@0/+esm");
+      engine = await NabraTTS.load({
+        dtype: "fp16",
+        device: "auto",
+        cache: true,
+        onProgress: ({ loaded, total }) => {
+          if (total > 0) {
+            progress.value = Math.min(100, Math.round((loaded / total) * 100));
+            say("تحميل ملفات المحرك: " + progress.value + "%");
+          }
+        }
+      });
+      say("محرك الفصحى جاهز على جهازك. النص لا يُرسل إلى خادم توليد صوت.");
+      playBtn.disabled = false;
+      return engine;
+    } catch (error) {
+      console.error("Jon2 TTS load failed", error);
+      say("تعذر تحميل المحرك. تحقق من الإنترنت أول مرة ثم أعد المحاولة. لا يوجد محرك بديل وهمي.");
+      throw error;
+    } finally {
+      progress.hidden = true;
+      setBusy(false);
+    }
+  }
+  async function synthesize() {
+    const text = textInput.value.trim();
+    if (!text) { say("اكتب النص أولًا."); return null; }
+    if (text.length > 4000) { say("قسّم النص إلى مقاطع أقصر من 4000 حرف للحصول على نتيجة مستقرة."); return null; }
+    const tts = await loadEngine();
+    setBusy(true);
+    say("جارٍ توليد الصوت محليًا على جهازك…");
+    try {
+      const result = await tts.generate(text);
+      const wav = tts.toWav(result.audio);
+      showBlob(wav);
+      say("تم توليد الصوت بنجاح. يمكنك الاستماع أو تنزيل WAV أو MP3.");
+      return { audio: result.audio, sampleRate: result.sampleRate, wav };
+    } catch (error) {
+      console.error("Jon2 TTS synthesis failed", error);
+      say("تعذر توليد هذا النص. جرّب نصًا أقصر أو أضف التشكيل للكلمات الملتبسة.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  function download(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function loadLame() {
+    if (window.lamejs) return Promise.resolve(window.lamejs);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+      script.onload = () => window.lamejs ? resolve(window.lamejs) : reject(new Error("MP3 encoder missing"));
+      script.onerror = () => reject(new Error("MP3 encoder download failed"));
+      document.head.appendChild(script);
+    });
+  }
+  function encodeMp3(audio, sampleRate, lamejs) {
+    const encoder = new lamejs.Mp3Encoder(1, sampleRate, 96);
+    const samples = new Int16Array(audio.length);
+    for (let i = 0; i < audio.length; i++) {
+      const value = Math.max(-1, Math.min(1, audio[i]));
+      samples[i] = value < 0 ? value * 32768 : value * 32767;
+    }
+    const chunks = [];
+    const frameSize = 1152;
+    for (let i = 0; i < samples.length; i += frameSize) {
+      const chunk = encoder.encodeBuffer(samples.subarray(i, i + frameSize));
+      if (chunk.length) chunks.push(new Uint8Array(chunk));
+    }
+    const tail = encoder.flush();
+    if (tail.length) chunks.push(new Uint8Array(tail));
+    return new Blob(chunks, { type: "audio/mpeg" });
+  }
+
+  loadBtn.addEventListener("click", () => loadEngine().catch(() => {}));
+  playBtn.addEventListener("click", async () => {
+    try {
+      if (!currentBlob) await synthesize();
+      if (currentBlob) {
+        await audioEl.play();
+        say("يتم تشغيل الصوت المولّد على جهازك.");
+      }
+    } catch (error) { say("تعذر تشغيل الصوت في هذا المتصفح."); }
+  });
+  stopBtn?.addEventListener("click", () => { audioEl.pause(); audioEl.currentTime = 0; say("تم إيقاف التشغيل."); });
+  wavBtn?.addEventListener("click", () => {
+    if (currentBlob) download(currentBlob, "jon2-arabic-voice.wav");
+  });
+  mp3Btn?.addEventListener("click", async () => {
+    try {
+      if (!currentBlob) return;
+      setBusy(true);
+      say("جارٍ تجهيز ملف MP3 على جهازك…");
+      const tts = await loadEngine();
+      const text = textInput.value.trim();
+      const result = await tts.generate(text);
+      const lamejs = await loadLame();
+      const mp3 = encodeMp3(result.audio, result.sampleRate, lamejs);
+      download(mp3, "jon2-arabic-voice.mp3");
+      say("تم إنشاء ملف MP3 وتنزيله. لم يُرسل النص إلى خدمة صوتية.");
+    } catch (error) {
+      console.error("Jon2 MP3 export failed", error);
+      say("تعذر إنشاء MP3. جرّب تنزيل WAV أو أعد المحاولة بعد تحميل أداة الترميز.");
+    } finally { setBusy(false); }
+  });
+  textInput.addEventListener("input", () => {
+    clearAudio();
+    playBtn.disabled = !engine || busy;
+    say("اكتب النص ثم اضغط توليد الصوت.");
+  });
+  setBusy(false);
+})();
