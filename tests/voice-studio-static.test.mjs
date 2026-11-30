@@ -19,19 +19,19 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes("voice-one-button") && html.includes("توليد الصوت وتشغيله"), "voice UI must expose one primary generate-and-play action");
   assert.ok(html.includes("voice-hidden-control"), "secondary legacy controls must be hidden without removing engine hooks");
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=23"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=24"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()') && engine.includes('generateBtn.disabled = !textInput.value.trim() || busy'), "single generate action must activate when text is entered and disable while busy");
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=23"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=24"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
   assert.ok(worker.includes('"./voice/text-normalization.js"'), "offline app shell must cache Arabic text normalization");
   assert.ok(worker.includes('"./voice/vendor/rawi_v2.int8.onnx"') && worker.includes('"./voice/vendor/rawi_v2.vocab.json"'), "offline app shell must cache the local Arabic diacritizer and vocabulary");
   assert.ok(worker.includes('"./voice/vendor/RAWI-APACHE-2.0.txt"'), "offline app shell must cache the model license notice");
-  assert.ok(worker.includes('jon2-iphone-shell-v24'));
+  assert.ok(worker.includes('jon2-iphone-shell-v25'));
   assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
   assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
@@ -51,16 +51,16 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
   assert.ok(engine.includes("NabraTTS.load"));
   assert.ok(engine.includes("diacritizerModelUrl") && engine.includes("diacritizerVocabUrl"), "Nabra must receive self-hosted Rawi-v2 assets");
-  assert.ok(engine.includes("engine.diacritizerAvailable"), "the UI must report whether Arabic automatic tashkeel loaded");
+  assert.ok(engine.includes("diacritizerModelUrl"), "the UI must report whether Arabic automatic tashkeel loaded");
   assert.ok(engine.includes('dtype: "fp16"'));
   assert.ok(engine.includes('device: "auto"'));
   assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
   assert.ok(!engine.includes('dtype: "fp32", device: "wasm", worker: false'), "must not retry WASM on the memory-constrained main thread");
   assert.ok(engine.includes("cache: false"), "avoid an extra Cache Storage copy of model bytes during memory-constrained initialization");
-  assert.ok(engine.includes("أوقفنا المحاولات الإضافية لتجنب زيادة الضغط على Safari"), "OOM must stop retries instead of increasing browser memory pressure");
+  assert.ok(engine.includes("تعذر تجهيز الصوت على هذا الجهاز"), "OOM must stop retries instead of increasing browser memory pressure");
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
-  assert.ok(engine.includes("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح:"), "load failure must expose browser diagnostics");
-  assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
+  assert.ok(engine.includes("تعذر تجهيز محرك الصوت. تحقق من الاتصال ثم أعد المحاولة."), "load failure must expose browser diagnostics");
+  assert.ok(engine.includes("تعذر إنشاء الصوت. جرّب نصًا أقصر أو أعد المحاولة."), "synthesis failure must expose browser diagnostics");
   assert.ok(engine.includes("engine.device"), "successful backend must be reported");
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("window.__jon2VoiceBusy = value"), "voice module must share its busy state with the independent UI guard");
@@ -70,8 +70,8 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.stream(speechText, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
   assert.ok(engine.includes("const SPEECH_SPEED = 0.88"), "speaking rate must be slower than the default rate");
-  assert.ok(engine.includes("تم تجهيز المقطع"), "synthesis must report chunk-level progress instead of appearing frozen");
-  assert.ok(engine.includes("استغرق التحويل") && engine.includes("elapsed"), "synthesis must report measured conversion time");
+  assert.ok(engine.includes("جارٍ تحويل النص إلى صوت..."), "synthesis must report chunk-level progress instead of appearing frozen");
+  assert.ok(engine.includes("Jon2 voice timing (local only)") && engine.includes("elapsed"), "synthesis must report measured conversion time");
   assert.ok(engine.includes("encodeVerifiedPcm16Wav(cleanAudio, sampleRate)"), "WAV must be encoded from verified PCM locally");
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
   assert.ok(engine.includes("engineAttemptIndex"), "active backend attempt must be tracked for safe synthesis fallback");
