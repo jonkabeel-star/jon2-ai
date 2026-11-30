@@ -16,13 +16,14 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=15"></script>'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=16"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=15"'));
-  assert.ok(worker.includes('jon2-iphone-shell-v15'));
+  assert.ok(worker.includes('"./voice-engine.js?v=16"'));
+  assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
+  assert.ok(worker.includes('jon2-iphone-shell-v16'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -48,7 +49,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.generate(text)"));
-  assert.ok(engine.includes("tts.toWav(audio)"));
+  assert.ok(engine.includes("tts.toWav(cleanAudio)"));
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
   assert.ok(engine.includes("engineAttemptIndex"), "active backend attempt must be tracked for safe synthesis fallback");
   assert.ok(engine.includes("tts.dispose?.()"), "invalid backend must be disposed before fallback");
