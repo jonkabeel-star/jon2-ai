@@ -112,10 +112,6 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
         label: "FP32 متوافق عبر WASM",
         options: { dtype: "fp32", device: "wasm", worker: true }
       },
-      {
-        label: "FP32 عبر WASM دون Worker",
-        options: { dtype: "fp32", device: "wasm", worker: false }
-      }
     ];
     const failures = [];
 
@@ -128,7 +124,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
           const { NabraTTS } = await import("./voice/vendor/nabra-tts.js");
           engine = await NabraTTS.load({
             ...attempt.options,
-            cache: true,
+            cache: false,
             wasmPaths: new URL("./voice/vendor/ort/", document.baseURI).href,
             onProgress: ({ file, loaded, total }) => {
               if (total > 0) {
@@ -151,7 +147,10 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
       }
 
       const details = failures.join(" | ");
-      say("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح: " + details);
+      const memoryFailure = /out of memory|memory access out of bounds|allocation failed/i.test(details);
+      say(memoryFailure
+        ? "تعذر تشغيل النموذج بسبب حد الذاكرة في المتصفح. أوقفنا المحاولات الإضافية لتجنب زيادة الضغط على Safari. تفاصيل الخطأ: " + details
+        : "فشل تحميل المحرك. تفاصيل الخطأ من المتصفح: " + details);
       throw new Error(details || "All Nabra loading modes failed");
     } finally {
       progress.hidden = true;
