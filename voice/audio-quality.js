@@ -1,7 +1,6 @@
 /**
- * Conservative, local-only speech PCM conditioning.
- * Rejects corrupt samples; removes DC bias, applies short edge fades,
- * and normalizes quiet output without aggressive compression.
+ * Local-only speech conditioning: validates PCM, removes DC bias,
+ * applies gentle dynamic compression, safe normalization and edge fades.
  */
 export function inspectSpeechPcm(audio, sampleRate) {
   if (!(audio instanceof Float32Array)) throw new TypeError("PCM must be Float32Array.");
@@ -45,12 +44,26 @@ export function enhanceSpeechPcm(input, sampleRate) {
     throw new RangeError("Speech signal vanished after DC correction.");
   }
 
-  // Keep headroom and cap gain so background/model noise is not exaggerated.
-  const targetPeak = 0.92;
-  const gain = Math.min(targetPeak / peakAfterDc, 4.0);
+  // Gentle sample-envelope compression: 0.35 threshold, approx 2:1 ratio.
+  // Attack/release smoothing limits abrupt gain changes; no denoising is claimed.
+  const threshold = 0.35;
+  const attack = Math.exp(-1 / (sampleRate * 0.008));
+  const release = Math.exp(-1 / (sampleRate * 0.090));
+  let envelope = 0;
   for (let i = 0; i < output.length; i++) {
-    output[i] *= gain;
+    const magnitude = Math.abs(output[i]);
+    const coefficient = magnitude > envelope ? attack : release;
+    envelope = coefficient * envelope + (1 - coefficient) * magnitude;
+    if (envelope > threshold) {
+      const compressed = threshold + (envelope - threshold) * 0.5;
+      output[i] *= compressed / envelope;
+    }
   }
+  let compressedPeak = 0;
+  for (let i = 0; i < output.length; i++) compressedPeak = Math.max(compressedPeak, Math.abs(output[i]));
+  const targetPeak = 0.92;
+  const gain = Math.min(targetPeak / Math.max(compressedPeak, 0.00001), 4.0);
+  for (let i = 0; i < output.length; i++) output[i] *= gain;
 
   // Tiny linear fades avoid clicks at the exact start/end without trimming speech.
   const fadeSamples = Math.min(Math.floor(sampleRate * 0.006), Math.floor(output.length / 2));
