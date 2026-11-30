@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "evaluation_id": "PENDING",
+  "status": "PENDING",
+  "prompt_bank": "evaluation_prompts.v1.json",
+  "run_metadata": {
+    "date_utc": null,
+    "evaluator_id_anonymous": null,
+    "device": null,
+    "operating_system": null,
+    "browser_or_runtime": null,
+    "system_label_blinded": null,
+    "model_or_engine_version": null,
+    "voice_id_or_label": null,
+    "language_mode": null,
+    "speed_setting": null,
+    "sample_rate_hz": null
+  },
+  "results": [
+    {
+      "prompt_id": "msa-001",
+      "blind_clip_id": null,
+      "generation_success": null,
+      "playback_success": null,
+      "generation_seconds": null,
+      "audio_duration_seconds": null,
+      "real_time_factor": null,
+      "technical_notes": null,
+      "scores_1_to_5": {
+        "pronunciation": null,
+        "naturalness": null,
+        "prosody": null,
+        "intelligibility": null,
+        "stability": null,
+        "pacing": null
+      },
+      "severe_defect": false,
+      "listener_notes": null
+    }
+  ],
+  "reporting_notes": [
+    "Duplicate one result object per prompt; do not overwrite failed attempts.",
+    "Keep blind clip IDs separate from system identity until scoring is complete.",
+    "Do not publish personally identifying speaker or evaluator information.",
+    "Report MSA and Egyptian Arabic separately."
+  ]
+}

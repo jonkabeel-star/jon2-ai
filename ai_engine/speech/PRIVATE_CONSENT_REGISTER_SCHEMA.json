@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "TEMPLATE_ONLY_NO_PARTICIPANT_RECORDS",
+  "storage_policy": {
+    "must_be_private": true,
+    "must_be_encrypted": true,
+    "must_not_be_committed_to_git": true,
+    "must_not_be_uploaded_to_public_ci": true,
+    "identity_mapping_stored_separately": true
+  },
+  "records": [
+    {
+      "participant_code": "spk_example_001",
+      "consent_form_version": "UNSET",
+      "participant_information_version": "UNSET",
+      "adult_status_verified": false,
+      "recording_permission": "NOT_GRANTED",
+      "ai_training_private_jon2_permission": "NOT_GRANTED",
+      "public_release_permission": "NOT_GRANTED",
+      "commercial_use_permission": "NOT_GRANTED",
+      "other_provider_training_permission": "NOT_GRANTED",
+      "consent_date": null,
+      "reviewer_code": null,
+      "withdrawal_status": "NOT_REQUESTED",
+      "private_evidence_reference": null,
+      "approved_for_recording": false,
+      "approved_for_training": false,
+      "notes": "Synthetic placeholder only. Replace only in a private approved register; never store participant identity here."
+    }
+  ]
+}
