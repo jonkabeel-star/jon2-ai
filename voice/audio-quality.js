@@ -55,7 +55,7 @@ export function enhanceSpeechPcm(input, sampleRate) {
   // Tiny linear fades avoid clicks at the exact start/end without trimming speech.
   const fadeSamples = Math.min(Math.floor(sampleRate * 0.006), Math.floor(output.length / 2));
   for (let i = 0; i < fadeSamples; i++) {
-    const fade = (i + 1) / fadeSamples;
+    const fade = fadeSamples <= 1 ? 0 : i / (fadeSamples - 1);
     output[i] *= fade;
     output[output.length - 1 - i] *= fade;
   }
