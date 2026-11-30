@@ -574,7 +574,9 @@ html, body, #assistant, #assistant * {
 .voice-one-button .voice-generate{width:100%;min-height:54px;border:0;border-radius:15px;font-size:16px;font-weight:800;background:linear-gradient(115deg,#718cff,#5c70e9)!important;color:white!important}
 .voice-one-button .voice-generate:disabled{opacity:.48;cursor:not-allowed}
 .voice-one-button .voice-status{margin:0!important;min-height:0;padding:10px 12px;border-radius:11px!important;font-size:12px}
-.voice-one-button #jon2TtsProgress{width:100%;height:5px;accent-color:#72ded8}
+.voice-one-button #jon2TtsProgress{display:none!important}
+.voice-one-button .voice-generate[aria-busy="true"]::after{content:"";display:inline-block;width:13px;height:13px;margin-inline-start:10px;vertical-align:-2px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:jon2VoiceSpin .8s linear infinite}
+@keyframes jon2VoiceSpin{to{transform:rotate(360deg)}}
 .voice-one-button #jon2TtsAudio{width:100%;margin-top:2px;filter:invert(.88) hue-rotate(180deg) saturate(.75)}
 .voice-hidden-control{display:none!important}
 @media(max-width:600px){.voice-one-button{padding:72px 13px 24px!important}.voice-one-button #voiceStandaloneText{min-height:165px}.voice-one-button .voice-workspace{padding:16px!important}}
@@ -1731,7 +1733,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 })();
 </script>
 
-<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=23"></script>
+<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=24"></script>
 <script src="./voice-ui-guard.js?v=1"></script>
 </body>
 </html>
