@@ -85,10 +85,11 @@
         progress.value = 0;
         say("محاولة " + (index + 1) + " من " + attempts.length + ": " + attempt.label + ". اترك الصفحة مفتوحة أثناء التحميل.");
         try {
-          const { NabraTTS } = await import("https://cdn.jsdelivr.net/npm/nabra-tts@0.1.0/+esm");
+          const { NabraTTS } = await import("./voice/vendor/nabra-tts.js");
           engine = await NabraTTS.load({
             ...attempt.options,
             cache: true,
+            wasmPaths: new URL("./voice/vendor/ort/", document.baseURI).href,
             onProgress: ({ file, loaded, total }) => {
               if (total > 0) {
                 progress.value = Math.min(100, Math.round((loaded / total) * 100));
@@ -152,7 +153,7 @@
     if (window.lamejs) return Promise.resolve(window.lamejs);
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+      script.src = "./voice/vendor/lamejs.js";
       script.onload = () => window.lamejs ? resolve(window.lamejs) : reject(new Error("MP3 encoder missing"));
       script.onerror = () => reject(new Error("MP3 encoder download failed"));
       document.head.appendChild(script);
