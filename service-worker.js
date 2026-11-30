@@ -10,6 +10,7 @@ const APP_SHELL = [
   "./voice/vendor/nabra-tts.js",
   "./voice/vendor/rawi_v2.int8.onnx",
   "./voice/vendor/rawi_v2.vocab.json",
+  "./voice/vendor/RAWI-APACHE-2.0.txt",
   "./voice/vendor/lamejs.js",
   "./assets/jon2-icon.svg"
 ];
