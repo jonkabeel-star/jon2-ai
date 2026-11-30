@@ -64,7 +64,7 @@ export async function patchNabraSource(sourceDir) {
   await patchFile(sourceDir, "src/engine.ts", [
     ["import { fetchCached } from './cache';", "import { fetchCached } from './cache';\nimport { RawiV2Diacritizer } from './rawi';", "Rawi import"],
     ["    private config: EngineConfig,\n    readonly device: 'webgpu' | 'wasm',", "    private config: EngineConfig,\n    readonly device: 'webgpu' | 'wasm',\n    private diacritizer: RawiV2Diacritizer | null,", "engine constructor"],
-    ["    return new Engine(session, voice, config, used);", "    let diacritizer: RawiV2Diacritizer | null = null;\n    if (config.diacritizerModelUrl && config.diacritizerVocabUrl) {\n      try {\n        diacritizer = await RawiV2Diacritizer.create(config.diacritizerModelUrl, config.diacritizerVocabUrl, config.cache);\n      } catch (error) {\n        console.warn('nabra-tts: optional Rawi-v2 diacritizer unavailable; using original text.', error);\n      }\n    }\n    return new Engine(session, voice, config, used, diacritizer);", "optional model load"],
+    ["    return new Engine(session, voice, config, used);", "    let diacritizer: RawiV2Diacritizer | null = null;\n    if (config.diacritizerModelUrl && config.diacritizerVocabUrl) {\n      try {\n        diacritizer = await RawiV2Diacritizer.create(config.diacritizerModelUrl, config.diacritizerVocabUrl, config.cache, (loaded, total) => onProgress?.({ file: 'diacritizer', loaded, total }));\n      } catch (error) {\n        console.warn('nabra-tts: optional Rawi-v2 diacritizer unavailable; using original text.', error);\n      }\n    }\n    return new Engine(session, voice, config, used, diacritizer);", "optional model load"],
     ["  prepare(text: string, diacritize?: (text: string) => Promise<string>): Promise<Chunk[]> {\n    return prepare(text, { diacritize, normalize: this.config.normalize });\n  }", "  get diacritizerAvailable(): boolean {\n    return this.diacritizer !== null;\n  }\n\n  prepare(text: string, diacritize?: (text: string) => Promise<string>): Promise<Chunk[]> {\n    const automatic = this.diacritizer\n      ? async (value: string) => {\n          try { return await this.diacritizer!.diacritize(value); }\n          catch (error) { console.warn('nabra-tts: Rawi-v2 inference failed; using original text.', error); return value; }\n        }\n      : undefined;\n    return prepare(text, { diacritize: diacritize ?? automatic, normalize: this.config.normalize });\n  }", "automatic diacritization"],
     ["  async dispose(): Promise<void> {\n    await this.session.release();\n  }", "  async dispose(): Promise<void> {\n    await this.diacritizer?.dispose();\n    await this.session.release();\n  }", "release both sessions"],
   ]);
@@ -85,9 +85,9 @@ export class RawiV2Diacritizer {
     private classToMark: string[],
   ) {}
 
-  static async create(modelUrl: string, vocabUrl: string, cache: boolean): Promise<RawiV2Diacritizer> {
+  static async create(modelUrl: string, vocabUrl: string, cache: boolean, onProgress?: (loaded: number, total: number) => void): Promise<RawiV2Diacritizer> {
     const [modelBytes, vocabBytes] = await Promise.all([
-      fetchCached(modelUrl, cache),
+      fetchCached(modelUrl, cache, onProgress),
       fetchCached(vocabUrl, cache),
     ]);
     const vocab = JSON.parse(new TextDecoder().decode(vocabBytes));
@@ -119,6 +119,7 @@ export class RawiV2Diacritizer {
       throw new Error('Unexpected Rawi-v2 logits shape.');
     }
 
+    const values = logits.data as Float32Array;
     let output = '';
     let modelIndex = 0;
     for (let i = 0; i < original.length; i++) {
@@ -130,7 +131,7 @@ export class RawiV2Diacritizer {
       const offset = modelIndex * 75;
       let best = 0;
       for (let cls = 1; cls < 75; cls++) {
-        if (logits.data[offset + cls] > logits.data[offset + best]) best = cls;
+        if (values[offset + cls] > values[offset + best]) best = cls;
       }
       modelIndex++;
       let hasHumanMark = false;
