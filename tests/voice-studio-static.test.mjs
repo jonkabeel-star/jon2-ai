@@ -59,8 +59,11 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("cache: false"), "avoid an extra Cache Storage copy of model bytes during memory-constrained initialization");
   assert.ok(engine.includes("تعذر تجهيز الصوت على هذا الجهاز"), "OOM must stop retries instead of increasing browser memory pressure");
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
-  assert.ok(engine.includes("تعذر تجهيز محرك الصوت. تحقق من الاتصال ثم أعد المحاولة."), "load failure must expose browser diagnostics");
-  assert.ok(engine.includes("تعذر إنشاء الصوت. جرّب نصًا أقصر أو أعد المحاولة."), "synthesis failure must expose browser diagnostics");
+  assert.ok(engine.includes("function formatDiagnostic(error, phase)"), "load and synthesis failures must expose actionable local diagnostics");
+  assert.ok(engine.includes('say(formatDiagnostic(error, "تحميل المحرك"))'), "engine load failures must expose the actual error category and message");
+  assert.ok(engine.includes('say(formatDiagnostic(error, "توليد الصوت"))'), "synthesis failures must expose the actual error category and message");
+  assert.ok(engine.includes("[رابط ملف محجوب]") && engine.includes("[مسار ملف محجوب]"), "diagnostics must redact remote URLs and local paths");
+  assert.ok(engine.includes("لم يُرسل النص إلى أي خدمة صوتية"), "diagnostics must preserve the local-only data-flow disclosure");
   assert.ok(engine.includes("tts.device"), "active backend must remain available for internal fallback diagnostics");
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("window.__jon2VoiceBusy = value"), "voice module must share its busy state with the independent UI guard");
