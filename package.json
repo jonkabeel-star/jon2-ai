@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "lamejs": "1.2.1",
     "nabra-tts": "0.1.0",
     "onnxruntime-web": "1.30.0"
   }
