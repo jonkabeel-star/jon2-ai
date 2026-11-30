@@ -17,16 +17,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=18"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=19"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=18"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=19"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v18'));
+  assert.ok(worker.includes('jon2-iphone-shell-v19'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -35,6 +35,7 @@ test("service worker app shell includes the voice engine", () => {
 test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/nabra-tts.js"));
   assert.ok(engine.includes("./voice/audio-quality.js"), "speech PCM quality conditioning must run locally before WAV encoding");
+  assert.ok(engine.includes("./voice/backend-policy.js"), "backend selection must use the tested policy module");
   assert.ok(engine.includes("enhanceSpeechPcm(audio, sampleRate)"), "generated PCM must be conditioned before export");
   assert.ok(engine.includes("let tts = await loadEngine()"), "backend fallback must reassign the active TTS instance safely");
   assert.ok(engine.includes("./voice/vendor/ort/"));
@@ -42,9 +43,11 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
   assert.ok(engine.includes("NabraTTS.load"));
   assert.ok(engine.includes('dtype: "fp16"'));
-  assert.ok(engine.includes('device: "auto"'));
+  assert.ok(engine.includes('device: "webgpu"'), "FP16 must use an explicitly preflighted WebGPU backend");
+  assert.ok(engine.includes("hasFp16WebGpu"), "FP16 must be gated by WebGPU shader-f16 support");
   assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
-  assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: false'), "main-thread fallback must exist");
+  assert.ok(!engine.includes("worker: false"), "browser load failures must not retry WASM on the memory-heavier main thread");
+  assert.ok(engine.includes("out of memory"), "fatal memory errors must stop further backend retries");
   assert.ok(engine.includes("errorText(error)"), "load errors must expose useful diagnostics");
   assert.ok(engine.includes("فشل تحميل المحرك. تفاصيل الخطأ من المتصفح:"), "load failure must expose browser diagnostics");
   assert.ok(engine.includes("فشل توليد الصوت. تفاصيل الخطأ:"), "synthesis failure must expose browser diagnostics");
