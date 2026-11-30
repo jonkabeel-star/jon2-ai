@@ -561,6 +561,23 @@ html, body, #assistant, #assistant * {
 .voice-downloads{display:flex;gap:8px;flex-wrap:wrap}
 .voice-output-actions .creator-btn,.voice-downloads .creator-btn{padding:10px 14px}
 @media(max-width:600px){.voice-studio{padding:72px 13px 24px!important}.voice-head-mark{width:50px;height:50px;border-radius:16px}.voice-workspace{padding:17px!important}.voice-input-wrap textarea{min-height:165px!important}.voice-output-actions{align-items:stretch;flex-direction:column}.voice-downloads{display:grid;grid-template-columns:1fr 1fr}.voice-output-actions>#jon2TtsPlay{width:100%}.voice-primary-actions .creator-btn{flex:1}.voice-generate{flex-basis:100%}}
+
+/* Voice Studio — one clear action, minimal Arabic UI */
+.voice-one-button{max-width:720px!important;padding:82px 16px 30px!important}
+.voice-one-head{display:flex;align-items:center;gap:13px;margin:0 0 16px}
+.voice-one-head h1{font-size:clamp(23px,5vw,30px);margin:0;color:#f1f5ff}
+.voice-one-head .voice-head-mark{width:46px;height:46px;border-radius:14px;font-size:24px}
+.voice-one-button .voice-workspace{padding:clamp(16px,4vw,24px)!important;border-radius:20px!important;display:flex;flex-direction:column;gap:13px}
+.voice-one-button .voice-label{font-size:13px!important;color:#dce6f8!important}
+.voice-one-button #voiceStandaloneText{width:100%;min-height:190px;resize:vertical;box-sizing:border-box;padding:16px;border:1px solid #344969;border-radius:15px;background:#0a1323;color:#f5f7ff;font:inherit;font-size:16px;line-height:1.9;outline:none}
+.voice-one-button #voiceStandaloneText:focus{border-color:#718cff;box-shadow:0 0 0 3px rgba(113,140,255,.13)}
+.voice-one-button .voice-generate{width:100%;min-height:54px;border:0;border-radius:15px;font-size:16px;font-weight:800;background:linear-gradient(115deg,#718cff,#5c70e9)!important;color:white!important}
+.voice-one-button .voice-generate:disabled{opacity:.48;cursor:not-allowed}
+.voice-one-button .voice-status{margin:0!important;min-height:0;padding:10px 12px;border-radius:11px!important;font-size:12px}
+.voice-one-button #jon2TtsProgress{width:100%;height:5px;accent-color:#72ded8}
+.voice-one-button #jon2TtsAudio{width:100%;margin-top:2px;filter:invert(.88) hue-rotate(180deg) saturate(.75)}
+.voice-hidden-control{display:none!important}
+@media(max-width:600px){.voice-one-button{padding:72px 13px 24px!important}.voice-one-button #voiceStandaloneText{min-height:165px}.voice-one-button .voice-workspace{padding:16px!important}}
 </style>
 </head>
 <body>
@@ -671,29 +688,20 @@ html, body, #assistant, #assistant * {
  </div>
 </section>
 <section class="creator-studio j2-view" id="imageStudio"><div class="creator-head"><div><h1>استوديو الصور</h1><p>إعداد وصف الصور والشخصيات ومشاهد الفيديو مع الحفاظ على ثبات شكل الشخصية.</p></div></div><div class="creator-grid"><div class="creator-card"><h2>وصف الصورة</h2><div class="creator-form"><label>اكتب وصف الصورة<textarea id="imagePrompt" placeholder="الشخصية، المكان، الإضاءة، الأسلوب..."></textarea></label><label>المقاس<select><option>16:9 — مشاهد فيديو</option><option>1:1 — مربع</option><option>9:16 — Shorts</option></select></label></div><div class="creator-status info">واجهة تجهيز فقط؛ مولّد الصور غير متصل بعد.</div></div><div class="creator-card"><h2>مرجع الشخصية</h2><div class="creator-form"><label>ارفع صورة مرجعية<input type="file" accept="image/*"></label><label>ملاحظات الثبات<textarea placeholder="ألوان الملابس، ملامح الشخصية، العمر التقريبي للشخصية الخيالية..."></textarea></label></div></div></div></section>
-<section class="creator-studio j2-view voice-studio" id="voiceStudio">
-  <div class="creator-head voice-head">
-    <div><span class="voice-kicker">JON2 · AUDIO STUDIO</span><h1>استوديو الصوت</h1><p>حوّل نصك إلى صوت، واستمع إليه ثم نزّل الملف.</p></div>
-    <div class="voice-head-mark" aria-hidden="true">♫</div>
-  </div>
+<section class="creator-studio j2-view voice-studio voice-one-button" id="voiceStudio">
+  <div class="voice-one-head"><div class="voice-head-mark" aria-hidden="true">♫</div><h1>تحويل النص إلى صوت</h1></div>
   <div class="creator-card voice-workspace">
-    <div class="voice-section-title"><span class="voice-step">01</span><div><h2>النص المراد تحويله</h2><p>اكتب أو الصق النص العربي هنا</p></div></div>
-    <div class="creator-form voice-input-wrap">
-      <label class="voice-label" for="voiceStandaloneText">النص العربي<textarea id="voiceStandaloneText" maxlength="4000" placeholder="ابدأ بكتابة النص الذي تريد تحويله إلى صوت..."></textarea></label>
-    </div>
-    <div class="voice-primary-actions">
-      <button class="creator-btn primary voice-generate" type="button" id="jon2TtsGenerate" disabled><span aria-hidden="true">✦</span> توليد الصوت</button>
-      <button class="creator-btn voice-load" type="button" id="jon2TtsLoad">تحميل المحرك</button>
-      <button class="creator-btn voice-stop" type="button" id="jon2TtsStop">إيقاف</button>
-    </div>
-    <div class="voice-progress-wrap"><div class="voice-progress-label"><span>حالة المعالجة</span><span class="voice-live-dot" aria-hidden="true"></span></div><progress id="jon2TtsProgress" max="100" value="0" hidden></progress></div>
-    <div class="creator-status info voice-status" id="jon2TtsStatus" role="status" aria-live="polite">اكتب النص ثم اضغط «توليد الصوت». عند أول استخدام قد يحتاج المحرك إلى وقت لتحميل ملفاته.</div>
-    <div class="voice-section-title voice-output-title"><span class="voice-step">02</span><div><h2>معاينة الصوت</h2><p>شغّل النتيجة بعد اكتمال التوليد</p></div></div>
+    <label class="voice-label" for="voiceStandaloneText">اكتب النص</label>
+    <textarea id="voiceStandaloneText" maxlength="4000" placeholder="اكتب أو الصق النص هنا..."></textarea>
+    <button class="creator-btn primary voice-generate" type="button" id="jon2TtsGenerate" disabled>▶ توليد الصوت وتشغيله</button>
+    <div class="creator-status info voice-status" id="jon2TtsStatus" role="status" aria-live="polite">اكتب النص واضغط الزر.</div>
+    <progress id="jon2TtsProgress" max="100" value="0" hidden></progress>
     <audio id="jon2TtsAudio" controls playsinline preload="auto"></audio>
-    <div class="voice-output-actions">
-      <button class="creator-btn primary" type="button" id="jon2TtsPlay" disabled>▶ تشغيل الصوت</button>
-      <div class="voice-downloads"><button class="creator-btn" type="button" id="jon2TtsWav" disabled>تنزيل WAV</button><button class="creator-btn" type="button" id="jon2TtsMp3" disabled>تنزيل MP3</button></div>
-    </div>
+    <button class="voice-hidden-control" type="button" id="jon2TtsLoad">تحميل المحرك</button>
+    <button class="voice-hidden-control" type="button" id="jon2TtsStop">إيقاف</button>
+    <button class="voice-hidden-control" type="button" id="jon2TtsPlay" disabled>تشغيل الصوت</button>
+    <button class="voice-hidden-control" type="button" id="jon2TtsWav" disabled>تنزيل WAV</button>
+    <button class="voice-hidden-control" type="button" id="jon2TtsMp3" disabled>تنزيل MP3</button>
   </div>
 </section>
 <section class="creator-studio j2-view" id="automationStudio"><div class="creator-head"><div><h1>تجهيز ونشر يوتيوب</h1><p>إدارة مسار المراجعة وتجهيز بيانات الفيديو للنشر.</p></div></div><div class="creator-card"><h2>حالة مسار النشر</h2><div class="creator-steps"><div class="creator-step">مسودة<span>محليًا</span></div><div class="creator-step">مراجعة<span>مطلوبة</span></div><div class="creator-step">موافقة<span>يدوية</span></div><div class="creator-step">رفع يوتيوب<span>غير متصل</span></div></div><div class="creator-status">سيظل مسار YouTube Story Studio الحالي وإعداداته كما هي دون تعديل. هذه واجهة Jon2 منفصلة، ولم يتم ربطها أو تغيير إعدادات النشر. لا نشر آلي قبل موافقتك النهائية.</div></div></section>
@@ -1723,7 +1731,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 })();
 </script>
 
-<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=20"></script>
+<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=21"></script>
 <script src="./voice-ui-guard.js?v=1"></script>
 </body>
 </html>
