@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import ort from "onnxruntime-web";
+import * as ort from "onnxruntime-web";
 
 const REVISION = "2d657b7c1806f4510e2276fb0e68b918a77f0e35";
 const ROOT = `https://raw.githubusercontent.com/TigreGotico/text2tashkeel/${REVISION}/text2tashkeel/models`;
@@ -36,7 +35,7 @@ async function fetchPinned(file) {
 
 function prepareInput(text, charToIdx) {
   const bare = [...text.normalize("NFD")]
-    .filter((ch) => !/\\p{M}/u.test(ch) && !/\\p{So}/u.test(ch))
+    .filter((ch) => !/\p{M}/u.test(ch) && !/\p{So}/u.test(ch))
     .join("");
   const ids = [...bare].map((ch) => charToIdx[ch] ?? charToIdx["<UNK>"] ?? 1);
   return { bare, ids };
@@ -58,7 +57,7 @@ function decode(text, logits, dims, diacToIdx) {
     for (let c = 1; c < classCount; c++) {
       if (logits[offset + c] > logits[offset + best]) best = c;
     }
-    const mark = /\\p{L}/u.test(ch) ? (classes[best] ?? "") : "";
+    const mark = /\p{L}/u.test(ch) ? (classes[best] ?? "") : "";
     if (mark) markedLetters++;
     output += ch + mark;
   }
