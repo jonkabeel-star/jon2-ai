@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 const entry = require.resolve("nabra-tts");
-const ortDist = dirname(require.resolve("onnxruntime-web/package.json")) + "/dist";
+const ortDist = join(root, "node_modules", "onnxruntime-web", "dist");
 const outputDir = join(root, "voice", "vendor");
 const ortOutput = join(outputDir, "ort");
 
