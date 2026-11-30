@@ -169,7 +169,7 @@ function gitBlobSha(bytes) {
 export async function downloadRawiAssets(outputDir) {
   await mkdir(outputDir, { recursive: true });
   for (const file of Object.values(FILES)) {
-    const response = await fetch(`${MODEL_ROOT}/${file.remoteName ?? file.name}`);
+    const response = await fetch(file.url ?? `${MODEL_ROOT}/${file.name}`);
     if (!response.ok) throw new Error(`Rawi asset download failed: ${file.name} HTTP ${response.status}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length !== file.size || gitBlobSha(bytes) !== file.gitBlobSha) {
