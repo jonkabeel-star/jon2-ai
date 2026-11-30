@@ -1,0 +1,11 @@
+{
+  "status": "PENDING",
+  "dataset_id": "jon2-arabic-pilot-unreviewed",
+  "license": "UNREVIEWED",
+  "rights_basis": "REQUIRES_HUMAN_REVIEW",
+  "reviewer": "",
+  "review_date": "",
+  "intended_use": "research_training",
+  "speaker_identification_allowed": false,
+  "samples": []
+}
