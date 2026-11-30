@@ -175,7 +175,13 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
       let sampleRate = 24000;
       let peak;
       let rms;
+      let firstChunkMs = null;
+      let streamElapsedMs = 0;
+      let processingElapsedMs = 0;
+      let encodingElapsedMs = 0;
       for (let synthesisAttempt = 0; synthesisAttempt < 3; synthesisAttempt++) {
+        const streamStartedAt = performance.now();
+        firstChunkMs = null;
         const audioParts = [];
         let totalSamples = 0;
         let sumSquares = 0;
@@ -185,6 +191,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
         sampleRate = 24000;
 
         for await (const part of tts.stream(text, { speed: SPEECH_SPEED })) {
+          if (firstChunkMs === null) firstChunkMs = performance.now() - streamStartedAt;
           chunkNumber++;
           const partAudio = part?.audio;
           const partRate = Number(part?.sampleRate);
@@ -205,6 +212,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
           if (invalidIndex >= 0) break;
         }
 
+        streamElapsedMs = performance.now() - streamStartedAt;
         if (invalidIndex >= 0) {
           const badBackend = String(tts.device || "unknown");
           if (engineAttemptIndex >= 1) {
@@ -234,9 +242,13 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
       if (!(audio instanceof Float32Array) || peak < 0.00001 || rms < 0.000001) {
         throw new Error("المحرك أعاد ملفًا صامتًا أو غير مكتمل. لن يتم تنزيل ملف فارغ.");
       }
+      const processingStartedAt = performance.now();
       const conditioned = enhanceSpeechPcm(audio, sampleRate);
       const cleanAudio = conditioned.audio;
+      processingElapsedMs = performance.now() - processingStartedAt;
+      const encodingStartedAt = performance.now();
       const wav = encodeVerifiedPcm16Wav(cleanAudio, sampleRate);
+      encodingElapsedMs = performance.now() - encodingStartedAt;
       if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
       showBlob(wav, cleanAudio, sampleRate);
       const duration = conditioned.after.durationSeconds.toFixed(1);
@@ -252,7 +264,7 @@ import { enhanceSpeechPcm, encodeVerifiedPcm16Wav } from "./voice/audio-quality.
           .catch(() => say("الصوت جاهز. اضغط تشغيل في مشغل الصوت إذا منع Safari التشغيل التلقائي."));
       }
       const elapsed = ((performance.now() - synthesisStartedAt) / 1000).toFixed(1);
-      say("تم تجهيز الصوت — " + duration + " ثانية. استغرق التحويل " + elapsed + " ثانية.");
+      say("الصوت جاهز (" + duration + " ث). الإجمالي " + elapsed + " ث | أول مقطع " + (firstChunkMs / 1000).toFixed(1) + " ث | التوليد " + (streamElapsedMs / 1000).toFixed(1) + " ث | المعالجة " + (processingElapsedMs / 1000).toFixed(1) + " ث | حفظ WAV " + (encodingElapsedMs / 1000).toFixed(1) + " ث.");
       return { audio: cleanAudio, sampleRate, wav, quality: conditioned };
     } catch (error) {
       console.error("Jon2 TTS synthesis failed", error);
