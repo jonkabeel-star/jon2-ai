@@ -50,32 +50,67 @@
     wavBtn.disabled = false;
     mp3Btn.disabled = false;
   }
+  function errorText(error) {
+    if (!error) return "سبب غير معروف";
+    const name = error.name ? String(error.name) : "Error";
+    const message = error.message ? String(error.message) : String(error);
+    return (name + ": " + message).slice(0, 260);
+  }
+
   async function loadEngine() {
     if (engine) return engine;
     setBusy(true);
     progress.hidden = false;
     progress.value = 0;
-    say("جارٍ تحميل محرك النطق العربي لأول مرة (حوالي 16 ميجابايت للنموذج، بالإضافة إلى ملفات التشغيل). سيُحفظ مؤقتًا في المتصفح.");
+
+    const attempts = [
+      {
+        label: "FP16 تلقائي",
+        options: { dtype: "fp16", device: "auto", worker: true }
+      },
+      {
+        label: "FP32 متوافق عبر WASM",
+        options: { dtype: "fp32", device: "wasm", worker: true }
+      },
+      {
+        label: "FP32 عبر WASM دون Worker",
+        options: { dtype: "fp32", device: "wasm", worker: false }
+      }
+    ];
+    const failures = [];
+
     try {
-      const { NabraTTS } = await import("https://cdn.jsdelivr.net/npm/nabra-tts@0.1.0/+esm");
-      engine = await NabraTTS.load({
-        dtype: "fp16",
-        device: "auto",
-        cache: true,
-        onProgress: ({ loaded, total }) => {
-          if (total > 0) {
-            progress.value = Math.min(100, Math.round((loaded / total) * 100));
-            say("تحميل ملفات المحرك: " + progress.value + "%");
-          }
+      for (let index = 0; index < attempts.length; index++) {
+        const attempt = attempts[index];
+        progress.value = 0;
+        say("محاولة " + (index + 1) + " من " + attempts.length + ": " + attempt.label + ". اترك الصفحة مفتوحة أثناء التحميل.");
+        try {
+          const { NabraTTS } = await import("https://cdn.jsdelivr.net/npm/nabra-tts@0.1.0/+esm");
+          engine = await NabraTTS.load({
+            ...attempt.options,
+            cache: true,
+            onProgress: ({ file, loaded, total }) => {
+              if (total > 0) {
+                progress.value = Math.min(100, Math.round((loaded / total) * 100));
+                const fileLabel = file === "model" ? "ملف النموذج" : "ملف الصوت";
+                say(attempt.label + " — " + fileLabel + ": " + progress.value + "%");
+              }
+            }
+          });
+          say("محرك الفصحى جاهز على جهازك. طريقة التشغيل: " + engine.device + ". النص لا يُرسل إلى خادم توليد صوت.");
+          playBtn.disabled = false;
+          return engine;
+        } catch (error) {
+          const detail = errorText(error);
+          failures.push(attempt.label + " — " + detail);
+          console.error("Jon2 TTS load attempt failed:", attempt.label, error);
+          if (/failed to fetch|networkerror|network request failed/i.test(detail)) break;
         }
-      });
-      say("محرك الفصحى جاهز على جهازك. النص لا يُرسل إلى خادم توليد صوت.");
-      playBtn.disabled = false;
-      return engine;
-    } catch (error) {
-      console.error("Jon2 TTS load failed", error);
-      say("تعذر تحميل المحرك. تحقق من الإنترنت أول مرة ثم أعد المحاولة. لا يوجد محرك بديل وهمي.");
-      throw error;
+      }
+
+      const details = failures.join(" | ");
+      say("تعذر تحميل محرك الصوت بعد تجربة أوضاع التوافق. التفاصيل الفنية: " + details);
+      throw new Error(details || "All Nabra loading modes failed");
     } finally {
       progress.hidden = true;
       setBusy(false);
