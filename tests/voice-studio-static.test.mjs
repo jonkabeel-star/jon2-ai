@@ -17,16 +17,16 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=19"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=20"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=19"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=20"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v19'));
+  assert.ok(worker.includes('jon2-iphone-shell-v20'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -57,7 +57,10 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(guard.includes('textInput.addEventListener("input", syncButton)'), "independent guard must enable generation on input even if the module fails");
   assert.ok(guard.includes("stopImmediatePropagation"), "guard must prevent a dead generate click from being silently ignored");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
-  assert.ok(engine.includes("tts.generate(text)"));
+  assert.ok(engine.includes("tts.stream(text, { speed: SPEECH_SPEED })"), "synthesis must use Nabra streaming and an explicit slower speaking rate");
+  assert.ok(engine.includes("const SPEECH_SPEED = 0.88"), "speaking rate must be slower than the default rate");
+  assert.ok(engine.includes("تم تجهيز المقطع"), "synthesis must report chunk-level progress instead of appearing frozen");
+  assert.ok(engine.includes("زمن التحويل"), "synthesis must report measured conversion time");
   assert.ok(engine.includes("encodeVerifiedPcm16Wav(cleanAudio, sampleRate)"), "WAV must be encoded from verified PCM locally");
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
   assert.ok(engine.includes("engineAttemptIndex"), "active backend attempt must be tracked for safe synthesis fallback");
