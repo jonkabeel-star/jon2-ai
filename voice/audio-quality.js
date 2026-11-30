@@ -1,0 +1,68 @@
+/**
+ * Conservative, local-only speech PCM conditioning.
+ * Rejects corrupt samples; removes DC bias, applies short edge fades,
+ * and normalizes quiet output without aggressive compression.
+ */
+export function inspectSpeechPcm(audio, sampleRate) {
+  if (!(audio instanceof Float32Array)) throw new TypeError("PCM must be Float32Array.");
+  if (!Number.isFinite(sampleRate) || sampleRate < 8000) throw new RangeError("Invalid PCM sample rate.");
+  if (audio.length < Math.floor(sampleRate * 0.08)) throw new RangeError("PCM is too short.");
+  let peak = 0;
+  let sumSquares = 0;
+  let sum = 0;
+  for (let i = 0; i < audio.length; i++) {
+    const sample = audio[i];
+    if (!Number.isFinite(sample)) throw new TypeError("Non-finite PCM sample at index " + i + ".");
+    const magnitude = Math.abs(sample);
+    if (magnitude > peak) peak = magnitude;
+    sum += sample;
+    sumSquares += sample * sample;
+  }
+  return {
+    peak,
+    rms: Math.sqrt(sumSquares / audio.length),
+    dcOffset: sum / audio.length,
+    durationSeconds: audio.length / sampleRate
+  };
+}
+
+export function enhanceSpeechPcm(input, sampleRate) {
+  const before = inspectSpeechPcm(input, sampleRate);
+  if (before.peak < 0.00001 || before.rms < 0.000001) {
+    throw new RangeError("TTS returned silent PCM.");
+  }
+
+  const output = new Float32Array(input.length);
+  const dc = before.dcOffset;
+  let peakAfterDc = 0;
+  for (let i = 0; i < input.length; i++) {
+    const sample = input[i] - dc;
+    output[i] = sample;
+    const magnitude = Math.abs(sample);
+    if (magnitude > peakAfterDc) peakAfterDc = magnitude;
+  }
+  if (!Number.isFinite(peakAfterDc) || peakAfterDc < 0.00001) {
+    throw new RangeError("Speech signal vanished after DC correction.");
+  }
+
+  // Keep headroom and cap gain so background/model noise is not exaggerated.
+  const targetPeak = 0.85;
+  const gain = Math.min(targetPeak / peakAfterDc, 2.0);
+  for (let i = 0; i < output.length; i++) {
+    output[i] *= gain;
+  }
+
+  // Tiny linear fades avoid clicks at the exact start/end without trimming speech.
+  const fadeSamples = Math.min(Math.floor(sampleRate * 0.006), Math.floor(output.length / 2));
+  for (let i = 0; i < fadeSamples; i++) {
+    const fade = fadeSamples <= 1 ? 0 : i / (fadeSamples - 1);
+    output[i] *= fade;
+    output[output.length - 1 - i] *= fade;
+  }
+
+  const after = inspectSpeechPcm(output, sampleRate);
+  if (after.peak > 0.98 || after.rms < 0.000001) {
+    throw new RangeError("Conditioned speech PCM failed its level/silence check.");
+  }
+  return { audio: output, sampleRate, before, after, gain, dcRemoved: dc };
+}

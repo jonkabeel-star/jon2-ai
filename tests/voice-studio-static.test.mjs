@@ -16,13 +16,14 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
     "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI element: " + id);
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
-  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=15"></script>'));
+  assert.ok(html.includes('<script type="module" src="./voice-engine.js?v=16"></script>'));
   assert.ok(html.includes('id="jon2TtsGenerate" disabled>توليد الصوت</button>'));
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=15"'));
-  assert.ok(worker.includes('jon2-iphone-shell-v15'));
+  assert.ok(worker.includes('"./voice-engine.js?v=16"'));
+  assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
+  assert.ok(worker.includes('jon2-iphone-shell-v16'));
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
   assert.ok(html.includes("await registration.update()"), "page load must explicitly check for a new service worker");
   assert.ok(html.includes('"controllerchange"'), "page must reload once when the new worker takes control");
@@ -30,6 +31,9 @@ test("service worker app shell includes the voice engine", () => {
 
 test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/nabra-tts.js"));
+  assert.ok(engine.includes("./voice/audio-quality.js"), "speech PCM quality conditioning must run locally before WAV encoding");
+  assert.ok(engine.includes("enhanceSpeechPcm(audio, sampleRate)"), "generated PCM must be conditioned before export");
+  assert.ok(engine.includes("let tts = await loadEngine()"), "backend fallback must reassign the active TTS instance safely");
   assert.ok(engine.includes("./voice/vendor/ort/"));
   assert.ok(engine.includes("./voice/vendor/lamejs.js"));
   assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
@@ -45,8 +49,12 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()'), "generate button must be enabled by non-empty text");
   assert.ok(engine.includes("will be loaded automatically") || engine.includes("سيُحمّل المحرك تلقائيًا"), "generate action must explain lazy engine loading");
   assert.ok(engine.includes("tts.generate(text)"));
-  assert.ok(engine.includes("tts.toWav(audio)"));
+  assert.ok(engine.includes("tts.toWav(cleanAudio)"));
   assert.ok(engine.includes("المحرك أعاد ملفًا صامتًا"), "silent PCM must be rejected before download");
+  assert.ok(engine.includes("engineAttemptIndex"), "active backend attempt must be tracked for safe synthesis fallback");
+  assert.ok(engine.includes("tts.dispose?.()"), "invalid backend must be disposed before fallback");
+  assert.ok(engine.includes("loadEngine(engineAttemptIndex + 1)"), "non-finite PCM must retry using the next FP32/WASM backend");
+  assert.ok(engine.includes("بعد تجربة أوضاع التشغيل المتوافقة"), "invalid PCM must remain a hard failure if all backends fail");
   assert.ok(engine.includes("audioEl.load()"), "generated WAV must be reloaded before playback");
   assert.ok(engine.includes('generateBtn.addEventListener("click"'), "generation must be a separate user action");
   assert.ok(engine.includes('playBtn.addEventListener("click"'), "playback must require its own explicit user tap after generation");
