@@ -36,6 +36,7 @@ jobs:
           python -m json.tool ai_engine/speech/evaluation_prompts.v1.json > /dev/null
           python -m json.tool ai_engine/speech/evaluation_results.template.json > /dev/null
           python -m json.tool ai_engine/speech/manifest.template.json > /dev/null
+          python -m json.tool ai_engine/speech/PRIVATE_CONSENT_REGISTER_SCHEMA.json > /dev/null
       - name: Run speech dataset and evaluation report tests
         run: |
           python -m unittest -v \
