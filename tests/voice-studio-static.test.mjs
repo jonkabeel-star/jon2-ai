@@ -19,16 +19,18 @@ test("voice studio exposes text, load, playback, stop and both exports", () => {
   assert.ok(html.includes('<audio id="jon2TtsAudio" controls playsinline preload="auto"'));
   assert.ok(html.includes("voice-one-button") && html.includes("توليد الصوت وتشغيله"), "voice UI must expose one primary generate-and-play action");
   assert.ok(html.includes("voice-hidden-control"), "secondary legacy controls must be hidden without removing engine hooks");
-  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=21"></script>'));
+  assert.ok(html.includes('<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=22"></script>'));
   assert.ok(html.includes('<script src="./voice-ui-guard.js?v=1"></script>'));
   assert.ok(engine.includes('generateBtn.disabled = value || !textInput.value.trim()') && engine.includes('generateBtn.disabled = !textInput.value.trim() || busy'), "single generate action must activate when text is entered and disable while busy");
 });
 
 test("service worker app shell includes the voice engine", () => {
-  assert.ok(worker.includes('"./voice-engine.js?v=21"'));
+  assert.ok(worker.includes('"./voice-engine.js?v=22"'));
   assert.ok(worker.includes('"./voice-ui-guard.js?v=1"'));
   assert.ok(worker.includes('"./voice/audio-quality.js"'), "offline app shell must cache the PCM quality module");
-  assert.ok(worker.includes('jon2-iphone-shell-v22'));
+  assert.ok(worker.includes('"./voice/vendor/rawi_v2.int8.onnx"') && worker.includes('"./voice/vendor/rawi_v2.vocab.json"'), "offline app shell must cache the local Arabic diacritizer and vocabulary");
+  assert.ok(worker.includes('"./voice/vendor/RAWI-APACHE-2.0.txt"'), "offline app shell must cache the model license notice");
+  assert.ok(worker.includes('jon2-iphone-shell-v23'));
   assert.ok(html.includes("voice-workspace") && html.includes("voice-output-title"), "voice studio must render the refreshed workspace layout");
   assert.ok(!html.includes("النسخة الأولى تدعم العربية الفصحى بصوت واحد"), "remove the verbose capability disclaimer from the voice UI");
   assert.ok(html.includes('updateViaCache: "none"'), "service worker script updates must bypass the browser HTTP cache");
@@ -45,6 +47,8 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
   assert.ok(engine.includes("./voice/vendor/lamejs.js"));
   assert.ok(!engine.includes("cdn.jsdelivr.net"), "voice runtime must not load code from a CDN");
   assert.ok(engine.includes("NabraTTS.load"));
+  assert.ok(engine.includes("diacritizerModelUrl") && engine.includes("diacritizerVocabUrl"), "Nabra must receive self-hosted Rawi-v2 assets");
+  assert.ok(engine.includes("engine.diacritizerAvailable"), "the UI must report whether Arabic automatic tashkeel loaded");
   assert.ok(engine.includes('dtype: "fp16"'));
   assert.ok(engine.includes('device: "auto"'));
   assert.ok(engine.includes('dtype: "fp32", device: "wasm", worker: true'), "FP32/WASM fallback must exist");
@@ -92,6 +96,7 @@ test("voice engine pins package version and uses in-browser synthesis", () => {
 test("third-party license and data-flow disclosures are present", () => {
   assert.ok(notices.includes("GPL-3.0-or-later"));
   assert.ok(notices.includes("Apache-2.0"));
+  assert.ok(notices.includes("Rawi-v2") && notices.includes("TigreGotico") && notices.includes("RAWI-APACHE-2.0.txt"), "Rawi model attribution and license must be documented");
   assert.ok(notices.includes("LGPL-3.0"));
   assert.ok(notices.includes("lame.sourceforge.net"));
   assert.ok(notices.includes("self-hosted code/runtime assets") && notices.includes("Hugging Face"));

@@ -19,7 +19,7 @@ The Nabra package bundles the GPL-licensed eSpeak NG component in its browser wo
 - Declared model license: Apache-2.0
 - Runtime use: the browser downloads the FP16 model and voice pack from Hugging Face on first use; model files are not committed to this repository.
 
-## ONNX Runtime Web
+## Rawi-v2 Arabic diacritizer\n\n- Model: `TigreGotico/rawi-v2`, INT8 ONNX export `rawi_v2.int8.onnx` (2,469,528 bytes) plus `rawi_v2.vocab.json`.\n- Author: TigreGotico; training compute acknowledgement: Mike Hansen.\n- Model card and declared license: https://huggingface.co/TigreGotico/rawi-v2 — Apache-2.0.\n- The ONNX and vocabulary are fetched at build time from the pinned `TigreGotico/text2tashkeel` Git commit `2d657b7c1806f4510e2276fb0e68b918a77f0e35`, integrity-checked against upstream Git blob IDs, then served locally from `voice/vendor/`. They are not committed to this repository.\n- The matching Apache license text is staged as `voice/vendor/RAWI-APACHE-2.0.txt`.\n- This model predicts Arabic diacritics; its published benchmarks are not a guarantee of correctness on arbitrary text and do not establish natural Egyptian-dialect speech.\n\n## ONNX Runtime Web
 
 - Upstream: https://github.com/microsoft/onnxruntime
 - License: MIT

@@ -13,6 +13,9 @@ on:
       - "tests/audio-quality.test.mjs"
       - "package.json"
       - "scripts/smoke-nabra.mjs"
+      - "scripts/smoke-rawi-v2-web.mjs"
+      - "scripts/patch-nabra-rawi.mjs"
+      - "scripts/build-nabra-voice.mjs"
       - ".github/workflows/jon2-voice-static-check.yml"
   workflow_dispatch:
 
@@ -22,6 +25,7 @@ permissions:
 jobs:
   static-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,7 +33,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Parse voice engine
-        run: node --check voice-engine.js
+      - name: Install pinned project dependencies
+        run: npm install --no-save --no-package-lock --no-audit --no-fund
+      - name: Parse voice engine and Rawi smoke script
+        run: |
+          node --check voice-engine.js
+          node --check scripts/smoke-rawi-v2-web.mjs
+          node --check scripts/patch-nabra-rawi.mjs
+          node --check scripts/build-nabra-voice.mjs
       - name: Run voice studio static tests
         run: node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs
+      - name: Run isolated Rawi-v2 ONNX Runtime Web smoke
+        run: node scripts/smoke-rawi-v2-web.mjs

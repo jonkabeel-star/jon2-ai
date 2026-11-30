@@ -12,6 +12,7 @@ const samples = [
   { label: "تعليمات مصرية", text: "خلّينا نسمع الجملة دي للآخر، وبعدها نراجع وضوح الحروف والوقفات من غير ما نستعجل." }
 ];
 const wasmPaths = new URL("../voice/vendor/ort/", import.meta.url).href;
+const rawiRoot = "https://raw.githubusercontent.com/TigreGotico/text2tashkeel/2d657b7c1806f4510e2276fb0e68b918a77f0e35/text2tashkeel/models";
 let tts;
 
 try {
@@ -21,7 +22,10 @@ try {
     worker: false,
     cache: false,
     wasmPaths,
+    diacritizerModelUrl: rawiRoot + "/rawi_v2.int8.onnx",
+    diacritizerVocabUrl: rawiRoot + "/rawi_v2.vocab.json",
   });
+  if (!tts.diacritizerAvailable) throw new Error("Rawi-v2 failed to load inside Nabra's existing ONNX Runtime Web context.");
 
   const reports = [];
   for (const sample of samples) {
@@ -79,6 +83,7 @@ try {
   console.log(JSON.stringify({
     status: "arabic_speech_pcm_quality_verified",
     backend: tts.device,
+    diacritizerAvailable: tts.diacritizerAvailable,
     samplesPassed: reports.length,
     reports
   }, null, 2));
