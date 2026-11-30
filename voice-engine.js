@@ -169,7 +169,7 @@
       let sampleRate;
       let peak;
       let rms;
-      while (true) {
+      for (let synthesisAttempt = 0; synthesisAttempt < 3; synthesisAttempt++) {
         result = await tts.generate(text);
         audio = result?.audio;
         sampleRate = Number(result?.sampleRate);
