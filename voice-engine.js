@@ -51,7 +51,7 @@
     progress.value = 0;
     say("جارٍ تحميل محرك النطق العربي لأول مرة (حوالي 30 ميجابايت). سيُحفظ في ذاكرة المتصفح.");
     try {
-      const { NabraTTS } = await import("https://cdn.jsdelivr.net/npm/nabra-tts@0/+esm");
+      const { NabraTTS } = await import("https://cdn.jsdelivr.net/npm/nabra-tts@0.1.0/+esm");
       engine = await NabraTTS.load({
         dtype: "fp16",
         device: "auto",
