@@ -1,9 +1,10 @@
-const CACHE_NAME = "jon2-iphone-shell-v9";
+const CACHE_NAME = "jon2-iphone-shell-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./jon2-config.js",
+  "./voice-engine.js",
   "./assets/jon2-icon.svg"
 ];
 
