@@ -46,8 +46,8 @@ export function enhanceSpeechPcm(input, sampleRate) {
   }
 
   // Keep headroom and cap gain so background/model noise is not exaggerated.
-  const targetPeak = 0.85;
-  const gain = Math.min(targetPeak / peakAfterDc, 2.0);
+  const targetPeak = 0.92;
+  const gain = Math.min(targetPeak / peakAfterDc, 4.0);
   for (let i = 0; i < output.length; i++) {
     output[i] *= gain;
   }
