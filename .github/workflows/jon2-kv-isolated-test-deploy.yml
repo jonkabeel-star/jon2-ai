@@ -1,0 +1,35 @@
+name: Jon2 Isolated KV Test Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-isolated-kv-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy isolated test Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4 deploy --config wrangler.kv-test.toml
+
+      - name: Confirm deployment configuration
+        run: |
+          grep -F 'binding = "JON2_MEMORY_TEST"' wrangler.kv-test.toml
+          grep -F 'id = "90269f6c698641e99b6377889a9f383d"' wrangler.kv-test.toml
+          ! grep -F '6138e30700984fe883cb4619003d362e' wrangler.kv-test.toml
