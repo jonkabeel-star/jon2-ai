@@ -68,7 +68,7 @@ describe("local-only Jon2 edge gateway", () => {
       headers: { Origin: "https://jonkabeel-star.github.io" },
     });
     assert.equal(response.status, 204);
-    assert.equal(response.headers.get("Access-Control-Allow-Methods"), "GET, POST, OPTIONS");
+    assert.equal(response.headers.get("Access-Control-Allow-Methods"), "GET, POST, DELETE, OPTIONS");
   });
 });
 
