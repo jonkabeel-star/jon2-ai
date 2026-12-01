@@ -45,7 +45,7 @@ describe("local-only Jon2 edge gateway", () => {
     }
   });
 
-  it("protects private model bundle endpoints behind the model:read API scope", async () => {
+  it("protects private model bundle endpoints behind a read-only API key scope", async () => {
     const response = await call("/api/model/manifest");
     const body = await response.json();
     assert.equal(response.status, 401);
