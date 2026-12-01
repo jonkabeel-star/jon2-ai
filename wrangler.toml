@@ -6,3 +6,7 @@ compatibility_date = "2026-11-06"
 binding = "JON2_DB"
 database_name = "jon2-api-keys-db"
 database_id = "fc8f764c-7fd7-4238-8da1-a2be618beb29"
+
+[[kv_namespaces]]
+binding = "JON2_MEMORY"
+id = "6138e30700984fe883cb4619003d362e"
