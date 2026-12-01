@@ -51,7 +51,6 @@ def check_inline_scripts(html_path: Path) -> int:
         'api_version: "1"',
         "request_id: crypto.randomUUID()",
         "session_id: sessionId",
-        "history: chatMessages.slice(0, -1)",
         "health.model_ready",
         "health.chat_ready === true",
         "payload.message",
@@ -62,20 +61,26 @@ def check_inline_scripts(html_path: Path) -> int:
         "MODEL_DB_NAME",
         "saved.weightsSha256",
         "saved.manifestText",
+        "MODEL_GATEWAY_URL + \"/api/model/manifest\"",
+        "MODEL_GATEWAY_URL + \"/api/model/weights\"",
+        "window.JON2_LOCAL_CLIENT.generate(value, history)",
+        "generated.qualityPassed !== true",
+        "payload.quality_passed !== true",
+        "manifest?.checkpoint?.sha256 !== CHECKPOINT_SHA256",
+        "saveJon2Bundle",
+        'window.addEventListener("jon2-api-key-updated"',
+        "model:read",
+        "https://jon2-ai.jonkabeel.workers.dev",
+    )
+    missing = [marker for marker in required_contract if marker not in combined]
+    forbidden_legacy = (
         "limitedPublicReply",
         "Jon2 limited rule-based reply",
         'addMessage(limitedPublicReply(value), "assistant")',
-        "public answer generation; use the transparent limited reply path instead.",
-        "حتى يجتاز النموذج مراجعة الجودة والاعتماد البشري",
-
-        'const oneWord = text.split(" ").filter(Boolean).length === 1',
-        'وصلتني كلمة «',
-        'هل تقصد الذكاء البشري أم الاصطناعي؟',
-        'أنا سامعك',
-        'ولا يهمك',
-
     )
-    missing = [marker for marker in required_contract if marker not in combined]
+    present_legacy = [marker for marker in forbidden_legacy if marker in combined]
+    if present_legacy:
+        raise AssertionError("Legacy rule-based replies must not be used: " + ", ".join(present_legacy))
     if missing:
         raise AssertionError("Frontend chat/local-runtime contract is incomplete: " + ", ".join(missing))
 

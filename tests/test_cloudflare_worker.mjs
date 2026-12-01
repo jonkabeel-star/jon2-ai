@@ -45,6 +45,13 @@ describe("local-only Jon2 edge gateway", () => {
     }
   });
 
+  it("protects private model bundle endpoints behind a read-only API key scope", async () => {
+    const response = await call("/api/model/manifest");
+    const body = await response.json();
+    assert.equal(response.status, 401);
+    assert.equal(body.error, "model_access_denied");
+  });
+
   it("allows the published GitHub Pages origin", async () => {
     const response = await call("/api/health", {
       headers: { Origin: "https://jonkabeel-star.github.io" },
