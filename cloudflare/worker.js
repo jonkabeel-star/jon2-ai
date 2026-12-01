@@ -174,6 +174,74 @@ async function verifyKey(request, env, origin) {
   }, 200, origin);
 }
 
+
+async function authorizeApiKey(request, env, requiredScope) {
+  const authorization = request.headers.get("Authorization") || "";
+  const key = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (key.length < 40 || key.length > 160 || !key.startsWith(KEY_PREFIX)) return null;
+  const db = requireDatabase(env);
+  const keyHash = await sha256(key);
+  const record = await db.prepare(
+    "SELECT id, scopes_json, status, expires_at FROM jon2_api_keys WHERE key_hash = ? LIMIT 1"
+  ).bind(keyHash).first();
+  if (!record || record.status !== "active" || !isUnexpiredIsoDate(record.expires_at)) return null;
+  let scopes;
+  try {
+    scopes = JSON.parse(record.scopes_json);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(scopes) || !scopes.includes(requiredScope)) return null;
+  return { id: record.id };
+}
+
+function requireMemory(env) {
+  if (!env.JON2_MEMORY || typeof env.JON2_MEMORY.get !== "function" ||
+      typeof env.JON2_MEMORY.put !== "function" ||
+      typeof env.JON2_MEMORY.delete !== "function" ||
+      typeof env.JON2_MEMORY.list !== "function") {
+    throw Object.assign(new Error("memory_store_not_configured"), { status: 503 });
+  }
+  return env.JON2_MEMORY;
+}
+
+function validMemoryKey(value) {
+  return typeof value === "string" && /^[a-zA-Z0-9._-]{1,80}$/.test(value);
+}
+
+async function memoryRoute(request, env, origin, method) {
+  const requiredScope = method === "GET" ? "api:read" : "api:write";
+  const identity = await authorizeApiKey(request, env, requiredScope);
+  if (!identity) return json({ error: "unauthorized_or_insufficient_scope" }, 401, origin);
+  const store = requireMemory(env);
+  const prefix = "memory:v1:" + identity.id + ":";
+  if (method === "GET") {
+    const result = await store.list({ prefix, limit: 100 });
+    const entries = [];
+    for (const item of result.keys || []) {
+      const value = await store.get(item.name);
+      if (value !== null) entries.push({ key: item.name.slice(prefix.length), value });
+    }
+    return json({ entries, truncated: Boolean(result.list_complete === false) }, 200, origin);
+  }
+  const body = await readJson(request);
+  if (!validMemoryKey(body.key)) return json({ error: "invalid_memory_key" }, 400, origin);
+  const storageKey = prefix + body.key;
+  if (method === "DELETE") {
+    await store.delete(storageKey);
+    return json({ deleted: true, key: body.key }, 200, origin);
+  }
+  if (method === "POST") {
+    if (body.action !== "remember" || typeof body.value !== "string" ||
+        body.value.trim().length === 0 || body.value.length > 4000) {
+      return json({ error: "invalid_memory_entry" }, 400, origin);
+    }
+    await store.put(storageKey, body.value, { metadata: { schema: "jon2-memory-v1" } });
+    return json({ saved: true, key: body.key }, 201, origin);
+  }
+  return json({ error: "method_not_allowed" }, 405, origin);
+}
+
 async function revokeKey(request, env, origin) {
   if (!await masterAuthorized(request, env)) return json({ error: "admin_unauthorized" }, 401, origin);
   const body = await readJson(request);
@@ -217,7 +285,7 @@ export default {
       if (method === "POST" && path === "/api/keys/verify") {
         return await verifyKey(request, env, origin);
       }
-      if (method === "POST" && path === "/api/keys/revoke") {
+      if (["GET", "POST", "DELETE"].includes(method) && path === "/api/memory") {\n        return await memoryRoute(request, env, origin, method);\n      }\n      if (method === "POST" && path === "/api/keys/revoke") {
         return await revokeKey(request, env, origin);
       }
     } catch (error) {
