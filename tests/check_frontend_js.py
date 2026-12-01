@@ -70,6 +70,7 @@ def check_inline_scripts(html_path: Path) -> int:
         "saveJon2Bundle",
         'window.addEventListener("jon2-api-key-updated"',
         "model:read",
+        "https://jon2-ai.jonkabeel.workers.dev",
     )
     missing = [marker for marker in required_contract if marker not in combined]
     forbidden_legacy = (
