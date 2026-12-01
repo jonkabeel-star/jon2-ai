@@ -228,6 +228,7 @@ describe("Jon2 KV memory API with isolated test stores", () => {
     const h = memoryHarness();
     await h.addRecord(h.keyA, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
     await h.addRecord(h.keyB, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+    h.values.set("memory:v1:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:language", "belongs to B");
     const put = await worker.fetch(new Request("https://jon2-worker.test/api/memory", {
       method: "POST",
       headers: { Authorization: `Bearer ${h.keyA}`, "Content-Type": "application/json" },
@@ -240,7 +241,8 @@ describe("Jon2 KV memory API with isolated test stores", () => {
       body: JSON.stringify({ key: "language" }),
     }), h.env);
     assert.equal(del.status, 200);
-    assert.equal(h.values.size, 0);
+    assert.equal(h.values.size, 1);
+    assert.equal(h.values.get("memory:v1:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:language"), "belongs to B");
   });
 
   it("fails closed when the KV binding is missing", async () => {
