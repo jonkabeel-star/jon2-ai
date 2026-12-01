@@ -33,7 +33,7 @@ If either value differs, stop. Do not change the pins or upload an unreviewed bu
 
 ## Create a restricted download key
 
-The Worker accepts the `model:read` scope. Issue a new key with that scope using the existing key-issue endpoint and the Worker master authorization. Example for a trusted local shell where the master key is already held in a local environment variable:
+The Worker accepts the restricted `model:read` scope. For compatibility, an existing read-only `api:read` key is also accepted. Prefer `model:read` for a newly issued download-only key. Example for a trusted local shell where the master key is already held in a local environment variable:
 
 ```bash
 curl -X POST "https://jon2-ai.jonkabeel-star.workers.dev/api/keys/issue" \
@@ -42,7 +42,7 @@ curl -X POST "https://jon2-ai.jonkabeel-star.workers.dev/api/keys/issue" \
   --data '{"label":"Jon2 private Safari bundle","scopes":["model:read"],"expirationDays":365}'
 ```
 
-Do not put the master key or issued API key in GitHub, source files, screenshots, or chat messages. Save the returned `jon2_live_...` key in the Jon2 site's local API-key panel. The browser sends it only to the HTTPS Cloudflare Worker bundle routes.
+Do not put the master key or issued API key in GitHub, source files, screenshots, or chat messages. Save the returned `jon2_live_...` key in the Jon2 site's local API-key panel. The browser sends it only to the HTTPS Cloudflare Worker bundle routes. An existing active `api:read` key can be used without changing its scope.
 
 ## Browser behavior
 
