@@ -5,7 +5,7 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:5500",
 ]);
 const KEY_PREFIX = "jon2_live_";
-const ALLOWED_SCOPES = new Set(["api:read", "api:write"]);
+const ALLOWED_SCOPES = new Set(["api:read", "api:write", "model:read"]);
 const MAX_BODY_BYTES = 8192;
 const SHA256_HEX_LENGTH = 64;
 
@@ -174,6 +174,25 @@ async function verifyKey(request, env, origin) {
   }, 200, origin);
 }
 
+async function hasActiveApiKeyScope(request, env, requiredScope) {
+  const authorization = request.headers.get("Authorization") || "";
+  const key = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (key.length < 40 || key.length > 160 || !key.startsWith(KEY_PREFIX)) return false;
+  const db = requireDatabase(env);
+  const keyHash = await sha256(key);
+  const record = await db.prepare(
+    "SELECT scopes_json, status, expires_at FROM jon2_api_keys WHERE key_hash = ? LIMIT 1"
+  ).bind(keyHash).first();
+  if (!record || record.status !== "active" || !isUnexpiredIsoDate(record.expires_at)) return false;
+  try {
+    const scopes = JSON.parse(record.scopes_json);
+    return Array.isArray(scopes) && scopes.includes(requiredScope) &&
+      scopes.every(scope => typeof scope === "string" && ALLOWED_SCOPES.has(scope));
+  } catch {
+    return false;
+  }
+}
+
 async function revokeKey(request, env, origin) {
   if (!await masterAuthorized(request, env)) return json({ error: "admin_unauthorized" }, 401, origin);
   const body = await readJson(request);
@@ -224,6 +243,36 @@ export default {
       const status = Number.isInteger(error.status) ? error.status : 503;
       const safeError = status === 400 || status === 413 ? error.message : "api_key_service_unavailable";
       return json({ error: safeError }, status, origin);
+    }
+
+    if (method === "GET" && (path === "/api/model/manifest" || path === "/api/model/weights")) {
+      try {
+        if (!await hasActiveApiKeyScope(request, env, "model:read")) {
+          return json({ error: "model_access_denied" }, 401, origin);
+        }
+        const bucket = env.JON2_MODEL_BUCKET;
+        if (!bucket || typeof bucket.get !== "function") {
+          return json({ error: "model_bucket_not_configured" }, 503, origin);
+        }
+        const isManifest = path === "/api/model/manifest";
+        const objectKey = isManifest ? "original-v1/manifest.json" : "original-v1/weights.bin";
+        const object = await bucket.get(objectKey);
+        if (!object) return json({ error: "model_bundle_object_missing" }, 404, origin);
+        const headers = new Headers({
+          "Content-Type": isManifest ? "application/json; charset=utf-8" : "application/octet-stream",
+          "Cache-Control": "private, no-store, max-age=0",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Disposition": isManifest ? 'attachment; filename="manifest.json"' : 'attachment; filename="weights.bin"',
+          "Vary": "Origin",
+        });
+        if (origin) headers.set("Access-Control-Allow-Origin", origin);
+        if (Number.isSafeInteger(object.size)) headers.set("Content-Length", String(object.size));
+        if (object.httpEtag) headers.set("ETag", object.httpEtag);
+        return new Response(object.body, { status: 200, headers });
+      } catch (error) {
+        console.error("Private Jon2 model bundle request failed.", error);
+        return json({ error: "model_bundle_unavailable" }, 503, origin);
+      }
     }
 
     if (method === "GET" && (path === "/" || path === "/api/health/live")) {
