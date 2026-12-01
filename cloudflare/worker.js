@@ -247,7 +247,8 @@ export default {
 
     if (method === "GET" && (path === "/api/model/manifest" || path === "/api/model/weights")) {
       try {
-        if (!await hasActiveApiKeyScope(request, env, "model:read")) {
+        if (!await hasActiveApiKeyScope(request, env, "model:read") &&
+            !await hasActiveApiKeyScope(request, env, "api:read")) {
           return json({ error: "model_access_denied" }, 401, origin);
         }
         const bucket = env.JON2_MODEL_BUCKET;
