@@ -57,3 +57,11 @@ Do not put the master key or issued API key in GitHub, source files, screenshots
 ## Verification limits
 
 A passing SHA-256 check proves file identity, not Arabic understanding. The current quality gate detects malformed/repetitive text only; it does not prove semantic correctness, factuality, or conversational intelligence. The iPhone runtime, real bundle download, and Arabic dialogue suite still require execution on a real device after R2 is configured.
+
+## Deployment boundary: Cloudflare Pages vs. the model Worker
+
+The website deployment log may report that Pages skipped the repository's `wrangler.toml` because it is not a Pages configuration (it lacks `pages_build_output_dir`). That does not by itself mean the static site deployment failed.
+
+Do not add `pages_build_output_dir` to this Worker configuration just to silence the Pages warning. The root `wrangler.toml` describes the standalone Worker entry point `cloudflare/worker.js` and its `JON2_MODEL_BUCKET` R2 binding. A Pages deployment that publishes assets and compiles `/functions` does not, by that fact alone, deploy this standalone Worker or attach its R2 binding.
+
+Before the Safari bundle can be downloaded, the standalone Worker must be deployed separately using this Worker configuration, and its deployed environment must have both the existing `JON2_DB` D1 binding and the `JON2_MODEL_BUCKET` R2 binding. Verify the Worker health and authenticated model routes after deployment. Do not treat a successful Pages asset deployment as proof that the Worker routes or R2 binding are live.
