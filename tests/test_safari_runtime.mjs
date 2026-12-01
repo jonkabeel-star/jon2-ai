@@ -346,26 +346,25 @@ test("Safari worker never bypasses the original model with canned small-talk rep
   );
 });
 
-test("Public Safari chat keeps the unapproved native checkpoint out of answers", async () => {
+test("Public Safari chat calls the original Jon2 generator with conversation history", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /getJon2LocalIdentityReply|localIntentReply/);
+  assert.doesNotMatch(page, /getJon2LocalIdentityReply|localIntentReply|limitedPublicReply/);
   assert.doesNotMatch(page, /JON2_OPEN_MODEL|openModel-client|Qwen|Jais/i);
   assert.doesNotMatch(page, /experimentalAutoReply/);
-  assert.doesNotMatch(page, /window.JON2_LOCAL_CLIENT.generate(normalizedValue, history)/);
-  assert.ok(page.includes('addMessage(limitedPublicReply(value), "assistant")'));
-  assert.ok(page.includes("مراجعة الجودة والاعتماد البشري"));
-  assert.doesNotMatch(page, /تعذر على النموذج المحلي توليد رد|The local model could not generate a reply/);
+  assert.match(page, /window\.JON2_LOCAL_CLIENT\.generate\(value, history\)/);
+  assert.match(page, /\.slice\(-4\)[\s\S]*?role: item\.kind === "user" \? "user" : "assistant"/);
+  assert.match(page, /generated\.qualityPassed !== true/);
+  assert.match(page, /payload\.quality_passed !== true/);
+  assert.doesNotMatch(page, /addMessage\(limitedPublicReply/);
 });
 
-test("Public chat uses clear limited replies until native model approval", async () => {
+test("Public Safari chat fails closed when the original model or its quality check is unavailable", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /experimentalAutoReply/);
-  assert.ok(page.includes("function isJon2ReplyDisplayable(answer)"));
-  assert.doesNotMatch(page, /Jon2 original-model reply failed the Arabic display-integrity check/);
-  assert.doesNotMatch(page, /localQualityRejected/);
-  assert.ok(page.includes('addMessage(limitedPublicReply(value), "assistant")'));
-  assert.doesNotMatch(page, /window\.JON2_LOCAL_CLIENT\.generate\(normalizedValue, history\)/);
-  assert.doesNotMatch(page, /JON2_OPEN_MODEL_REQUESTED|JON2_OPEN_MODEL_READY/);
+  assert.match(page, /عقل Jon2 الأصلي غير محمّل على هذا الجهاز/);
+  assert.match(page, /حُجبت الإجابة لأن فحص سلامة النص لم يجتزها/);
+  assert.match(page, /No fallback reply was generated/);
+  assert.doesNotMatch(page, /function limitedPublicReply/);
+  assert.doesNotMatch(page, /isJon2ReplyDisplayable/);
 });
 
 test("Original Jon2 generation rejects empty output and quality-checks its own generated text", () => {
