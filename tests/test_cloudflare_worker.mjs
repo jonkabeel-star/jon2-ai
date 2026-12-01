@@ -245,6 +245,66 @@ describe("Jon2 KV memory API with isolated test stores", () => {
     assert.equal(h.values.get("memory:v1:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:language"), "belongs to B");
   });
 
+  it("rejects invalid memory keys and empty or oversized values", async () => {
+    const h = memoryHarness();
+    await h.addRecord(h.keyA, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+    const invalidKey = await worker.fetch(new Request("https://jon2-worker.test/api/memory", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${h.keyA}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remember", key: "../other-user", value: "blocked" }),
+    }), h.env);
+    assert.equal(invalidKey.status, 400);
+    assert.equal((await invalidKey.json()).error, "invalid_memory_key");
+    const emptyValue = await worker.fetch(new Request("https://jon2-worker.test/api/memory", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${h.keyA}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remember", key: "empty", value: "   " }),
+    }), h.env);
+    assert.equal(emptyValue.status, 400);
+    const oversizedValue = await worker.fetch(new Request("https://jon2-worker.test/api/memory", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${h.keyA}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remember", key: "large", value: "x".repeat(4001) }),
+    }), h.env);
+    assert.equal(oversizedValue.status, 400);
+    assert.equal(h.values.size, 0);
+  });
+
+  it("rejects expired and revoked API keys for memory access", async () => {
+    const h = memoryHarness();
+    await h.addRecord(h.keyA, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+    const hash = await digestKey(h.keyA);
+    h.env.JON2_DB.prepare = () => ({
+      bind() {
+        return { first: async () => ({
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          scopes_json: JSON.stringify(["api:read", "api:write"]),
+          status: "revoked",
+          expires_at: new Date(Date.now() + 60_000).toISOString(),
+        }) };
+      },
+    });
+    const revoked = await worker.fetch(new Request("https://jon2-worker.test/api/memory", {
+      headers: { Authorization: `Bearer ${h.keyA}` },
+    }), h.env);
+    assert.equal(revoked.status, 401);
+    h.env.JON2_DB.prepare = () => ({
+      bind() {
+        return { first: async () => ({
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          scopes_json: JSON.stringify(["api:read", "api:write"]),
+          status: "active",
+          expires_at: new Date(Date.now() - 60_000).toISOString(),
+        }) };
+      },
+    });
+    const expired = await worker.fetch(new Request("https://jon2-worker.test/api/memory", {
+      headers: { Authorization: `Bearer ${h.keyA}` },
+    }), h.env);
+    assert.equal(expired.status, 401);
+    assert.equal(h.values.size, 0);
+  });
+
   it("fails closed when the KV binding is missing", async () => {
     const h = memoryHarness();
     await h.addRecord(h.keyA, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
