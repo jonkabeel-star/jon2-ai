@@ -6,3 +6,7 @@ compatibility_date = "2026-11-06"
 binding = "JON2_DB"
 database_name = "jon2-api-keys-db"
 database_id = "fc8f764c-7fd7-4238-8da1-a2be618beb29"
+
+[[r2_buckets]]
+binding = "JON2_MODEL_BUCKET"
+bucket_name = "jon2-private-models-r2"
