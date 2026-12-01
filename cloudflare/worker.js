@@ -270,7 +270,7 @@ export default {
         status: 204,
         headers: {
           ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Access-Control-Max-Age": "86400",
           "Vary": "Origin",
@@ -285,7 +285,10 @@ export default {
       if (method === "POST" && path === "/api/keys/verify") {
         return await verifyKey(request, env, origin);
       }
-      if (["GET", "POST", "DELETE"].includes(method) && path === "/api/memory") {\n        return await memoryRoute(request, env, origin, method);\n      }\n      if (method === "POST" && path === "/api/keys/revoke") {
+      if (["GET", "POST", "DELETE"].includes(method) && path === "/api/memory") {
+        return await memoryRoute(request, env, origin, method);
+      }
+      if (method === "POST" && path === "/api/keys/revoke") {
         return await revokeKey(request, env, origin);
       }
     } catch (error) {
