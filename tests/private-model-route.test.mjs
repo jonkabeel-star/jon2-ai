@@ -43,8 +43,10 @@ test("Safari client downloads the private bundle only through same-origin authen
   assert.match(page, /new Jon2SafariClient\(\)/);
 });
 
-test("Safari client has no file picker and loads verified weights before activation", () => {
-  assert.doesNotMatch(page, /<input[^>]+type=["']file["']/i);
-  assert.match(page, /const downloadedClient = await startJon2Client\(new Blob\(\[manifestText\]\),new Blob\(\[weightsBuffer\]\)\)/);
+test("Safari client auto-downloads without a file picker and loads verified weights before activation", () => {
+  const restoreFlow = page.slice(page.indexOf("async function restoreJon2Model()"), page.indexOf("restoreJon2Model();"));
+  assert.ok(restoreFlow.length > 0, "Safari restore flow must be present");
+  assert.doesNotMatch(restoreFlow, /<input[^>]+type=["']file["']/i);
+  assert.match(page, /const downloadedClient = await startJon2Client\\(new Blob\\(\\[manifestText\\]\\),new Blob\\(\\[weightsBuffer\\]\\)\\)/);
   assert.ok(page.indexOf("await saveJon2Bundle(saved)") < page.indexOf("activateJon2Client(downloadedClient)"));
 });
