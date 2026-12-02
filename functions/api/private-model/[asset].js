@@ -107,7 +107,8 @@ function safeBlobPrefix(value) {
 }
 
 async function readPrivateBlob(env, asset) {
-  if (!env.JON2_BLOB_READ_TOKEN || !env.JON2_BLOB_STORE_ID) {
+  if (!env.JON2_BLOB_READ_TOKEN || !env.JON2_BLOB_STORE_ID ||
+      !/^store_[A-Za-z0-9]+$/.test(env.JON2_BLOB_STORE_ID)) {
     throw new Error("Private model storage is not configured.");
   }
   const prefix = safeBlobPrefix(env.JON2_BLOB_PREFIX);
