@@ -62,22 +62,18 @@ def check_inline_scripts(html_path: Path) -> int:
         "MODEL_DB_NAME",
         "saved.weightsSha256",
         "saved.manifestText",
-        "limitedPublicReply",
-        "Jon2 limited rule-based reply",
-        'addMessage(limitedPublicReply(value), "assistant")',
-        "public answer generation; use the transparent limited reply path instead.",
-        "حتى يجتاز النموذج مراجعة الجودة والاعتماد البشري",
-
-        'const oneWord = text.split(" ").filter(Boolean).length === 1',
-        'وصلتني كلمة «',
-        'هل تقصد الذكاء البشري أم الاصطناعي؟',
-        'أنا سامعك',
-        'ولا يهمك',
-
+        "window.JON2_LOCAL_CLIENT.generate(normalizedValue, history)",
+        "result.qualityPassed !== true",
+        "isJon2ReplyDisplayable(result.answer)",
+        "offlineChatUnavailable",
     )
     missing = [marker for marker in required_contract if marker not in combined]
     if missing:
         raise AssertionError("Frontend chat/local-runtime contract is incomplete: " + ", ".join(missing))
+    forbidden_fallbacks = ("limitedPublicReply", "Jon2 limited rule-based reply", "رد Jon2 المحدود بالقواعد", "ردود محدودة بالقواعد")
+    present_fallbacks = [marker for marker in forbidden_fallbacks if marker in combined]
+    if present_fallbacks:
+        raise AssertionError("Substitute chat replies are forbidden: " + ", ".join(present_fallbacks))
 
     for index, (kind, source) in enumerate(scripts):
         suffix = ".mjs" if kind == "module" else ".js"
