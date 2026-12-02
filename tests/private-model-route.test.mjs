@@ -27,7 +27,7 @@ test("private bundle route restricts assets and fails closed on integrity errors
 test("documentation records Preview-only setup and the unverified live integration", () => {
   assert.match(docs, /Preview only/);
   assert.match(docs, /Preview page contains the auto-download and IndexedDB integration/);
-  assert.match(docs, /have not yet been configured or tested/);
+  assert.match(docs, /have not been configured or tested/);
   assert.match(docs, /No production deployment/);
 });
 
