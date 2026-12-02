@@ -306,6 +306,34 @@ export default {
       }, 200, origin);
     }
 
+    if (method === "GET" && path === "/api/health/storage") {
+      let d1Ready = false;
+      let kvReady = false;
+      try {
+        const result = await env.JON2_DB.prepare("SELECT 1 AS ok").first();
+        d1Ready = Boolean(result && Number(result.ok) === 1);
+      } catch {
+        d1Ready = false;
+      }
+      try {
+        if (env.JON2_MEMORY && typeof env.JON2_MEMORY.get === "function") {
+          // Read only: this fixed diagnostic key is never written or returned.
+          await env.JON2_MEMORY.get("__jon2_binding_probe__");
+          kvReady = true;
+        }
+      } catch {
+        kvReady = false;
+      }
+      const ready = d1Ready && kvReady;
+      return json({
+        project: "Jon2 Cloud",
+        status: ready ? "ready" : "degraded",
+        d1_ready: d1Ready,
+        kv_ready: kvReady,
+        diagnostic: "read_only_binding_check",
+      }, ready ? 200 : 503, origin);
+    }
+
     if (method === "GET" && path === "/api/health") {
       return json({
         project: "Jon2 Cloud",
