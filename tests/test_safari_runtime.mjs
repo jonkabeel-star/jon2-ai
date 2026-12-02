@@ -346,26 +346,24 @@ test("Safari worker never bypasses the original model with canned small-talk rep
   );
 });
 
-test("Public Safari chat keeps the unapproved native checkpoint out of answers", async () => {
+test("Public Safari chat uses only the original Jon2 model and rejects failed Arabic checks", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /getJon2LocalIdentityReply|localIntentReply/);
+  assert.doesNotMatch(page, /getJon2LocalIdentityReply|localIntentReply|limitedPublicReply/);
   assert.doesNotMatch(page, /JON2_OPEN_MODEL|openModel-client|Qwen|Jais/i);
-  assert.doesNotMatch(page, /experimentalAutoReply/);
-  assert.doesNotMatch(page, /window.JON2_LOCAL_CLIENT.generate(normalizedValue, history)/);
-  assert.ok(page.includes('addMessage(limitedPublicReply(value), "assistant")'));
-  assert.ok(page.includes("مراجعة الجودة والاعتماد البشري"));
-  assert.doesNotMatch(page, /تعذر على النموذج المحلي توليد رد|The local model could not generate a reply/);
+  assert.doesNotMatch(page, /experimentalAutoReply|رد Jon2 المحدود بالقواعد/);
+  assert.ok(page.includes("window.JON2_LOCAL_CLIENT.generate(normalizedValue, history)"));
+  assert.ok(page.includes("result.qualityPassed !== true"));
+  assert.ok(page.includes("!isJon2ReplyDisplayable(result.answer)"));
+  assert.ok(page.includes('addMessage(translations[lang].offlineChatUnavailable, "bot")'));
+  assert.doesNotMatch(page, /JON2_OPEN_MODEL_REQUESTED|JON2_OPEN_MODEL_READY/);
 });
 
-test("Public chat uses clear limited replies until native model approval", async () => {
+test("Public chat fails closed when the original Jon2 model is unavailable", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /experimentalAutoReply/);
+  assert.doesNotMatch(page, /limitedPublicReply|rule-based replies|ردود محدودة بالقواعد/);
+  assert.ok(page.includes('addMessage(translations[lang].offlineChatUnavailable, "bot")'));
   assert.ok(page.includes("function isJon2ReplyDisplayable(answer)"));
-  assert.doesNotMatch(page, /Jon2 original-model reply failed the Arabic display-integrity check/);
-  assert.doesNotMatch(page, /localQualityRejected/);
-  assert.ok(page.includes('addMessage(limitedPublicReply(value), "assistant")'));
-  assert.doesNotMatch(page, /window\.JON2_LOCAL_CLIENT\.generate\(normalizedValue, history\)/);
-  assert.doesNotMatch(page, /JON2_OPEN_MODEL_REQUESTED|JON2_OPEN_MODEL_READY/);
+  assert.ok(page.includes("result.qualityPassed !== true"));
 });
 
 test("Original Jon2 generation rejects empty output and quality-checks its own generated text", () => {
