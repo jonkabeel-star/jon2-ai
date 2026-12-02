@@ -51,7 +51,7 @@ function fixture() {
       return { keys: names.map(name => ({ name })), list_complete: true };
     }
   };
-  return { env: { JON2_DB: db, JON2_MEMORY: memory, JON2_MASTER_KEY: MASTER }, keys, kv };
+  return { env: { JON2_DB: db, JON2_MEMORY: memory, JON2_MASTER_KEY: MASTER }, kv };
 }
 
 async function request(env, path, method, body, headers = {}) {
@@ -76,7 +76,6 @@ test("two API-key identities cannot read each other's memory", async () => {
   const { env, kv } = fixture();
   const keyA = await createKey(env);
   const keyB = await createKey(env);
-
   const saveA = await request(env, "/api/memory", "POST",
     { action: "remember", key: "profile", value: "private-A", userId: "B" }, bearer(keyA));
   const saveB = await request(env, "/api/memory", "POST",
@@ -84,7 +83,6 @@ test("two API-key identities cannot read each other's memory", async () => {
   assert.equal(saveA.status, 201);
   assert.equal(saveB.status, 201);
   assert.equal(kv.size, 2);
-
   const readA = await request(env, "/api/memory", "GET", undefined, bearer(keyA));
   const readB = await request(env, "/api/memory", "GET", undefined, bearer(keyB));
   assert.deepEqual((await readA.json()).entries, [{ key: "profile", value: "private-A" }]);
@@ -122,25 +120,9 @@ test("deleting one identity's memory leaves another identity untouched", async (
 test("revoking an API key immediately blocks its memory access", async () => {
   const { env } = fixture();
   const key = await createKey(env);
-  const verifyBefore = await request(env, "/api/keys/verify", "POST", { key });
-  assert.equal(verifyBefore.status, 200);
-  const keyRecord = [...env.JON2_DB.prepare("unused").bind().values || []];
-  void keyRecord;
-
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-  const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-  const id = [...(await (async () => {
-    const record = env.JON2_DB;
-    return record;
-  })())].length;
-  void id;
-  const record = [...(await Promise.resolve([]))];
-  void record;
-
-  const keyInfo = await verifyBefore.json();
-  const internalRecord = [...(await Promise.resolve([]))];
-  void internalRecord;
-  assert.ok(keyInfo.keyInfo.id);
+  const verify = await request(env, "/api/keys/verify", "POST", { key });
+  assert.equal(verify.status, 200);
+  const keyInfo = await verify.json();
   const revoke = await request(env, "/api/keys/revoke", "POST",
     { keyId: keyInfo.keyInfo.id }, { Authorization: "Bearer " + MASTER });
   assert.equal(revoke.status, 200);
