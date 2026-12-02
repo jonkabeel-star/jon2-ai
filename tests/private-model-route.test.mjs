@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const route = await readFile(new URL("../functions/api/private-model/[asset].js", import.meta.url), "utf8");
 const docs = await readFile(new URL("../docs/JON2_PRIVATE_SAFARI_DELIVERY.md", import.meta.url), "utf8");
+const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("private bundle route pins original checkpoint and verifies Access JWT", () => {
   assert.match(route, /edf96971187f93642f36282e270c2d2f3a6db39565b30d7898e856a49e0eaec2/);
@@ -23,13 +24,12 @@ test("private bundle route restricts assets and fails closed on integrity errors
   assert.match(route, /redirect: "error"/);
 });
 
-test("documentation keeps setup Preview-only and blocks premature Safari integration", () => {
+test("documentation records Preview-only setup and the unverified live integration", () => {
   assert.match(docs, /Preview only/);
-  assert.match(docs, /client auto-download and IndexedDB integration are a separate step/);
+  assert.match(docs, /Preview page contains the auto-download and IndexedDB integration/);
+  assert.match(docs, /have not yet been configured or tested/);
   assert.match(docs, /No production deployment/);
 });
-
-const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("Safari client downloads the private bundle only through same-origin authenticated no-store requests", () => {
   assert.match(page, /\.\/api\/private-model\/manifest\.json/);
@@ -43,7 +43,8 @@ test("Safari client downloads the private bundle only through same-origin authen
   assert.match(page, /new Jon2SafariClient\(\)/);
 });
 
-test("Safari client does not expose a file picker or start without verified weights", () => {
+test("Safari client has no file picker and loads verified weights before activation", () => {
   assert.doesNotMatch(page, /<input[^>]+type=["']file["']/i);
-  assert.match(page, /startJon2Client\(new Blob\(\[manifestText\]\),new Blob\(\[weightsBuffer\]\)\)/);
+  assert.match(page, /const downloadedClient = await startJon2Client\(new Blob\(\[manifestText\]\),new Blob\(\[weightsBuffer\]\)\)/);
+  assert.ok(page.indexOf("await saveJon2Bundle(saved)") < page.indexOf("activateJon2Client(downloadedClient)"));
 });
