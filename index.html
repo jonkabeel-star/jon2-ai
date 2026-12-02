@@ -291,9 +291,8 @@ window.JON2_REFRESH_CHAT_STATE = function () {
 function syncChatControls() {
   const input = document.getElementById("input");
   const send = document.getElementById("send");
-  // Keep public chat usable: native Jon2 takes priority, then the configured API,
-  // and the clearly labeled rule-based public mode is used when neither is available.
-  const enabled = !chatBusy;
+  // Enable chat only when the original local model or the project-owned API is available.
+  const enabled = !chatBusy && (localRuntimeReady || Boolean(API_BASE_URL));
   input.disabled = !enabled;
   send.disabled = !enabled;
   input.placeholder = localRuntimeReady ? translations[lang].localPlaceholder : translations[lang].placeholder;
