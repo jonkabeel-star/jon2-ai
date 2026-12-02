@@ -1,0 +1,16 @@
+name = "jon2-memory-session-test"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-11-06"
+workers_dev = true
+
+# TEST ONLY: this D1 database is isolated from production.
+[[d1_databases]]
+binding = "JON2_DB"
+database_name = "jon2-memory-session-test"
+database_id = "d22bc260-7463-4887-91fc-ff460886f824"
+migrations_dir = "cloudflare/migrations"
+
+# TEST ONLY: use the isolated test KV namespace, never production KV.
+[[kv_namespaces]]
+binding = "JON2_MEMORY"
+id = "90269f6c698641e99b6377889a9f383d"
