@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
 FRONTEND = (ROOT.parent / "frontend" / "index.html").read_text(encoding="utf-8")
 
