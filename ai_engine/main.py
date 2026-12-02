@@ -282,7 +282,7 @@ def health():
         "search_server_configured": bool(os.getenv("JON2_SEARXNG_URL", "").strip()),
         "knowledge_cache": "sqlite",
         "knowledge_cache_ttl_seconds": 21600,
-        "memory_retrieval": "arabic_normalized_bm25_lexical",
+        "memory_retrieval": "disabled_until_authenticated_user_ownership_is_enforced",
         "memory_recent_context_turns": 8,
         "memory_long_term_scan_limit": 200,
     }
