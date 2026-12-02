@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18"><title>Jon2 Flow Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111b2d;--panel2:#17243a;--line:#2b3d5c;--text:#f4f7ff;--muted:#a8b5ce;--blue:#7892ff;--cyan:#5de2d7;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#26376a55,transparent 35%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1400px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0 18px}.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:#07101b;font-weight:900}.sub{color:var(--muted);font-size:12px;margin-top:4px}.actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#18253c;color:var(--text);padding:10px 13px;border-radius:11px}.btn.primary{background:linear-gradient(120deg,#718cff,#536ee5);border:0}.btn.danger{border-color:#743f50;color:#ffb0b0}.layout{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;gap:14px;margin-top:16px}.panel,.canvas-wrap{background:#101a2bdf;border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}.panel h2{font-size:14px;margin:0 0 12px}.palette{display:grid;gap:8px}.nodepick{border:1px solid var(--line);background:#17243a;color:var(--text);padding:11px;border-radius:10px;text-align:right}.nodepick span{display:block;color:var(--muted);font-size:11px;margin-top:4px}.canvas-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.canvas{position:relative;min-height:560px;border:1px dashed #405477;border-radius:13px;background-image:radial-gradient(#50658a55 1px,transparent 1px);background-size:22px 22px;overflow:auto;padding:22px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;align-content:flex-start}.node{width:190px;min-height:116px;border:1px solid #42577c;background:linear-gradient(150deg,#1a2a44,#111d30);border-radius:13px;padding:12px;cursor:pointer;position:relative}.node.selected{outline:2px solid var(--cyan);border-color:var(--cyan)}.node .kind{font-size:10px;color:var(--cyan)}.node strong{display:block;margin:7px 0;font-size:13px}.node small{color:var(--muted);font-size:11px;display:block;overflow-wrap:anywhere}.edges{font-size:11px;color:#b7c6e4;margin-top:8px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:11px;color:var(--muted)}input,select,textarea{width:100%;background:#091322;color:var(--text);border:1px solid #344968;border-radius:9px;padding:10px;min-width:0}textarea{min-height:76px;resize:vertical}.hint{color:var(--muted);font-size:11px;line-height:1.8}.runbox{margin-top:14px;background:#0a1423;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:115px}.runbox pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c8d7f2;font-size:11px;line-height:1.8}.status{font-size:11px;color:var(--cyan)}.status.error{color:var(--red)}.mobile-only{display:none}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.canvas{min-height:300px}.panel{order:initial}.palette{grid-template-columns:repeat(2,minmax(0,1fr))}.node{width:min(100%,190px)}}
+@media(max-width:480px){.shell{padding:12px}.palette{grid-template-columns:1fr}.actions .btn{padding:9px;font-size:12px}.canvas{padding:12px}}
+</style></head>
+<body><main class="shell">
+<header class="top"><div class="brand"><div class="logo">J2</div><div><strong>Jon2 Flow Studio</strong><div class="sub">منشئ تدفقات العمل والأتمتة</div></div></div>
+<div class="actions"><button class="btn" id="newFlow">تدفق جديد</button><button class="btn" id="exportFlow">تصدير JSON</button><button class="btn" id="importFlow">استيراد JSON</button><button class="btn primary" id="saveFlow">حفظ</button><button class="btn primary" id="runFlow">▶ تشغيل تجريبي</button></div></header>
+<div class="layout">
+<aside class="panel"><h2>العقد المتاحة</h2><div class="palette">
+<button class="nodepick" data-type="trigger">⚡ تشغيل يدوي<span>بداية التدفق</span></button>
+<button class="nodepick" data-type="text">📝 إدخال نص<span>قيمة نصية</span></button>
+<button class="nodepick" data-type="condition">◇ شرط<span>تفرع حسب النص</span></button>
+<button class="nodepick" data-type="transform">⇄ معالجة نص<span>تنظيف أو تحويل النص</span></button>
+<button class="nodepick" data-type="output">📤 نتيجة<span>إظهار المخرجات</span></button>
+</div><p class="hint">اضغط على أي عقدة لإضافتها، ثم اخترها لتعديل إعداداتها. لا يتم تشغيل JavaScript يكتبه المستخدم.</p></aside>
+<section class="canvas-wrap"><div class="canvas-head"><div><strong id="flowName">تدفق جديد</strong><div class="sub" id="flowMeta">0 عقد · لم يتم الحفظ بعد</div></div><div class="toolbar"><button class="btn" id="connectMode">إدارة التوصيلات</button><button class="btn" id="deleteNode">حذف العقدة</button></div></div><div class="canvas" id="canvas"><div class="hint">أضف عقدة من القائمة لبدء بناء التدفق.</div></div><div class="runbox"><div class="status" id="runStatus">جاهز للتشغيل</div><pre id="runLog">نتائج التشغيل ستظهر هنا.</pre></div></section>
+<aside class="panel"><h2>إعدادات العقدة</h2><div id="inspector" class="hint">اختر عقدة لعرض إعداداتها.</div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h2>التوصيلات</h2><div id="connections" class="hint">اختر عقدة لربطها بعقدة تالية.</div></aside>
+</div><p class="hint" style="margin:16px 2px">النسخة الحالية تحفظ التدفقات في هذا المتصفح فقط. التشغيل محلي داخل الصفحة؛ لا توجد بعد جدولة خادمية أو Webhooks أو تكاملات خارجية أو تشغيل على خادم.</p>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id), STORE='jon2_flow_studio_v1';
+const labels={trigger:'تشغيل يدوي',text:'إدخال نص',condition:'شرط',transform:'معالجة نص',output:'نتيجة'};
+let flow={id:crypto.randomUUID(),name:'تدفق جديد',nodes:[],edges:[]},selected=null,connectFrom=null;
+const uid=()=>crypto.randomUUID();
+function add(type){const n={id:uid(),type,name:labels[type],value:type==='text'?'مرحباً من Jon2 Flow Studio':type==='condition'?'jon2':type==='transform'?'trim':'',operation:type==='transform'?'trim':''};flow.nodes.push(n);selected=n.id;render()}
+function node(id){return flow.nodes.find(n=>n.id===id)}
+function render(){
+$('flowName').textContent=flow.name;$('flowMeta').textContent=flow.nodes.length+' عقد · '+flow.edges.length+' توصيلات';
+const c=$('canvas');c.innerHTML='';
+if(!flow.nodes.length)c.innerHTML='<div class="hint">أضف عقدة من القائمة لبدء بناء التدفق.</div>';
+flow.nodes.forEach(n=>{const d=document.createElement('button');d.className='node'+(selected===n.id?' selected':'');d.type='button';d.innerHTML='<span class="kind">'+labels[n.type]+'</span><strong></strong><small></small><div class="edges"></div>';d.querySelector('strong').textContent=n.name;d.querySelector('small').textContent=n.value||'بدون قيمة';const outs=flow.edges.filter(e=>e.from===n.id);d.querySelector('.edges').textContent=outs.map(e=>(e.port==='true'?'✓ ':'→ ')+(node(e.to)?.name||'؟')).join(' · ');d.onclick=()=>{selected=n.id;render()};c.appendChild(d)});
+renderInspector();renderConnections();
+}
+function renderInspector(){const box=$('inspector'),n=node(selected);if(!n){box.textContent='اختر عقدة لعرض إعداداتها.';return}
+box.innerHTML='';const addField=(label,el)=>{const w=document.createElement('div');w.className='field';const l=document.createElement('label');l.textContent=label;w.append(l,el);box.append(w)};
+const name=document.createElement('input');name.value=n.name;name.onchange=()=>{n.name=name.value;render()};addField('اسم العقدة',name);
+if(['text','condition','transform'].includes(n.type)){const v=document.createElement('textarea');v.value=n.value||'';v.onchange=()=>{n.value=v.value;render()};addField(n.type==='condition'?'النص المطلوب وجوده':n.type==='text'?'النص المدخل':'قيمة النص',v)}
+if(n.type==='transform'){const s=document.createElement('select');[['trim','إزالة المسافات'],['lower','تحويل لحروف صغيرة (إنجليزية)'],['upper','تحويل لحروف كبيرة (إنجليزية)']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)});s.value=n.operation||'trim';s.onchange=()=>n.operation=s.value;addField('نوع المعالجة',s)}
+}
+function renderConnections(){const box=$('connections');box.innerHTML='';const n=node(selected);if(!n){box.textContent='اختر عقدة أولاً.';return}if(n.type==='output'){box.textContent='عقدة النتيجة هي نهاية المسار.';return}
+const targets=flow.nodes.filter(x=>x.id!==n.id);if(!targets.length){box.textContent='أضف عقدة أخرى أولاً.';return}
+function select(label,port){const wrap=document.createElement('div');wrap.className='field';const l=document.createElement('label');l.textContent=label;const s=document.createElement('select');const none=document.createElement('option');none.value='';none.textContent='— بدون توصيل —';s.append(none);targets.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' · '+labels[t.type];s.append(o)});const old=flow.edges.find(e=>e.from===n.id&&e.port===port);s.value=old?.to||'';s.onchange=()=>{flow.edges=flow.edges.filter(e=>!(e.from===n.id&&e.port===port));if(s.value)flow.edges.push({from:n.id,to:s.value,port});render()};wrap.append(l,s);box.append(wrap)}
+if(n.type==='condition'){select('المسار عند تحقق الشرط', 'true');select('المسار عند عدم تحقق الشرط','false')}else select('العقدة التالية','next');
+}
+function run(){const start=flow.nodes.find(n=>n.type==='trigger');if(!start){return report('خطأ: أضف عقدة تشغيل يدوي أولاً.',true)}
+let current=start.id, value='',steps=[],visited=new Set(),done=false;
+for(let count=0;count<100;count++){const n=node(current);if(!n)break;if(visited.has(n.id)){return report('توقف آمن: اكتُشفت حلقة في التوصيلات.',true)}visited.add(n.id);
+if(n.type==='text')value=n.value||'';else if(n.type==='transform'){if(n.operation==='trim')value=value.trim();if(n.operation==='lower')value=value.toLowerCase();if(n.operation==='upper')value=value.toUpperCase()}else if(n.type==='condition'){const yes=value.includes(n.value||'');steps.push({node:n.name,result:yes?'تحقق الشرط':'لم يتحقق الشرط'});const edge=flow.edges.find(e=>e.from===n.id&&e.port===(yes?'true':'false'));if(!edge)return report('انتهى المسار عند الشرط: لا يوجد توصيل للمسار '+(yes?'المتحقق':'غير المتحقق')+'.\n'+JSON.stringify(steps,null,2),false);current=edge.to;continue}else if(n.type==='output'){steps.push({node:n.name,output:value});done=true;break}
+steps.push({node:n.name,type:labels[n.type],value});const edge=flow.edges.find(e=>e.from===n.id&&e.port==='next');if(!edge)break;current=edge.to;
+}
+if(!done)steps.push({notice:'انتهى المسار دون الوصول إلى عقدة نتيجة.'});report(JSON.stringify({status:'completed',steps,output:value},null,2),false)}
+function report(msg,error){$('runLog').textContent=msg;$('runStatus').textContent=error?'توقف / خطأ':'اكتمل التشغيل';$('runStatus').className='status'+(error?' error':'')}
+document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>add(b.dataset.type));
+$('saveFlow').onclick=()=>{try{localStorage.setItem(STORE,JSON.stringify(flow));$('flowMeta').textContent=flow.nodes.length+' عقد · تم الحفظ محلياً'}catch(e){report('تعذر الحفظ في هذا المتصفح: '+e.message,true)}};
+$('runFlow').onclick=run;
+$('newFlow').onclick=()=>{if(!confirm('بدء تدفق جديد؟ سيتم استبدال التدفق الحالي في الذاكرة.'))return;flow={id:uid(),name:'تدفق جديد',nodes:[],edges:[]};selected=null;render()};
+$('deleteNode').onclick=()=>{if(!selected)return;flow.nodes=flow.nodes.filter(n=>n.id!==selected);flow.edges=flow.edges.filter(e=>e.from!==selected&&e.to!==selected);selected=null;render()};
+$('exportFlow').onclick=()=>{const blob=new Blob([JSON.stringify(flow,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='jon2-workflow.json';a.click();URL.revokeObjectURL(url)};
+$('importFlow').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=async()=>{try{const f=JSON.parse(await i.files[0].text());if(!f||!Array.isArray(f.nodes)||!Array.isArray(f.edges)||f.nodes.some(n=>!n.id||!labels[n.type])||f.edges.some(e=>!f.nodes.some(n=>n.id===e.from)||!f.nodes.some(n=>n.id===e.to)))throw Error('صيغة التدفق غير صالحة');flow=f;selected=null;render();}catch(e){report('تعذر استيراد الملف: '+e.message,true)}};i.click()};
+$('connectMode').onclick=()=>{if(!selected){alert('اختر عقدة أولاً لإدارة توصيلاتها.');return}renderConnections();$('connections').scrollIntoView({behavior:'smooth',block:'nearest'})};
+try{const saved=localStorage.getItem(STORE);if(saved){const f=JSON.parse(saved);if(Array.isArray(f.nodes)&&Array.isArray(f.edges))flow=f}}catch(e){}
+render();
+})();
+</script></body></html>
