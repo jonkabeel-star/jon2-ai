@@ -587,7 +587,7 @@ document.getElementById("form").addEventListener("submit", async event => {
         .slice(-8)
         .map(item => ({ role: item.kind === "user" ? "user" : "assistant", content: normalizeArabicTypos(item.text).slice(0, 2000) }));
       const result = await window.JON2_LOCAL_CLIENT.generate(normalizedValue, history);
-      if (typeof result.answer !== "string" || !result.answer.trim() || result.qualityPassed !== true) {
+      if (typeof result.answer !== "string" || !result.answer.trim() || result.qualityPassed !== true || !isJon2ReplyDisplayable(result.answer)) {
         throw new Error("Original Jon2 output did not pass its Arabic output checks.");
       }
       addMessage(result.answer.trim(), "assistant");
