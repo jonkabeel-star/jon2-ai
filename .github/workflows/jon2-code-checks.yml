@@ -22,6 +22,7 @@ on:
   pull_request:
     paths:
       - "ai_engine/**"
+      - "frontend/**"
       - "server/**"
       - "cloudflare/**"
       - "wrangler.toml"
