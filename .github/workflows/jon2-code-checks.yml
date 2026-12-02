@@ -65,6 +65,8 @@ jobs:
           node-version: "22"
       - name: Check static website JavaScript syntax
         run: python tests/check_frontend_js.py index.html
+      - name: Check frontend preview JavaScript syntax
+        run: python tests/check_frontend_js.py frontend/index.html
       - name: Test Safari native runtime parity
         run: node --test tests/test_safari_runtime.mjs
       - name: Test Safari transformer generation edge cases
