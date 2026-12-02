@@ -1554,13 +1554,53 @@ function restoreJon2Model() {
   restorePromise = (async () => {
     const status = $("localModelStatus");
     try {
-      const saved = await readSavedJon2Bundle();
+      let saved = await readSavedJon2Bundle();
       if (!saved) {
-        status.textContent = localText(
-          "لا توجد نسخة محلية محفوظة من عقل Jon2 على هذا الجهاز. لن يُطلب منك اختيار ملف؛ التشغيل ينتظر توفير النسخة الأصلية عبر اتصال آمن.",
-          "No local Jon2 model is saved on this device. No file picker will be shown; startup is waiting for the original model to be provided through a secure connection."
-        );
-        return false;
+        status.textContent = localText("جارٍ طلب حزمة Jon2 الأصلية من الاتصال الخاص…","Requesting the original Jon2 bundle through the private connection…");
+        const manifestResponse = await fetch("./api/private-model/manifest.json", {
+          method: "GET", credentials: "include", cache: "no-store",
+          headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(30000)
+        });
+        if (!manifestResponse.ok) {
+          throw new Error(manifestResponse.status === 403
+            ? "يلزم تسجيل الدخول المصرّح به للوصول إلى حزمة Jon2 الخاصة."
+            : "تعذر جلب بيان حزمة Jon2 الخاصة (HTTP " + manifestResponse.status + ").");
+        }
+        const manifestType = manifestResponse.headers.get("content-type") || "";
+        if (!manifestType.toLowerCase().includes("application/json")) {
+          throw new Error("استجابة مسار Jon2 الخاص ليست ملف manifest JSON صالحًا.");
+        }
+        const manifestText = await manifestResponse.text();
+        const manifest = JSON.parse(manifestText);
+        if (manifest?.format !== "jon2-safari-f32-v1" ||
+            manifest?.checkpoint?.sha256 !== CHECKPOINT_SHA256 ||
+            manifest?.weights_sha256 !== WEIGHTS_SHA256 ||
+            !Number.isSafeInteger(manifest?.byte_length) ||
+            manifest.byte_length < 1 || manifest.byte_length > 20 * 1024 * 1024) {
+          throw new Error("بصمة أو حجم حزمة Jon2 لا يطابق الإصدار الأصلي المعتمد.");
+        }
+        status.textContent = localText("تم التحقق من البيان؛ جارٍ تنزيل أوزان Jon2 الأصلية…","Manifest verified; downloading original Jon2 weights…");
+        const weightsResponse = await fetch("./api/private-model/weights.bin", {
+          method: "GET", credentials: "include", cache: "no-store",
+          headers: { "Accept": "application/octet-stream" }, signal: AbortSignal.timeout(120000)
+        });
+        if (!weightsResponse.ok) {
+          throw new Error("تعذر تنزيل أوزان Jon2 الخاصة (HTTP " + weightsResponse.status + ").");
+        }
+        const weightsBuffer = await weightsResponse.arrayBuffer();
+        if (weightsBuffer.byteLength !== manifest.byte_length) {
+          throw new Error("حجم الأوزان المنزّلة لا يطابق بيان Jon2.");
+        }
+        saved = {
+          manifestText, weightsBuffer,
+          checkpointSha256: CHECKPOINT_SHA256,
+          weightsSha256: WEIGHTS_SHA256
+        };
+        const downloadedClient = await startJon2Client(new Blob([manifestText]),new Blob([weightsBuffer]));
+        await saveJon2Bundle(saved);
+        activateJon2Client(downloadedClient);
+        status.textContent = localText("تم التحقق من العقل الأصلي وتشغيله وحفظه محليًا على هذا الجهاز.","Original Jon2 was verified, started, and saved locally on this device.");
+        return true;
       }
       if (saved.checkpointSha256 !== CHECKPOINT_SHA256 || saved.weightsSha256 !== WEIGHTS_SHA256 ||
           typeof saved.manifestText !== "string" || !(saved.weightsBuffer instanceof ArrayBuffer)) {
