@@ -39,11 +39,11 @@ Do not configure these values until the bundle has actually been exported and up
 3. Verify unauthenticated requests receive 403/Access login; authenticated non-owner requests receive 403; owner requests receive the exact approved manifest and weights.
 4. Verify wrong audience, wrong issuer, expired JWT, missing JWT, changed manifest hash, wrong byte length, oversized files, missing Blob objects, and Blob upstream failures all fail closed.
 5. Integrate automatic Safari download only after these endpoint checks pass. Verify SHA-256 again in the Safari client, store in IndexedDB, reload from IndexedDB, and run real generation on Safari.
-6. Keep chat release disabled until original-model inference and independent Arabic quality review pass.
+6. The Preview page now attempts an authenticated same-origin download when IndexedDB has no saved bundle, verifies the manifest metadata and then delegates the binary SHA-256 and tensor checks to the Safari loader. It stores the bundle in IndexedDB only after the loader reports ready. Keep chat release disabled until original-model inference and independent Arabic quality review pass.
 
 ## Current limitations
 
 - The original checkpoint is known, but the Safari `manifest.json` and `weights.bin` export hashes and actual uploaded path have not yet been verified.
 - Cloudflare Access application, Pages Preview secrets/variables, and endpoint requests have not been configured or tested by this code change.
-- This route does not load the model into Safari; client auto-download and IndexedDB integration are a separate step.
+- The Preview page contains the auto-download and IndexedDB integration, but this integration has not yet been exercised against a configured Access application and real private Blob objects. A deployed route alone does not prove the download works.
 - No production deployment, domain switch, merge, model replacement, or public chat release is part of this branch.
