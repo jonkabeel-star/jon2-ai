@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "ai_engine/**"
+      - "frontend/**"
       - "server/**"
       - "cloudflare/**"
       - "functions/**"
@@ -50,6 +51,8 @@ jobs:
         run: python -m compileall -q ai_engine
       - name: Test fail-closed memory ownership contract
         run: python -m unittest ai_engine.test_memory_auth_contract -v
+      - name: Test original-only chat contract
+        run: python -m unittest ai_engine.test_original_only_contract -v
       - name: Test source approval gate
         working-directory: ai_engine
         run: python -m unittest discover -s tests -p 'test_source_approval.py' -v
