@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "ai_engine/**"
+      - "frontend/**"
       - "server/**"
       - "cloudflare/**"
       - "functions/**"
@@ -21,6 +22,7 @@ on:
   pull_request:
     paths:
       - "ai_engine/**"
+      - "frontend/**"
       - "server/**"
       - "cloudflare/**"
       - "wrangler.toml"
@@ -50,6 +52,8 @@ jobs:
         run: python -m compileall -q ai_engine
       - name: Test fail-closed memory ownership contract
         run: python -m unittest ai_engine.test_memory_auth_contract -v
+      - name: Test original-only chat contract
+        run: python -m unittest ai_engine.test_original_only_contract -v
       - name: Test source approval gate
         working-directory: ai_engine
         run: python -m unittest discover -s tests -p 'test_source_approval.py' -v
@@ -61,6 +65,8 @@ jobs:
           node-version: "22"
       - name: Check static website JavaScript syntax
         run: python tests/check_frontend_js.py index.html
+      - name: Check frontend preview JavaScript syntax
+        run: python tests/check_frontend_js.py frontend/index.html
       - name: Test Safari native runtime parity
         run: node --test tests/test_safari_runtime.mjs
       - name: Test Safari transformer generation edge cases

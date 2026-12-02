@@ -178,11 +178,6 @@ def home():
     }
 
 
-def _experimental_chat_enabled() -> bool:
-    """Allow clearly labeled original-model experiments on an explicitly enabled environment."""
-    return os.getenv("JON2_EXPERIMENTAL_CHAT_ENABLED", "false").strip().lower() == "true"
-
-
 def _chat_release_approved() -> bool:
     """Require an explicit release decision after human quality review."""
     return os.getenv("JON2_CHAT_RELEASE_APPROVED", "false").strip().lower() == "true"
@@ -474,10 +469,8 @@ def chat(request: ChatRequest):
     if not message:
         raise HTTPException(status_code=400, detail="اكتب رسالتك أولًا.")
 
-    # Fail closed before inference. No canned replies, FAQ answer bank,
-    # retrieval-answer shortcut, or external model fallback is permitted.
-    experimental_mode = _experimental_chat_enabled() and model_is_ready()
-    if not _public_release_ready() and not experimental_mode:
+    # Original Jon2 only. Experimental bypasses and alternate model paths are not supported.
+    if not _public_release_ready():
         snapshot = health()
         raise HTTPException(
             status_code=503,
@@ -513,17 +506,13 @@ def chat(request: ChatRequest):
                 )
 
         # The original Jon2 checkpoint is the only source of the generated answer.
-        reply = (
-            generate_raw_reply(message, history, memories, knowledge_context=knowledge_context)
-            if experimental_mode and not _public_release_ready()
-            else generate_reply(message, history, memories, knowledge_context=knowledge_context)
-        )
+        reply = generate_reply(message, history, memories, knowledge_context=knowledge_context)
         if not isinstance(reply, str) or not reply.strip():
             raise RuntimeError("empty original-model output")
         # Reject obviously corrupted, non-Arabic, or looping generations before
         # returning them or persisting them as conversation memory. This is a
         # surface sanity gate only; it does not certify semantic correctness.
-        if not experimental_mode and not validate_generated_answer(reply):
+        if not validate_generated_answer(reply):
             raise RuntimeError("original-model output failed Arabic surface checks")
 
         # No server-side memory writes until authenticated ownership is enforced.
@@ -533,8 +522,7 @@ def chat(request: ChatRequest):
             "reply": reply,
             "memory_used": bool(memories),
             "session_id": None,
-            "response_mode": "jon2_original_experimental" if experimental_mode and not _public_release_ready() else "jon2_original_model_with_source_retrieval",
-            "experimental": bool(experimental_mode and not _public_release_ready()),
+            "response_mode": "jon2_original_model_with_source_retrieval",
             "knowledge_sources": knowledge_sources,
         }
     except Exception as error:
