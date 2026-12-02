@@ -28,3 +28,22 @@ test("documentation keeps setup Preview-only and blocks premature Safari integra
   assert.match(docs, /client auto-download and IndexedDB integration are a separate step/);
   assert.match(docs, /No production deployment/);
 });
+
+const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("Safari client downloads the private bundle only through same-origin authenticated no-store requests", () => {
+  assert.match(page, /\.\/api\/private-model\/manifest\.json/);
+  assert.match(page, /\.\/api\/private-model\/weights\.bin/);
+  assert.match(page, /credentials: "include"/);
+  assert.match(page, /cache: "no-store"/);
+  assert.match(page, /manifest\?\.checkpoint\?\.sha256 !== CHECKPOINT_SHA256/);
+  assert.match(page, /manifest\?\.weights_sha256 !== WEIGHTS_SHA256/);
+  assert.match(page, /weightsBuffer\.byteLength !== manifest\.byte_length/);
+  assert.match(page, /await saveJon2Bundle\(saved\)/);
+  assert.match(page, /new Jon2SafariClient\(\)/);
+});
+
+test("Safari client does not expose a file picker or start without verified weights", () => {
+  assert.doesNotMatch(page, /<input[^>]+type=["']file["']/i);
+  assert.match(page, /startJon2Client\(new Blob\(\[manifestText\]\),new Blob\(\[weightsBuffer\]\)\)/);
+});
