@@ -13,8 +13,13 @@
   content already supplied as recent conversation history.
 - Supplies at most 4 retrieved snippets to the current chat endpoint.
 - Commits each user/assistant exchange atomically only after generation succeeds; failed inference cannot leave an orphan user message in history.
-- Provides `GET /api/memory/{session_id}` for message counts and
-  `DELETE /api/memory/{session_id}` to erase a session.
+- Server-side memory access is currently disabled. Both
+  `GET /api/memory/{session_id}` and `DELETE /api/memory/{session_id}`
+  fail closed with `503 memory_auth_not_integrated`.
+- Chat requests may include browser-held history for the current request, but
+  the API does not read from or write to the shared SQLite memory database.
+- This restriction remains until a verified account session is checked by the
+  API and each stored conversation is bound to that authenticated user.
 
 This is persistent conversation storage plus lexical retrieval, not a trained
 memory neural network, not semantic embeddings, and not a guarantee of factual
@@ -47,9 +52,10 @@ separate static copy and requires a real API HTTPS URL configured as
   loaded and its quality has passed evaluation and human review.
 - Memory does not improve model weights or turn a weak checkpoint into a
   capable language model.
-- Session UUIDs are identifiers, **not user authentication**. Do not publish
-  them or share them with other people.
-- Before multi-user public deployment, bind sessions to authenticated owners
-  and add rate limits, retention controls, and a clear privacy policy.
-- Clear a session from the website's clear-chat action or call the DELETE
-  endpoint. Browser-only clearing does not erase the server-side database.
+- Session UUIDs are identifiers, **not user authentication**. They are not
+  accepted as proof of ownership for server-side memory.
+- Server-side memory stays disabled until account authentication and owner-bound
+  storage are implemented and tested.
+- Clearing browser chat removes only browser-held state while this restriction
+  is active; it does not delete historical rows already present in an old
+  server-side SQLite database. Do not reuse or expose that database.

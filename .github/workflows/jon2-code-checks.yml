@@ -48,6 +48,8 @@ jobs:
           python-version: "3.11"
       - name: Compile Python source
         run: python -m compileall -q ai_engine
+      - name: Test fail-closed memory ownership contract
+        run: python -m unittest ai_engine.test_memory_auth_contract -v
       - name: Test source approval gate
         working-directory: ai_engine
         run: python -m unittest discover -s tests -p 'test_source_approval.py' -v
