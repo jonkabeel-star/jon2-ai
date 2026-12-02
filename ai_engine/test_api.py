@@ -36,7 +36,7 @@ class ApiHealthTests(unittest.TestCase):
             result = main.health()
         self.assertEqual(result["status"], "online")
         self.assertEqual(result["api_version"], "1.5.0")
-        self.assertEqual(result["memory_retrieval"], "arabic_normalized_bm25_lexical")
+        self.assertEqual(result["memory_retrieval"], "disabled_until_authenticated_user_ownership_is_enforced")
         self.assertEqual(result["memory_recent_context_turns"], 8)
         self.assertFalse(result["chat_ready"])
         self.assertFalse(result["release_approved"])
