@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -111,485 +111,16 @@ footer{border-top:1px solid rgba(130,157,207,.14);padding:25px 0 34px;color:var(
 button:disabled{opacity:.6;cursor:not-allowed}
 @media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:54px}.hero-art{min-height:240px}.tools{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.wrap{width:min(100% - 26px,1120px)}header{height:72px}.header-actions{gap:4px}.nav-link,.lang{padding:8px 7px;font-size:10px}.logo{width:42px;height:42px}.brand-name{font-size:18px}.hero{padding:45px 0 35px;gap:15px}h1{font-size:39px}.hero p{font-size:14px}.hero-art{min-height:215px}.orbit{width:205px;height:205px}.core{width:88px;height:88px;font-size:30px}.f1{top:8px}.f2{bottom:17px}.tools{grid-template-columns:1fr 1fr;gap:9px}.tool{padding:14px;min-height:174px}.tool-icon{width:42px;height:42px;margin-bottom:12px}.tool h3{font-size:14px}.tool p{font-size:11px}.section-head h2{font-size:21px}.chat-top{padding:14px}.messages{height:280px;padding:12px}.composer{flex-direction:column}.send{min-height:48px}.footer-inner{flex-direction:column}}
-
-/* Local API key settings — isolated from chat and network requests */
-.jon2-key-panel{margin:22px 0 34px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(22,34,56,.98),rgba(10,16,28,.98))}
-.jon2-key-panel h2{margin:0 0 8px;font-size:20px}
-.jon2-key-panel p{margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.9}
-.jon2-key-panel label{display:block;margin-bottom:8px;font-size:13px;color:var(--text)}
-.jon2-key-panel input{display:block;width:100%;min-height:54px;box-sizing:border-box;padding:14px;border:1px solid #526b98;border-radius:12px;background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;font-size:16px;line-height:1.5;direction:ltr;text-align:left;opacity:1;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
-.jon2-key-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.jon2-key-actions button{min-height:46px;padding:11px 18px;border:0;border-radius:11px;background:linear-gradient(120deg,#718cff,#596de9);color:#fff;font-weight:750}
-.jon2-key-actions .jon2-key-clear{border:1px solid var(--line);background:#17243a;color:var(--text)}
-#jon2KeyStatus{margin-top:12px;color:var(--cyan);font-size:12px;line-height:1.8}
-@media(max-width:520px){.jon2-key-panel{padding:15px}.jon2-key-actions button{flex:1}}
-
-
-/* Jon2 Chat-inspired interface preview — UI only */
-:root{--bg:#212121;--surface:#2b2b2b;--surface2:#303030;--line:#414141;--blue:#8b9cff;--cyan:#9ca3af;--text:#f5f5f5;--muted:#b4b4b4;--glow:transparent}
-html,body{background:#212121!important;color:#f5f5f5}
-body{background:#212121!important}
-.wrap{width:100%;max-width:none;margin:0;padding:0 0 0 0}
-header{height:64px;position:fixed;inset:0 0 auto 0;z-index:30;background:#212121;border:0;padding:0 22px 0 290px}
-.brand{gap:10px}.logo{width:36px;height:36px;border-radius:12px;box-shadow:none}
-.brand-name{font-size:17px}.brand-sub{display:none}
-.header-actions{gap:8px}.header-actions .nav-link{display:none}.lang{background:#303030;border-color:#454545;padding:9px 12px}
-.hero{display:none!important}
-#tools,#search,#jon2ApiSettings,.ad-slot{display:none!important}
-#assistant{display:block;max-width:940px;margin:0 auto;padding:88px 28px 24px;min-height:100dvh}
-#assistant>.section-head{display:none}
-.chat-shell{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;display:flex;flex-direction:column;min-height:calc(100dvh - 112px)}
-.local-model-panel{margin:0 0 12px;padding:9px 13px;border-color:#414141;background:#292929}
-.chat-top{padding:8px 0 16px;border:0}
-.chat-avatar{border-radius:50%;width:34px;height:34px}
-.chat-title strong{font-size:14px}.chat-title small{font-size:11px}
-.clear{background:#303030;border-color:#4b4b4b;color:#eee}
-.messages{height:auto;min-height:calc(100dvh - 290px);max-height:none;flex:1;overflow-y:auto;padding:22px 4px 28px;display:flex;flex-direction:column;gap:16px}
-.msg{font-size:15px;line-height:1.95;max-width:86%;padding:13px 17px;border-radius:18px;margin:0}
-.bot{background:transparent;border:0;margin-inline-end:auto;padding-inline:0;max-width:92%}
-.user{background:#303030;margin-inline-start:auto}
-.speech-actions{padding-inline:0}
-.composer{position:sticky;bottom:0;z-index:10;max-width:850px;width:100%;margin:0 auto;border:1px solid #4a4a4a;border-radius:25px;background:#303030;padding:9px;gap:8px;box-shadow:0 8px 28px #0003}
-textarea{min-height:48px;max-height:180px;background:transparent!important;border:0!important;box-shadow:none!important;padding:13px 12px;font-size:15px;resize:none}
-textarea:focus{outline:0}
-.send{border-radius:50%;width:44px;min-width:44px;height:44px;padding:0;background:#f5f5f5;color:#202020;font-weight:900}
-.status-note{max-width:850px;margin:10px auto 0;text-align:center;color:#9b9b9b;font-size:10px}
-footer{display:none}
-#jon2Sidebar{position:fixed;z-index:40;inset:0 auto 0 0;width:260px;background:#171717;border-right:1px solid #303030;padding:18px 13px;display:flex;flex-direction:column;gap:8px}
-.j2-side-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;font-weight:800}
-.j2-side-brand .logo{width:32px;height:32px;font-size:14px}
-.j2-side-btn{width:100%;display:flex;align-items:center;gap:11px;border:0;border-radius:10px;background:transparent;color:#e8e8e8;text-align:right;padding:12px 13px;font-size:13px}
-.j2-side-btn:hover,.j2-side-btn.active{background:#2b2b2b}
-.j2-history{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0;max-height:42vh;padding:4px 2px}
-.j2-history-title{color:#999;font-size:11px;padding:10px 10px 5px}
-.j2-history-item{display:flex;align-items:center;gap:4px;border-radius:9px}
-.j2-history-item.active{background:#303030}
-.j2-history-open{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:#ddd;text-align:right;padding:10px;font-size:12px}
-.j2-history-delete{flex:0 0 30px;border:0;background:transparent;color:#999;padding:7px;border-radius:7px}
-.j2-history-delete:hover{background:#493030;color:#fff}
-.j2-side-muted{color:#999;font-size:11px;padding:20px 12px 5px}
-.j2-side-footer{margin-top:auto;border-top:1px solid #333;padding-top:12px;color:#999;font-size:11px;line-height:1.8}
-.j2-mobile-menu{display:none;border:0;background:transparent;color:#eee;font-size:22px;padding:8px}
-.j2-view{display:none!important}
-.j2-view.j2-active{display:block!important}
-#tools.j2-active{display:block!important}
-#search.j2-active{display:block!important}
-#jon2ApiSettings.j2-active{display:block!important}
-@media(max-width:760px){
- header{padding:0 12px 0 12px;height:58px}
- .j2-mobile-menu{display:block}
- #jon2Sidebar{transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 35px #0006}
- #jon2Sidebar.open{transform:translateX(0)}
- #assistant{padding:72px 14px 16px;min-height:100dvh}
- .chat-shell{min-height:calc(100dvh - 90px)}
- .messages{min-height:calc(100dvh - 245px);padding:16px 0 22px}
- .msg{max-width:94%;font-size:14px}
- .composer{border-radius:22px}
- .brand-sub{display:none}
-}
-
-
-/* Jon2 creator studio — organized production workspace */
-.creator-studio{max-width:1080px;margin:0 auto;padding:88px 28px 40px;min-height:100dvh}
-.creator-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}
-.creator-head h1{font-size:28px;line-height:1.4;margin:0 0 6px}
-.creator-head p{color:#aaa;font-size:13px;line-height:1.9;margin:0}
-.creator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.creator-card{background:#292929;border:1px solid #414141;border-radius:16px;padding:17px;min-width:0}
-.creator-card.full{grid-column:1/-1}
-.creator-card h2{font-size:16px;margin:0 0 13px}
-.creator-card p,.creator-help{font-size:12px;line-height:1.9;color:#aaa}
-.creator-form{display:grid;gap:12px}
-.creator-form label{display:grid;gap:6px;font-size:12px;color:#ddd}
-.creator-form input,.creator-form textarea,.creator-form select{width:100%;min-width:0;border:1px solid #4a4a4a;border-radius:10px;background:#202020;color:#f5f5f5;padding:12px;font:inherit;font-size:13px}
-.creator-form textarea{min-height:92px;resize:vertical}
-.creator-form select option{background:#202020}
-.creator-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
-.creator-btn{border:1px solid #555;border-radius:10px;background:#383838;color:#f5f5f5;padding:11px 14px;font-size:12px;font-weight:700}
-.creator-btn.primary{border:0;background:#f1f1f1;color:#202020}
-.creator-btn:disabled{opacity:.45;cursor:not-allowed}
-.creator-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.creator-step{border:1px solid #414141;background:#222;border-radius:12px;padding:12px 9px;text-align:center;color:#ddd;font-size:11px;line-height:1.7}
-.creator-step span{display:block;color:#9c9c9c;font-size:10px;margin-top:3px}
-.creator-status{border:1px solid #5b5131;background:#302b1d;color:#f0d995;padding:11px 13px;border-radius:11px;font-size:11px;line-height:1.8;margin-top:12px}
-.creator-status.ok{border-color:#345b46;background:#1d3026;color:#a8e3bf}
-.creator-status.info{border-color:#414f68;background:#202a3a;color:#b9c9e8}
-.scene-list{display:grid;gap:9px}
-.scene-row{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:start;border:1px solid #414141;border-radius:11px;padding:11px;background:#222}
-.scene-num{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#393939;font-weight:800}
-.scene-row textarea{min-height:62px}
-.creator-check{display:flex;gap:9px;align-items:flex-start;color:#ddd;font-size:12px;line-height:1.8}
-.creator-check input{margin-top:4px;accent-color:#aab5ff}
-@media(max-width:760px){.creator-studio{padding:74px 14px 25px}.creator-grid{grid-template-columns:1fr}.creator-card.full{grid-column:auto}.creator-head h1{font-size:23px}.creator-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-
-/* Jon2 premium interface refresh — visual-only, keeps chat/runtime behavior unchanged */
-:root{
- --bg:#070b16;--surface:#101a2d;--surface2:#172541;--line:rgba(137,164,220,.20);
- --blue:#8298ff;--cyan:#63f0df;--text:#f7f8ff;--muted:#aab8d4;
- --glow:rgba(107,137,255,.30)
-}
-body{
- background:
-  radial-gradient(ellipse at 50% -12%,rgba(92,117,255,.25),transparent 42%),
-  radial-gradient(ellipse at 100% 38%,rgba(38,207,197,.10),transparent 28%),
-  radial-gradient(ellipse at 0% 78%,rgba(113,91,255,.10),transparent 30%),#070b16
-}
-header{border-bottom-color:rgba(146,171,226,.13);backdrop-filter:blur(18px)}
-.logo{box-shadow:0 0 0 5px rgba(116,145,255,.08),0 12px 34px rgba(91,117,255,.35)}
-.hero{padding-top:88px;padding-bottom:70px}
-.eyebrow{box-shadow:inset 0 0 22px rgba(93,229,220,.06),0 8px 30px rgba(0,0,0,.14)}
-.hero h1{letter-spacing:-1.8px;text-shadow:0 10px 45px rgba(93,119,255,.14)}
-.hero p{font-size:16px;line-height:2.1}
-.primary,.secondary,.lang,.nav-link,.tool,.creator-card,.search-shell{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
-.primary:hover,.secondary:hover{transform:translateY(-2px)}
-.tool{border-color:rgba(135,161,220,.18);background:linear-gradient(145deg,rgba(22,34,58,.92),rgba(11,18,33,.96));box-shadow:0 18px 50px rgba(0,0,0,.22)}
-.tool:hover{transform:translateY(-4px);border-color:rgba(112,236,224,.42);box-shadow:0 22px 55px rgba(36,74,143,.24)}
-.chat-section{padding-top:12px}
-.chat-shell{
- position:relative;border:1px solid rgba(131,157,255,.30);border-radius:28px;
- background:linear-gradient(145deg,rgba(17,27,49,.98),rgba(8,14,27,.99));
- box-shadow:0 30px 90px rgba(0,0,0,.42),0 0 55px rgba(90,119,255,.09);
-}
-.chat-shell:before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,#7e91ff 25%,#62f0df 72%,transparent);opacity:.95}
-.chat-top{padding:20px 23px;border-bottom-color:rgba(143,166,219,.15)}
-.chat-avatar{width:44px;height:44px;border-radius:15px;box-shadow:0 7px 24px rgba(96,124,255,.25)}
-.chat-title strong{font-size:15px;letter-spacing:.1px}
-.clear{border-radius:12px;padding:10px 14px;transition:.2s}
-.clear:hover{border-color:rgba(129,153,255,.55);color:#fff;background:#1c2b49}
-.messages{height:350px;padding:24px;scrollbar-color:#465b88 transparent}
-.msg{font-size:14px;line-height:2;border-radius:18px;padding:14px 17px}
-.bot{background:linear-gradient(145deg,rgba(30,45,74,.96),rgba(20,31,52,.96));border-color:rgba(133,159,219,.18)}
-.user{background:linear-gradient(135deg,#435da8,#34477f);border:1px solid rgba(160,181,255,.25);box-shadow:0 8px 24px rgba(41,66,135,.18)}
-#assistant .composer{
- position:relative;display:flex;align-items:stretch;gap:12px;padding:16px;
- border-top:1px solid rgba(140,164,222,.14);
- background:linear-gradient(180deg,rgba(13,21,39,.90),rgba(9,15,28,.98));
-}
-#assistant .composer:focus-within{
- background:linear-gradient(180deg,rgba(17,28,51,.98),rgba(9,15,28,.99));
-}
-#assistant .composer textarea#input{
- display:block;min-height:66px;max-height:190px;resize:vertical;
- padding:19px 20px;border-radius:19px;border:1px solid rgba(137,164,230,.30);
- background:linear-gradient(145deg,rgba(7,14,28,.98),rgba(14,24,44,.98));
- color:#f8faff;font-size:15px;line-height:1.8;
- box-shadow:inset 0 2px 12px rgba(0,0,0,.22),0 7px 22px rgba(0,0,0,.12);
- transition:border-color .2s,box-shadow .2s,background .2s;
-}
-#assistant .composer textarea#input::placeholder{color:#8d9bb8;opacity:1}
-#assistant .composer textarea#input:focus{
- border-color:#819aff;outline:none;
- box-shadow:0 0 0 4px rgba(117,143,255,.13),0 0 30px rgba(97,124,255,.13),inset 0 2px 12px rgba(0,0,0,.2)
-}
-#assistant .composer textarea#input:disabled{opacity:.72;cursor:not-allowed}
-#assistant .composer button#send{
- min-width:118px;min-height:66px;padding:0 22px;border:1px solid rgba(190,205,255,.22);
- border-radius:18px;background:linear-gradient(135deg,#8197ff 0%,#6578ed 48%,#4b62cf 100%);
- color:#fff;font-size:15px;font-weight:850;letter-spacing:.15px;
- box-shadow:0 10px 28px rgba(78,101,221,.30),inset 0 1px 0 rgba(255,255,255,.24);
- transition:transform .2s,box-shadow .2s,filter .2s;
-}
-#assistant .composer button#send:not(:disabled):hover{
- transform:translateY(-2px);filter:brightness(1.08);
- box-shadow:0 15px 34px rgba(78,101,221,.42),0 0 24px rgba(98,227,222,.12)
-}
-#assistant .composer button#send:disabled{opacity:.52;cursor:not-allowed;box-shadow:none;filter:saturate(.65)}
-.status-note{padding:0 22px 18px;font-size:12px}
-.creator-card{border-color:rgba(137,164,220,.18);background:linear-gradient(145deg,rgba(19,30,52,.97),rgba(10,17,31,.98));box-shadow:0 18px 48px rgba(0,0,0,.2)}
-.creator-card:hover{border-color:rgba(116,151,255,.34)}
-@media(max-width:760px){
- .hero{padding-top:56px;padding-bottom:42px}
- .chat-shell{border-radius:22px}
- .messages{height:320px;padding:16px}
- #assistant .composer{gap:9px;padding:11px}
- #assistant .composer textarea#input{min-height:62px;padding:15px 14px;font-size:14px;border-radius:16px}
- #assistant .composer button#send{min-width:88px;min-height:62px;padding:0 14px;border-radius:16px;font-size:13px}
- .chat-top{padding:16px}
-}
-@media(max-width:390px){
- #assistant .composer{flex-direction:column}
- #assistant .composer button#send{width:100%;min-height:50px}
-}
-
-
-/* Signature Jon2 chat experience */
-#assistant{max-width:1120px;margin-inline:auto;padding-inline:12px}
-#assistant .section-head{margin-bottom:22px}
-#assistant .section-head h2{font-size:clamp(25px,4vw,36px);letter-spacing:-.7px}
-#assistant .section-head p{font-size:13px;line-height:1.9}
-#assistant .chat-shell{
- border:1px solid rgba(135,160,255,.36)!important;border-radius:30px!important;
- background:linear-gradient(155deg,#111d36 0%,#0b1427 52%,#09111f 100%)!important;
- box-shadow:0 35px 100px rgba(0,0,0,.48),0 0 0 1px rgba(103,133,255,.07),0 0 70px rgba(80,112,255,.12)!important;
- position:relative;isolation:isolate
-}
-#assistant .chat-shell:before{content:"";position:absolute;inset:0 12% auto;height:1px;background:linear-gradient(90deg,transparent,#9daeff,#66f2e0,transparent);z-index:1}
-#assistant .local-model-panel{margin:18px 20px 0!important;border:1px solid rgba(119,147,219,.17)!important;border-radius:16px!important;background:rgba(5,12,26,.52)!important;padding:12px 16px!important}
-#assistant .chat-top{padding:21px 24px!important;border-bottom:1px solid rgba(138,164,225,.14)!important}
-#assistant .chat-avatar{width:48px!important;height:48px!important;border-radius:17px!important;box-shadow:0 0 0 6px rgba(117,143,255,.08),0 10px 30px rgba(88,116,244,.32)!important}
-#assistant .messages{height:390px!important;padding:27px!important;background:radial-gradient(ellipse at 50% 0%,rgba(83,113,213,.07),transparent 55%)}
-#assistant .msg{font-size:15px!important;line-height:2.05!important;padding:16px 19px!important;border-radius:20px!important;max-width:min(82%,720px)!important}
-#assistant .bot{background:linear-gradient(135deg,rgba(31,47,78,.98),rgba(20,32,55,.98))!important;border:1px solid rgba(140,165,222,.17)!important}
-#assistant .user{background:linear-gradient(135deg,#536fca,#354d91)!important;border:1px solid rgba(181,196,255,.26)!important;box-shadow:0 12px 30px rgba(48,73,155,.22)}
-#assistant .composer-label{display:flex;align-items:center;gap:9px;padding:18px 22px 10px;color:#dfe7ff;font-size:13px;font-weight:750}
-#assistant .composer-spark{color:#75f0e2;font-size:18px;text-shadow:0 0 18px rgba(95,239,224,.6)}
-#assistant .composer-hint{margin-inline-start:auto;color:#8294bc;font-size:10px;font-weight:600;letter-spacing:.7px;direction:ltr}
-#assistant .composer{
- display:flex!important;align-items:stretch!important;gap:12px!important;
- padding:8px 18px 19px!important;border:0!important;background:transparent!important
-}
-#assistant .composer-field{
- flex:1;min-width:0;display:flex;align-items:center;gap:12px;
- border:1px solid rgba(137,164,239,.32);border-radius:23px;padding:8px 15px;
- background:linear-gradient(145deg,rgba(5,12,26,.98),rgba(15,26,49,.98));
- box-shadow:inset 0 2px 14px rgba(0,0,0,.26),0 12px 34px rgba(0,0,0,.16);
- transition:border-color .2s,box-shadow .2s,transform .2s
-}
-#assistant .composer-field:focus-within{border-color:#8ca3ff;box-shadow:0 0 0 4px rgba(124,149,255,.13),0 0 36px rgba(93,125,255,.17),inset 0 2px 14px rgba(0,0,0,.22);transform:translateY(-1px)}
-#assistant .composer-leading{font-size:22px;color:#8ea6ff;text-shadow:0 0 18px rgba(116,145,255,.55)}
-#assistant .composer textarea#input{
- flex:1!important;width:100%;min-width:0;min-height:76px!important;max-height:190px!important;
- padding:18px 4px!important;border:0!important;border-radius:0!important;
- background:transparent!important;box-shadow:none!important;color:#fff!important;
- font-size:16px!important;line-height:1.8!important;resize:vertical!important
-}
-#assistant .composer textarea#input:focus{outline:none!important;border:0!important;box-shadow:none!important}
-#assistant .composer textarea#input::placeholder{color:#8999ba!important;opacity:1}
-#assistant .composer textarea#input:disabled{opacity:.78!important;cursor:not-allowed}
-#assistant .composer-shortcut{border:1px solid rgba(138,161,220,.2);border-radius:9px;padding:5px 8px;color:#8293b8;font-size:10px;font-weight:800;direction:ltr}
-#assistant .composer button#send{
- min-width:124px!important;display:flex!important;align-items:center;justify-content:center;gap:10px;
- padding:0 22px!important;border:1px solid rgba(205,215,255,.35)!important;border-radius:21px!important;
- background:linear-gradient(145deg,#91a5ff 0%,#6e83f4 48%,#5369d9 100%)!important;
- color:white!important;font-size:15px!important;font-weight:900!important;
- box-shadow:0 14px 32px rgba(77,103,222,.34),inset 0 1px 0 rgba(255,255,255,.38)!important;
- transition:transform .2s,filter .2s,box-shadow .2s
-}
-#assistant .composer button#send .send-icon{font-size:20px;transform:rotate(180deg)}
-#assistant .composer button#send:not(:disabled):hover{transform:translateY(-3px);filter:brightness(1.1);box-shadow:0 19px 40px rgba(77,103,222,.48),0 0 26px rgba(94,230,220,.17)!important}
-#assistant .composer button#send:disabled{opacity:.58!important;cursor:not-allowed;filter:saturate(.75)}
-#assistant .status-note{padding:0 24px 20px!important;color:#8494b5!important}
-@media(max-width:680px){
- #assistant{padding-inline:0}
- #assistant .chat-shell{border-radius:22px!important}
- #assistant .messages{height:340px!important;padding:16px!important}
- #assistant .msg{max-width:92%!important;font-size:14px!important}
- #assistant .composer{padding:7px 11px 14px!important;gap:9px!important}
- #assistant .composer-field{gap:8px;padding:7px 11px;border-radius:17px}
- #assistant .composer textarea#input{min-height:68px!important;font-size:14px!important;padding:12px 2px!important}
- #assistant .composer button#send{min-width:78px!important;padding:0 13px!important;border-radius:17px!important;flex-direction:column;gap:2px;font-size:11px!important}
- #assistant .composer button#send .send-icon{font-size:18px}
- #assistant .composer-hint{font-size:9px}
- #assistant .local-model-panel{margin:12px 12px 0!important}
-}
-
-
-/* Restore comfortable default sizing; visual polish without oversized controls */
-#assistant{max-width:940px!important;padding:88px 28px 24px!important}
-#assistant .chat-shell{border-radius:18px!important}
-#assistant .chat-top{padding:14px 18px!important}
-#assistant .chat-avatar{width:38px!important;height:38px!important;border-radius:12px!important;box-shadow:none!important}
-#assistant .messages{height:310px!important;min-height:0!important;padding:18px!important}
-#assistant .msg{font-size:14px!important;line-height:1.85!important;padding:11px 14px!important;border-radius:14px!important;max-width:86%!important}
-#assistant .composer-label{display:none!important}
-#assistant .composer{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:8px 12px 12px!important}
-#assistant .composer-field{min-height:52px!important;gap:8px!important;padding:5px 10px!important;border-radius:14px!important;box-shadow:none!important}
-#assistant .composer-leading{font-size:16px!important;text-shadow:none!important}
-#assistant .composer-shortcut{display:none!important}
-#assistant .composer textarea#input{min-height:42px!important;max-height:120px!important;padding:9px 4px!important;font-size:14px!important;line-height:1.6!important;resize:none!important}
-#assistant .composer button#send{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:12px!important;font-size:13px!important;flex-direction:row!important;gap:5px!important;box-shadow:none!important}
-#assistant .composer button#send .send-icon{font-size:16px!important}
-#assistant .status-note{padding:0 16px 14px!important;font-size:11px!important}
-@media(max-width:760px){
- #assistant{padding:72px 14px 16px!important}
- #assistant .messages{height:300px!important;min-height:0!important;padding:14px 8px!important}
- #assistant .msg{max-width:92%!important;font-size:14px!important}
- #assistant .composer{flex-direction:row!important;padding:7px 9px 12px!important;gap:7px!important}
- #assistant .composer-field{min-height:48px!important;padding:4px 9px!important}
- #assistant .composer textarea#input{min-height:40px!important;font-size:14px!important}
- #assistant .composer button#send{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
-}
-@media(max-width:390px){
- #assistant .composer{flex-direction:row!important}
- #assistant .composer button#send{width:42px!important;min-height:42px!important}
-}
-
-
-/* Integrated composer action: send button sits inside the input capsule */
-#assistant .composer{display:flex!important;gap:0!important;padding:8px 12px 12px!important}
-#assistant .composer-field{width:100%!important;min-height:58px!important;display:flex!important;align-items:center!important;gap:9px!important;padding:6px 7px 6px 13px!important;border:1px solid #454b57!important;border-radius:17px!important;background:#2b2b2b!important;box-shadow:0 2px 8px rgba(0,0,0,.12)!important}
-#assistant .composer-field:focus-within{border-color:#777f91!important;box-shadow:0 0 0 3px rgba(160,170,195,.10)!important;transform:none!important}
-#assistant .composer-leading{font-size:17px!important;color:#aeb7ca!important;text-shadow:none!important}
-#assistant .composer textarea#input{flex:1!important;min-width:0!important;min-height:42px!important;max-height:120px!important;padding:9px 3px!important;font-size:14px!important;line-height:1.6!important;resize:none!important}
-#assistant .composer button#send{flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;display:grid!important;place-items:center!important;padding:0!important;border:0!important;border-radius:12px!important;background:#f1f1f1!important;color:#202020!important;box-shadow:none!important}
-#assistant .composer button#send .send-icon{font-size:17px!important;transform:rotate(180deg)!important}
-#assistant .composer button#send:disabled{opacity:.48!important;background:#bfc3cb!important}
-@media(max-width:760px){
- #assistant .composer{padding:7px 9px 12px!important}
- #assistant .composer-field{min-height:54px!important;padding:5px 6px 5px 10px!important;border-radius:15px!important}
- #assistant .composer textarea#input{min-height:40px!important;font-size:14px!important}
- #assistant .composer button#send{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
-}
-
-
-/* Right-aligned send control, integrated into the composer */
-#assistant .composer-field{direction:rtl!important}
-#assistant .composer button#send{order:0!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;border-radius:14px!important;background:linear-gradient(145deg,#8d9fff 0%,#647cf2 52%,#4c62d7 100%)!important;color:#fff!important;border:1px solid rgba(210,220,255,.42)!important;box-shadow:0 5px 15px rgba(89,112,235,.28),inset 0 1px 0 rgba(255,255,255,.32)!important;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important}
-#assistant .composer textarea#input{order:1!important;text-align:right!important}
-#assistant .composer-leading{order:2!important}
-#assistant .composer button#send .send-icon{font-size:22px!important;line-height:1!important;transform:none!important;color:#fff!important}
-#assistant .composer button#send:disabled{opacity:.72!important;filter:saturate(.78)!important;background:linear-gradient(145deg,#8293e9,#586fdc)!important}
-#assistant .composer button#send:not(:disabled):hover{transform:translateY(-1px) scale(1.04)!important;filter:brightness(1.12)!important;box-shadow:0 7px 20px rgba(89,112,235,.4),0 0 0 3px rgba(126,151,255,.12)!important}
-@media(max-width:760px){#assistant .composer button#send{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;border-radius:13px!important}}
-
-
-/* Prevent iOS Safari input-focus zoom and keep the chat frame visually steady */
-@media (max-width: 760px) {
-  #assistant .composer textarea#input {
-    font-size: 16px !important;
-    line-height: 1.5 !important;
-    transform: none !important;
-    -webkit-text-size-adjust: 100%;
-  }
-}
-html { scroll-behavior: auto !important; }
-#assistant, #assistant .chat-shell, #assistant .composer-field,
-#assistant .composer button#send {
-  animation: none !important;
-}
-#assistant .composer-field:focus-within {
-  transform: none !important;
-}
-#assistant .messages {
-  overflow-anchor: none;
-  scroll-behavior: auto !important;
-}
-
-/* Mobile chat: keep the app frame fixed; scroll only the message history */
-@media (max-width: 760px) {
-  body.j2-chat-viewport {
-    height: 100%;
-    overflow: hidden !important;
-    overscroll-behavior: none;
-  }
-  body.j2-chat-viewport #assistant {
-    position: fixed !important;
-    inset: 58px 0 auto 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-    top: 58px !important;
-    bottom: var(--j2-keyboard-inset, 0px) !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding: 10px 12px 8px !important;
-    margin: 0 !important;
-  }
-  body.j2-chat-viewport #assistant .chat-shell {
-    display: flex !important;
-    flex: 1 1 auto !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: hidden !important;
-  }
-  body.j2-chat-viewport #assistant .local-model-panel,
-  body.j2-chat-viewport #assistant .chat-top,
-  body.j2-chat-viewport #assistant .composer,
-  body.j2-chat-viewport #assistant .status-note {
-    flex: 0 0 auto !important;
-  }
-  body.j2-chat-viewport #assistant .messages {
-    flex: 1 1 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    scroll-behavior: auto !important;
-  }
-  body.j2-chat-viewport #assistant .composer {
-    position: relative !important;
-    inset: auto !important;
-    bottom: auto !important;
-    width: 100% !important;
-    margin: 0 !important;
-  }
-}
-
-
-/* Disable browser double-tap zoom gestures across the Jon2 interface */
-html, body, #assistant, #assistant * {
-  touch-action: manipulation;
-}
-
-
-/* Voice Studio — focused, mobile-first workspace */
-.voice-studio{max-width:900px!important;padding-top:76px!important}
-.voice-head{align-items:center!important;margin-bottom:24px!important}
-.voice-kicker{display:inline-block;color:#78e5df;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:8px}
-.voice-head h1{font-size:clamp(28px,5vw,40px)!important;margin:0 0 7px!important;letter-spacing:-.5px}
-.voice-head p{color:#aebbd2!important;font-size:13px!important}
-.voice-head-mark{width:62px;height:62px;display:grid;place-items:center;border:1px solid rgba(104,225,218,.3);border-radius:20px;background:linear-gradient(145deg,rgba(93,229,220,.13),rgba(113,140,255,.14));color:#75e4dc;font-size:30px;box-shadow:0 12px 35px rgba(65,112,190,.16)}
-.voice-workspace{padding:clamp(18px,4vw,30px)!important;border-radius:22px!important;background:linear-gradient(155deg,rgba(20,32,54,.98),rgba(10,17,31,.99))!important}
-.voice-section-title{display:flex;align-items:center;gap:12px;margin-bottom:15px}
-.voice-section-title h2{font-size:15px;margin:0 0 4px}
-.voice-section-title p{font-size:11px;color:#93a4c0;margin:0}
-.voice-step{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(113,140,255,.15);color:#9eb1ff;font-size:11px;font-weight:850}
-.voice-input-wrap textarea{min-height:190px!important;line-height:2!important;background:#0a1323!important;border-color:#344969!important;border-radius:15px!important;font-size:15px!important;padding:17px!important}
-.voice-label{color:#dce6f8!important;font-size:12px!important}
-.voice-primary-actions,.voice-output-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px}
-.voice-generate{min-width:155px;background:linear-gradient(120deg,#718cff,#5c70e9)!important;color:#fff!important}
-.voice-load,.voice-stop{background:#17243a!important;border-color:#344968!important}
-.voice-stop{color:#e4a8b2!important}
-.voice-progress-wrap{margin-top:20px;padding:13px 14px;border:1px solid rgba(120,150,205,.16);border-radius:13px;background:rgba(5,12,23,.4)}
-.voice-progress-label{display:flex;align-items:center;justify-content:space-between;color:#aebbd2;font-size:11px}
-.voice-live-dot{width:7px;height:7px;border-radius:50%;background:#63ded6;box-shadow:0 0 12px #63ded6}
-#jon2TtsProgress{display:block;width:100%;height:5px;margin-top:11px;accent-color:#72ded8}
-.voice-status{margin-top:12px!important;min-height:44px;border-radius:12px!important}
-.voice-output-title{margin-top:28px;padding-top:22px;border-top:1px solid rgba(137,164,220,.14)}
-#jon2TtsAudio{display:block;width:100%;margin-top:8px;min-height:42px;filter:invert(.88) hue-rotate(180deg) saturate(.75)}
-.voice-output-actions{justify-content:space-between;margin-top:15px}
-.voice-downloads{display:flex;gap:8px;flex-wrap:wrap}
-.voice-output-actions .creator-btn,.voice-downloads .creator-btn{padding:10px 14px}
-@media(max-width:600px){.voice-studio{padding:72px 13px 24px!important}.voice-head-mark{width:50px;height:50px;border-radius:16px}.voice-workspace{padding:17px!important}.voice-input-wrap textarea{min-height:165px!important}.voice-output-actions{align-items:stretch;flex-direction:column}.voice-downloads{display:grid;grid-template-columns:1fr 1fr}.voice-output-actions>#jon2TtsPlay{width:100%}.voice-primary-actions .creator-btn{flex:1}.voice-generate{flex-basis:100%}}
-
-/* Voice Studio — one clear action, minimal Arabic UI */
-.voice-one-button{max-width:720px!important;padding:82px 16px 30px!important}
-.voice-one-head{display:flex;align-items:center;gap:13px;margin:0 0 16px}
-.voice-one-head h1{font-size:clamp(23px,5vw,30px);margin:0;color:#f1f5ff}
-.voice-one-head .voice-head-mark{width:46px;height:46px;border-radius:14px;font-size:24px}
-.voice-one-button .voice-workspace{padding:clamp(16px,4vw,24px)!important;border-radius:20px!important;display:flex;flex-direction:column;gap:13px}
-.voice-one-button .voice-label{font-size:13px!important;color:#dce6f8!important}
-.voice-one-button #voiceStandaloneText{width:100%;min-height:190px;resize:vertical;box-sizing:border-box;padding:16px;border:1px solid #344969;border-radius:15px;background:#0a1323;color:#f5f7ff;font:inherit;font-size:16px;line-height:1.9;outline:none}
-.voice-one-button #voiceStandaloneText:focus{border-color:#718cff;box-shadow:0 0 0 3px rgba(113,140,255,.13)}
-.voice-one-button .voice-generate{width:100%;min-height:54px;border:0;border-radius:15px;font-size:16px;font-weight:800;background:linear-gradient(115deg,#718cff,#5c70e9)!important;color:white!important}
-.voice-one-button .voice-generate:disabled{opacity:.48;cursor:not-allowed}
-.voice-one-button .voice-status{margin:0!important;min-height:0;padding:10px 12px;border-radius:11px!important;font-size:12px}
-.voice-one-button #jon2TtsProgress{display:none!important}
-.voice-one-button .voice-generate[aria-busy="true"]::after{content:"";display:inline-block;width:13px;height:13px;margin-inline-start:10px;vertical-align:-2px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:jon2VoiceSpin .8s linear infinite}
-@keyframes jon2VoiceSpin{to{transform:rotate(360deg)}}
-.voice-one-button #jon2TtsAudio{width:100%;margin-top:2px;filter:invert(.88) hue-rotate(180deg) saturate(.75)}
-.voice-hidden-control{display:none!important}
-@media(max-width:600px){.voice-one-button{padding:72px 13px 24px!important}.voice-one-button #voiceStandaloneText{min-height:165px}.voice-one-button .voice-workspace{padding:16px!important}}
 </style>
 </head>
 <body>
-<aside id="jon2Sidebar" aria-label="قائمة Jon2"><div class="j2-side-brand"><div class="logo">J2</div><span>Jon2 AI</span></div><button class="j2-side-btn" id="j2NewChat">＋ محادثة جديدة</button><div class="j2-history-title">سجل المحادثات</div><div class="j2-history" id="j2ChatHistory" aria-label="سجل المحادثات"></div><button class="j2-side-btn active" data-j2-view="assistant">▤ المحادثة</button><button class="j2-side-btn" data-j2-view="search">⌕ البحث في الويب</button><button class="j2-side-btn" data-j2-view="tools">✧ استوديو الأدوات</button><button class="j2-side-btn" data-j2-view="videoStudio">🎬 استوديو الفيديو</button><button class="j2-side-btn" data-j2-view="imageStudio">🎨 استوديو الصور</button><button class="j2-side-btn" data-j2-view="voiceStudio">🎙️ الصوت والتعليق</button><button class="j2-side-btn" data-j2-view="automationStudio">▶️ تجهيز ونشر يوتيوب</button><button class="j2-side-btn" data-j2-view="jon2ApiSettings">⚙ إعدادات API</button><div class="j2-side-muted">Jon2 AI · معاينة تصميم</div><div class="j2-side-footer">Jon2 AI Studio</div></aside><div class="wrap">
+<div class="wrap">
 <header>
   <a class="brand" href="#" aria-label="Jon2 AI home"><div class="logo">J2</div><div><div class="brand-name">Jon2 AI</div><div class="brand-sub" data-t="brandSub">منصتك للإبداع بالذكاء الاصطناعي</div></div></a>
-  <div class="header-actions"><button class="j2-mobile-menu" id="j2MenuToggle" aria-label="فتح القائمة">☰</button><a class="nav-link" href="#search" data-t="searchNav">البحث</a><a class="nav-link" href="#assistant" data-t="assistantNav">المحادثة العامة</a><a class="nav-link" href="#tools" data-t="toolsNav">الأدوات</a><button class="lang" id="language">English 🌐</button></div>
+  <div class="header-actions"><a class="nav-link" href="#search" data-t="searchNav">البحث</a><a class="nav-link" href="#assistant" data-t="assistantNav">المحادثة العامة</a><a class="nav-link" href="#tools" data-t="toolsNav">الأدوات</a><button class="lang" id="language">English 🌐</button></div>
 </header>
 <main>
-<section class="hero j2-view" id="homeView">
+<section class="hero">
   <div>
     <span class="eyebrow"><span class="dot"></span><span data-t="eyebrow">مساحة إبداعية مفتوحة للجميع</span></span>
     <h1><span data-t="heroLine1">حوّل أفكارك إلى</span><br><span class="gradient" data-t="heroLine2">إبداع مع Jon2 AI</span></h1>
@@ -599,7 +130,7 @@ html, body, #assistant, #assistant * {
   <div class="hero-art" aria-hidden="true"><div class="orbit"><div class="core">J2</div></div><div class="float f1">✦ AI Studio</div><div class="float f2">▣ Create</div><div class="float f3">◈ Imagine</div></div>
 </section>
 
-<section class="section j2-view" id="tools">
+<section class="section" id="tools">
   <div class="section-head"><div><h2 data-t="toolsTitle">استوديو الأدوات</h2><p data-t="toolsDesc">كل أفكارك الإبداعية في مكان واحد</p></div></div>
   <div class="tools">
     <article class="tool"><div class="tool-icon">🎨</div><h3 data-t="imageTitle">توليد الصور</h3><p data-t="imageDesc">حوّل وصفك إلى أفكار وصور إبداعية.</p><span class="tag" data-t="soon">قريبًا</span></article>
@@ -609,7 +140,7 @@ html, body, #assistant, #assistant * {
   </div>
 </section>
 
-<section class="section search-section j2-view" id="search" aria-label="Jon2 search">
+<section class="section search-section" id="search" aria-label="Jon2 search">
   <div class="search-shell">
     <form class="search-form" id="searchForm">
       <div class="search-main">
@@ -640,84 +171,16 @@ html, body, #assistant, #assistant * {
 </section>
 
 <section class="chat-section" id="assistant">
-  <div class="section-head"><div><h2 data-t="assistantHeading">المحادثة العامة — Jon2 AI</h2><p data-t="assistantDesc">مفتوحة للجميع؛ ردود محدودة بالقواعد إلى أن يجتاز عقل Jon2 الأصلي مراجعة الجودة</p></div></div>
+  <div class="section-head"><div><h2 data-t="assistantHeading">المحادثة العامة — Jon2 AI</h2><p data-t="assistantDesc">محادثة لعقل Jon2 الأصلي فقط — دون ردود بديلة</p></div></div>
   <div class="chat-shell">
     <div class="local-model-panel" aria-label="حالة تشغيل عقل Jon2 الأصلي">
       <div class="local-model-status" id="localModelStatus" role="status" aria-live="polite">جارٍ تشغيل عقل Jon2 تلقائيًا…</div>
     </div>
     <div class="chat-top"><div class="chat-title"><div class="chat-avatar">J2</div><div><strong data-t="assistantName">المساعد الذكي</strong><small id="status" data-t="offline">الخادم غير متصل حاليًا</small></div></div><button class="clear" id="clear" data-t="clear">مسح المحادثة</button></div>
-    <div class="messages" id="messages" aria-live="polite"><div class="msg bot" data-t="welcome">أهلًا بك! المحادثة العامة ترد الآن بردود محدودة بالقواعد، وليست من النموذج الأصلي.</div></div>
-    <div class="composer-label"><span class="composer-spark">✦</span><span>مساحة أفكارك تبدأ من هنا</span><span class="composer-hint">Jon2 AI · Arabic first</span></div>
-    <form class="composer" id="form"><div class="composer-field"><span class="composer-leading" aria-hidden="true">✧</span><textarea id="input" placeholder="اكتب سؤالك أو فكرتك هنا..." data-ph="placeholder" maxlength="2000" required disabled></textarea><button class="send" id="send" type="submit" aria-label="إرسال" title="إرسال" disabled><span class="send-icon" aria-hidden="true">↑</span></button></div></form>
-    <div class="status-note" id="statusNote" hidden aria-hidden="true"></div>
+    <div class="messages" id="messages" aria-live="polite"><div class="msg bot" data-t="welcome">أهلًا بك في Jon2 AI. لن نعرض إجابة إلا من النموذج الأصلي بعد اجتياز فحوص سلامة النص.</div></div>
+    <form class="composer" id="form"><textarea id="input" placeholder="المحادثة تنتظر تحميل عقل Jon2 الأصلي" data-ph="placeholder" maxlength="2000" required disabled></textarea><button class="send" id="send" type="submit" data-t="send" disabled>إرسال ↑</button></form>
+    <div class="status-note" id="statusNote" data-t="chatNote">لن نعرض ردودًا بديلة عند عدم جاهزية النموذج الأصلي.</div>
   </div>
-</section>
-
-
-
-<section class="creator-studio j2-view" id="videoStudio" aria-labelledby="videoStudioTitle">
- <div class="creator-head"><div><h1 id="videoStudioTitle">استوديو صناعة الفيديو</h1><p>من الفكرة إلى فيديو جاهز للمراجعة على يوتيوب — مشروعك ومراحله في مكان واحد.</p></div><span class="tag">مساحة العمل</span></div>
- <div class="creator-card full" style="margin-bottom:14px"><div class="creator-steps"><div class="creator-step">١ · الفكرة والسيناريو<span>تجهيز المحتوى</span></div><div class="creator-step">٢ · الصور والمشاهد<span>تصميم بصري</span></div><div class="creator-step">٣ · الصوت والفيديو<span>الإنتاج والمونتاج</span></div><div class="creator-step">٤ · يوتيوب<span>مراجعة ثم موافقة</span></div></div></div>
- <div class="creator-grid">
-  <section class="creator-card"><h2>١. إعداد الفيديو</h2><div class="creator-form">
-   <label>اسم المشروع<input id="studioProjectName" maxlength="100" placeholder="مثال: حكاية في الغابة"></label>
-   <label>فكرة الفيديو<textarea id="studioIdea" maxlength="3000" placeholder="اكتب الفكرة أو ملخص القصة..."></textarea></label>
-   <label>نوع المحتوى<select id="studioGenre"><option>قصة كرتونية</option><option>تعليمي</option><option>وثائقي</option><option>محتوى قصير Shorts</option><option>شرح ومراجعة</option></select></label>
-   <label>الجمهور المستهدف<select id="studioAudience"><option>الأطفال</option><option>العائلة</option><option>الشباب</option><option>جمهور عام</option></select></label>
-   <label>مدة الفيديو<select id="studioDuration"><option value="60">حتى دقيقة</option><option value="180">3 دقائق</option><option value="300" selected>5 دقائق</option><option value="600">10 دقائق</option></select></label>
-   <label>لغة الفيديو<select id="studioLanguage"><option value="ar-EG">العربية المصرية</option><option value="ar">العربية الفصحى</option><option value="en">الإنجليزية</option></select></label>
-  </div><div class="creator-actions"><button class="creator-btn primary" id="studioSaveDraft">حفظ مسودة المشروع</button><button class="creator-btn" id="studioClearDraft">مسح الحقول</button></div><div class="creator-status info" id="studioDraftStatus">المشروع يُحفظ محليًا على هذا الجهاز فقط. لم يتم إنشاء فيديو بعد.</div></section>
-  <section class="creator-card"><h2>٢. السيناريو والمشاهد</h2><div class="creator-form">
-   <label>عنوان القصة<input id="studioStoryTitle" maxlength="180" placeholder="عنوان مقترح للفيديو"></label>
-   <label>السيناريو<textarea id="studioScript" maxlength="12000" placeholder="يُضاف هنا نص الراوي والحوار بعد إعداد القصة..."></textarea></label>
-   <label>وصف أسلوب الصور<textarea id="studioVisualStyle" maxlength="1500" placeholder="مثال: رسوم ثلاثية الأبعاد، ألوان دافئة، شخصيات ثابتة الشكل..."></textarea></label>
-  </div><div class="creator-help">جهّز النص ووصف المشاهد هنا. ربط مولّد السيناريو والصور الفعلي يحتاج خدمة إنتاج متصلة؛ هذه الخانة لا تدّعي أنها ولّدت محتوى.</div></section>
-  <section class="creator-card"><h2>٣. الصوت والتعليق</h2><div class="creator-form">
-   <label>نوع الصوت<select id="studioVoice"><option>راوي مصري</option><option>راوي فصحى</option><option>صوت طفولي</option><option>بدون تعليق صوتي</option></select></label>
-   <label>نبرة الأداء<select id="studioTone"><option>ودود وهادئ</option><option>حماسي</option><option>قصصي ومشوق</option><option>تعليمي واضح</option></select></label>
-   <label>نص التعليق الصوتي<textarea id="studioVoiceText" maxlength="10000" placeholder="نص الراوي بعد اعتماده..."></textarea></label>
-  </div><div class="creator-status info">إعدادات الصوت جاهزة للتوصيل بمحرك صوت. لا يتم إنشاء ملف صوتي من هذه الواجهة حاليًا.</div></section>
-  <section class="creator-card"><h2>٤. ملفات الإنتاج</h2><div class="creator-form">
-   <label>صور الشخصيات والمشاهد<input id="studioImages" type="file" accept="image/*" multiple></label>
-   <label>ملف الصوت<input id="studioAudio" type="file" accept="audio/*"></label>
-   <label>الفيديو النهائي<input id="studioVideo" type="file" accept="video/*"></label>
-   <label>الصورة المصغرة<input id="studioThumb" type="file" accept="image/*"></label>
-  </div><div class="creator-help">اختيار الملفات هنا للمعاينة المحلية فقط؛ لا تُرفع إلى خادم أو إلى يوتيوب تلقائيًا.</div></section>
-  <section class="creator-card full"><h2>٥. تجهيز صفحة يوتيوب</h2><div class="creator-grid">
-   <div class="creator-form"><label>عنوان يوتيوب<input id="studioYTTitle" maxlength="100" placeholder="عنوان واضح وجذاب"></label><label>الوصف<textarea id="studioYTDescription" maxlength="5000" placeholder="وصف الفيديو وروابطه..."></textarea></label></div>
-   <div class="creator-form"><label>الوسوم<input id="studioYTTags" maxlength="500" placeholder="قصص، تعليم، Jon2"></label><label>رؤية الفيديو<select id="studioYTPrivacy"><option value="private">خاص — للمراجعة أولًا</option><option value="unlisted">غير مدرج</option><option value="public">عام بعد الموافقة</option></select></label><label class="creator-check"><input type="checkbox" id="studioApproval"> أؤكد أنني راجعت الفيديو والعنوان والوصف والحقوق، وأوافق على الانتقال لخطوة النشر عند توفر ربط يوتيوب.</label></div>
-  </div><div class="creator-actions"><button class="creator-btn primary" id="studioPrepareYT" disabled>النشر غير مفعّل — بانتظار ربط يوتيوب ومراجعة الأمان</button></div><div class="creator-status" id="studioPublishStatus">بوابة النشر مغلقة حاليًا. لن يُرفع أي فيديو تلقائيًا، ولا يوجد اتصال نشر مفعّل في هذه الصفحة.</div></section>
- </div>
-</section>
-<section class="creator-studio j2-view" id="imageStudio"><div class="creator-head"><div><h1>استوديو الصور</h1><p>إعداد وصف الصور والشخصيات ومشاهد الفيديو مع الحفاظ على ثبات شكل الشخصية.</p></div></div><div class="creator-grid"><div class="creator-card"><h2>وصف الصورة</h2><div class="creator-form"><label>اكتب وصف الصورة<textarea id="imagePrompt" placeholder="الشخصية، المكان، الإضاءة، الأسلوب..."></textarea></label><label>المقاس<select><option>16:9 — مشاهد فيديو</option><option>1:1 — مربع</option><option>9:16 — Shorts</option></select></label></div><div class="creator-status info">واجهة تجهيز فقط؛ مولّد الصور غير متصل بعد.</div></div><div class="creator-card"><h2>مرجع الشخصية</h2><div class="creator-form"><label>ارفع صورة مرجعية<input type="file" accept="image/*"></label><label>ملاحظات الثبات<textarea placeholder="ألوان الملابس، ملامح الشخصية، العمر التقريبي للشخصية الخيالية..."></textarea></label></div></div></div></section>
-<section class="creator-studio j2-view voice-studio voice-one-button" id="voiceStudio">
-  <div class="voice-one-head"><div class="voice-head-mark" aria-hidden="true">♫</div><h1>تحويل النص إلى صوت</h1></div>
-  <div class="creator-card voice-workspace">
-    <label class="voice-label" for="voiceStandaloneText">اكتب النص</label>
-    <textarea id="voiceStandaloneText" maxlength="4000" placeholder="اكتب أو الصق النص هنا..."></textarea>
-    <button class="creator-btn primary voice-generate" type="button" id="jon2TtsGenerate" disabled>▶ توليد الصوت وتشغيله</button>
-    <div class="creator-status info voice-status" id="jon2TtsStatus" role="status" aria-live="polite">اكتب النص واضغط الزر.</div>
-    <progress id="jon2TtsProgress" max="100" value="0" hidden></progress>
-    <audio id="jon2TtsAudio" controls playsinline preload="auto"></audio>
-    <button class="voice-hidden-control" type="button" id="jon2TtsLoad">تحميل المحرك</button>
-    <button class="voice-hidden-control" type="button" id="jon2TtsStop">إيقاف</button>
-    <button class="voice-hidden-control" type="button" id="jon2TtsPlay" disabled>تشغيل الصوت</button>
-    <button class="voice-hidden-control" type="button" id="jon2TtsWav" disabled>تنزيل WAV</button>
-    <button class="voice-hidden-control" type="button" id="jon2TtsMp3" disabled>تنزيل MP3</button>
-  </div>
-</section>
-<section class="creator-studio j2-view" id="automationStudio"><div class="creator-head"><div><h1>تجهيز ونشر يوتيوب</h1><p>إدارة مسار المراجعة وتجهيز بيانات الفيديو للنشر.</p></div></div><div class="creator-card"><h2>حالة مسار النشر</h2><div class="creator-steps"><div class="creator-step">مسودة<span>محليًا</span></div><div class="creator-step">مراجعة<span>مطلوبة</span></div><div class="creator-step">موافقة<span>يدوية</span></div><div class="creator-step">رفع يوتيوب<span>غير متصل</span></div></div><div class="creator-status">سيظل مسار YouTube Story Studio الحالي وإعداداته كما هي دون تعديل. هذه واجهة Jon2 منفصلة، ولم يتم ربطها أو تغيير إعدادات النشر. لا نشر آلي قبل موافقتك النهائية.</div></div></section>
-
-<section class="jon2-key-panel j2-view" id="jon2ApiSettings" aria-labelledby="jon2ApiHeading">
-  <h2 id="jon2ApiHeading">إعداد مفتاح API</h2>
-  <p>يمكنك حفظ المفتاح في هذا المتصفح فقط. لن يُكتب في ملفات GitHub ولن ترسله هذه الخانة إلى أي خادم. الحفظ هنا لا يفعّل اتصال API تلقائيًا.</p>
-  <label for="jon2ApiKeyInput">مفتاح API</label>
-  <input id="jon2ApiKeyInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الصق مفتاح API هنا" aria-describedby="jon2KeyStatus">
-  <div class="jon2-key-actions">
-    <button type="button" id="jon2ApiSave">حفظ المفتاح</button>
-    <button type="button" class="jon2-key-clear" id="jon2ApiClear">حذف المفتاح</button>
-  </div>
-  <div id="jon2KeyStatus" role="status" aria-live="polite">لا يوجد مفتاح محفوظ في هذا المتصفح.</div>
 </section>
 
 <!-- مساحة مخصصة لإعلانات AdSense مستقبلًا بعد الموافقة وإضافة كود الناشر -->
@@ -730,18 +193,15 @@ html, body, #assistant, #assistant * {
 const translations={
 ar:{
 searchNav:"البحث",searchPlaceholder:"اكتب ما تبحث عنه...",searchWeb:"الويب",searchNews:"الأخبار",searchScience:"الأبحاث",searchImages:"الصور",searchAnyTime:"أي وقت",searchDay:"آخر 24 ساعة",searchWeek:"آخر أسبوع",searchMonth:"آخر شهر",searchYear:"آخر سنة",searching:"جارٍ البحث في المصادر المتاحة…",searchUnavailable:"تعذر الوصول إلى محرك البحث. تأكد من اتصال خادم Jon2.",searchNoResults:"لم نعثر على نتائج موثوقة لهذا الاستعلام.",searchSource:"المصدر",searchOpen:"فتح الصفحة الأصلية",searchFailed:"تعذر إكمال البحث. حاول مرة أخرى.",
-brandSub:"منصتك للإبداع بالذكاء الاصطناعي",assistantNav:"المحادثة العامة",toolsNav:"الأدوات",eyebrow:"مساحة إبداعية مفتوحة للجميع",heroLine1:"حوّل أفكارك إلى",heroLine2:"إبداع مع Jon2 AI",heroText:"اكتشف أدوات الذكاء الاصطناعي لصناعة المحتوى والصور والفيديوهات. ابدأ من فكرتك، واترك مساحة للإبداع.",explore:"استكشف الأدوات ←",tryChat:"جرّب المساعد",toolsTitle:"استوديو الأدوات",toolsDesc:"كل أفكارك الإبداعية في مكان واحد",imageTitle:"توليد الصور",imageDesc:"حوّل وصفك إلى أفكار وصور إبداعية.",videoTitle:"توليد الفيديو",videoDesc:"اصنع مشاهد وقصص فيديو من أفكارك.",audioTitle:"الصوت والتعليق",audioDesc:"أدوات صوتية ومساعدة في التعليق الصوتي.",storyTitle:"كتابة القصص",storyDesc:"طوّر أفكارك إلى قصص وسيناريوهات.",soon:"قريبًا",assistantHeading:"المحادثة العامة — Jon2 AI",assistantDesc:"مفتوحة للجميع؛ ردود محدودة بالقواعد إلى أن يجتاز عقل Jon2 الأصلي مراجعة الجودة",assistantName:"مساعد Jon2 AI",offline:"المحادثة العامة تعمل بالوضع المحدود",apiOnline:"بوابة Jon2 متصلة — محرك النموذج الأصلي غير جاهز",modelReady:"نموذج Jon2 جاهز",requestFailed:"تعذر الحصول على رد من خادم Jon2 AI.",apiNotReadyNote:"المحادثة العامة مفتوحة للزوار، لكن إرسال الرسائل ينتظر جاهزية محرك Jon2 الأصلي واجتيازه مراجعة الجودة.",apiReadyNote:"محرك Jon2 الأصلي اجتاز اختبارات الجاهزية المعتمدة وأصبح متاحًا.",offlineNote:"",localPanelTitle:"تشغيل عقل Jon2 تلقائيًا",localPanelHelp:"يحاول Safari استعادة نسخة Jon2 المحفوظة تلقائيًا على هذا الجهاز دون طلب ملفات.",bundleNotebookLink:"فتح دفتر تجهيز الحزمة الخاصة",bundleLabel:"ملف Jon2 الخاص ZIP",weightsHashLabel:"بصمة SHA-256 للأوزان",loadLocal:"تحقق من الحزمة وتشغيل Jon2",localNotLoaded:"لم يتم العثور على نسخة محلية من عقل Jon2. سيحاول Safari استعادتها تلقائيًا عند توفرها؛ لا يلزم اختيار ملف.",localLoading:"جارٍ التحقق من النموذج وتحميله على الجهاز…",localReady:"تم تحميل حزمة Jon2 للاختبار؛ الردود العامة ما زالت محدودة",localFailed:"فشل تحميل النموذج. راجع الملف وبصمة الأوزان.",localNote:"حزمة Jon2 الأصلية محمّلة للاختبار فقط. الردود العامة تظل محدودة بالقواعد حتى يجتاز النموذج مراجعة الجودة والاعتماد البشري.",localPlaceholder:"اكتب رسالتك إلى Jon2 المحلي…",clear:"مسح المحادثة",welcome:"أهلًا بك في المحادثة العامة لـ Jon2 AI. يمكنك إرسال الرسائل دون تسجيل دخول. ستتلقى حاليًا ردودًا محدودة بالقواعد، وليست من النموذج الأصلي.",placeholder:"اكتب رسالتك هنا...",waitingPlaceholder:"اكتب رسالتك إلى Jon2",send:"إرسال ↑",chatNote:"المحادثة العامة متاحة بردود محدودة بالقواعد. النموذج الأصلي لم يجتز مراجعة الجودة بعد.",adPlaceholder:"مساحة إعلانية مستقبلية — ستُفعّل بعد موافقة Google AdSense",footerText:"منصة إبداعية مستقلة — قيد التطوير",backendError:"تعذر الاتصال ببوابة Jon2 AI. أعد المحاولة لاحقًا."
+brandSub:"منصتك للإبداع بالذكاء الاصطناعي",assistantNav:"المحادثة العامة",toolsNav:"الأدوات",eyebrow:"مساحة إبداعية مفتوحة للجميع",heroLine1:"حوّل أفكارك إلى",heroLine2:"إبداع مع Jon2 AI",heroText:"اكتشف أدوات الذكاء الاصطناعي لصناعة المحتوى والصور والفيديوهات. ابدأ من فكرتك، واترك مساحة للإبداع.",explore:"استكشف الأدوات ←",tryChat:"جرّب المساعد",toolsTitle:"استوديو الأدوات",toolsDesc:"كل أفكارك الإبداعية في مكان واحد",imageTitle:"توليد الصور",imageDesc:"حوّل وصفك إلى أفكار وصور إبداعية.",videoTitle:"توليد الفيديو",videoDesc:"اصنع مشاهد وقصص فيديو من أفكارك.",audioTitle:"الصوت والتعليق",audioDesc:"أدوات صوتية ومساعدة في التعليق الصوتي.",storyTitle:"كتابة القصص",storyDesc:"طوّر أفكارك إلى قصص وسيناريوهات.",soon:"قريبًا",assistantHeading:"المحادثة العامة — Jon2 AI",assistantDesc:"محادثة لعقل Jon2 الأصلي فقط — دون ردود بديلة",assistantName:"مساعد Jon2 AI",offline:"عقل Jon2 الأصلي غير محمّل",apiOnline:"بوابة Jon2 متصلة — محرك النموذج الأصلي غير جاهز",modelReady:"نموذج Jon2 جاهز",requestFailed:"تعذر الحصول على رد من خادم Jon2 AI.",apiNotReadyNote:"المحادثة العامة مفتوحة للزوار، لكن إرسال الرسائل ينتظر جاهزية محرك Jon2 الأصلي واجتيازه مراجعة الجودة.",apiReadyNote:"محرك Jon2 الأصلي اجتاز اختبارات الجاهزية المعتمدة وأصبح متاحًا.",offlineNote:"لا يوجد نموذج Jon2 الأصلي محمّل حاليًا؛ لن نعرض ردودًا بديلة.",localPanelTitle:"تشغيل عقل Jon2 تلقائيًا",localPanelHelp:"يحاول Safari استعادة نسخة Jon2 المحفوظة تلقائيًا على هذا الجهاز دون طلب ملفات.",bundleNotebookLink:"فتح دفتر تجهيز الحزمة الخاصة",bundleLabel:"ملف Jon2 الخاص ZIP",weightsHashLabel:"بصمة SHA-256 للأوزان",loadLocal:"تحقق من الحزمة وتشغيل Jon2",localNotLoaded:"لم يتم العثور على نسخة محلية من عقل Jon2. سيحاول Safari استعادتها تلقائيًا عند توفرها؛ لا يلزم اختيار ملف.",localLoading:"جارٍ التحقق من النموذج وتحميله على الجهاز…",localReady:"عقل Jon2 الأصلي يعمل على هذا الجهاز",localFailed:"فشل تحميل النموذج. راجع الملف وبصمة الأوزان.",localNote:"تُولّد الإجابات من أوزان Jon2 الأصلية المحفوظة على هذا الجهاز، وتُرفض الإجابات التي لا تجتاز فحص سلامة النص العربي.",localPlaceholder:"اكتب رسالتك إلى Jon2 المحلي…",clear:"مسح المحادثة",welcome:"أهلًا بك في Jon2 AI. هذه المحادثة مخصصة للنموذج الأصلي فقط؛ لن نعرض إجابات بديلة عند عدم جاهزيته.",placeholder:"اكتب رسالتك هنا...",waitingPlaceholder:"اكتب رسالتك إلى Jon2",send:"إرسال ↑",chatNote:"المحادثة لا تعرض إلا إجابات النموذج الأصلي بعد اجتياز فحوص سلامة النص.",adPlaceholder:"مساحة إعلانية مستقبلية — ستُفعّل بعد موافقة Google AdSense",footerText:"منصة إبداعية مستقلة — قيد التطوير",backendError:"تعذر الاتصال ببوابة Jon2 AI. أعد المحاولة لاحقًا."
 },
 en:{
 searchNav:"Search",searchPlaceholder:"Type what you want to find...",searchWeb:"Web",searchNews:"News",searchScience:"Research",searchImages:"Images",searchAnyTime:"Any time",searchDay:"Past 24 hours",searchWeek:"Past week",searchMonth:"Past month",searchYear:"Past year",searching:"Searching available sources…",searchUnavailable:"Search service is unavailable. Check the Jon2 server connection.",searchNoResults:"No reliable results were found for this query.",searchSource:"Source",searchOpen:"Open original page",searchFailed:"Search could not be completed. Try again.",
-brandSub:"Your AI-powered creative space",toolsNav:"Tools",eyebrow:"A creative space open to everyone",heroLine1:"Turn your ideas into",heroLine2:"creativity with Jon2 AI",heroText:"Explore AI tools for content, images and videos. Start with an idea and make room for creativity.",explore:"Explore tools →",tryChat:"Try the assistant",toolsTitle:"Creative tools",toolsDesc:"Your creative ideas, all in one place",imageTitle:"Image generation",imageDesc:"Turn your prompts into creative image concepts.",videoTitle:"Video generation",videoDesc:"Create video scenes and stories from your ideas.",audioTitle:"Audio & voice",audioDesc:"Audio tools and voice-over assistance.",storyTitle:"Story writing",storyDesc:"Develop ideas into stories and scripts.",soon:"Coming soon",assistantHeading:"Public Jon2 AI Chat",assistantDesc:"Open to everyone; limited rule-based replies while the original Jon2 brain undergoes quality review",assistantName:"Jon2 AI Assistant",offline:"Public chat is running in limited mode",apiOnline:"Jon2 gateway connected — original model is not ready",modelReady:"Jon2 model is ready",requestFailed:"Could not get a reply from the Jon2 AI server.",apiNotReadyNote:"The public chat page is open, but message replies are waiting for the original Jon2 engine to pass quality review.",apiReadyNote:"The original Jon2 engine passed its readiness checks and is available.",offlineNote:"You can send messages without signing in. Current replies use simple, limited rules and are not generated by the original model.",localPanelTitle:"Step 1 — Load the original Jon2 brain on this iPhone",localPanelHelp:"Prepare the private Jon2 ZIP in Kaggle, select it from the iPhone Files app, and tap Load. Safari verifies the model fingerprint before running it. Your model weights and messages are not sent to an external AI provider.",bundleNotebookLink:"Open the private bundle export notebook",bundleLabel:"Private Jon2 bundle ZIP",weightsHashLabel:"Weights SHA-256 fingerprint",loadLocal:"Verify bundle and start Jon2",localNotLoaded:"The original Jon2 model is not loaded. Chat stays locked until its private bundle is selected and verified.",localLoading:"Verifying and loading the model on this device…",localReady:"Original Jon2 model loaded on this device",localFailed:"Model loading failed. Check the file and weights fingerprint.",localNote:"Replies are generated from the original Jon2 weights saved on this device. Loading or generation failures are reported explicitly. iOS may stop processing when you leave the page.",localPlaceholder:"Message your local Jon2 model…",clear:"Clear chat",welcome:"Welcome to the public Jon2 AI chat. You can send messages without signing in. Replies are currently limited rule-based responses, not the original model.",placeholder:"Type your message here...",waitingPlaceholder:"Message Jon2",send:"Send ↑",chatNote:"Public chat is available with limited rule-based replies. The original model has not passed quality review yet.",adPlaceholder:"Future ad space — enabled only after Google AdSense approval",footerText:"Independent creative platform — in development",backendError:"Could not connect to the Jon2 AI gateway. Please try again later."
+brandSub:"Your AI-powered creative space",toolsNav:"Tools",eyebrow:"A creative space open to everyone",heroLine1:"Turn your ideas into",heroLine2:"creativity with Jon2 AI",heroText:"Explore AI tools for content, images and videos. Start with an idea and make room for creativity.",explore:"Explore tools →",tryChat:"Try the assistant",toolsTitle:"Creative tools",toolsDesc:"Your creative ideas, all in one place",imageTitle:"Image generation",imageDesc:"Turn your prompts into creative image concepts.",videoTitle:"Video generation",videoDesc:"Create video scenes and stories from your ideas.",audioTitle:"Audio & voice",audioDesc:"Audio tools and voice-over assistance.",storyTitle:"Story writing",storyDesc:"Develop ideas into stories and scripts.",soon:"Coming soon",assistantHeading:"Public Jon2 AI Chat",assistantDesc:"Original Jon2 model only — no substitute replies",assistantName:"Jon2 AI Assistant",offline:"Original Jon2 model is not loaded",apiOnline:"Jon2 gateway connected — original model is not ready",modelReady:"Jon2 model is ready",requestFailed:"Could not get a reply from the Jon2 AI server.",apiNotReadyNote:"The public chat page is open, but message replies are waiting for the original Jon2 engine to pass quality review.",apiReadyNote:"The original Jon2 engine passed its readiness checks and is available.",offlineNote:"The original Jon2 model is not loaded; substitute replies are disabled.",localPanelTitle:"Step 1 — Load the original Jon2 brain on this iPhone",localPanelHelp:"Safari restores the owner-provided original Jon2 model from this device when its private bundle is available. The model weights and messages are not sent to an external AI provider.",bundleNotebookLink:"Open the private bundle export notebook",bundleLabel:"Private Jon2 bundle ZIP",weightsHashLabel:"Weights SHA-256 fingerprint",loadLocal:"Verify bundle and start Jon2",localNotLoaded:"The original Jon2 model is not loaded. Chat stays locked until its private bundle is selected and verified.",localLoading:"Verifying and loading the model on this device…",localReady:"Original Jon2 model is running on this device",localFailed:"Model loading failed. Check the file and weights fingerprint.",localNote:"Replies come only from the original Jon2 weights saved on this device. Outputs that fail the Arabic text-integrity check are rejected. iOS may stop processing when you leave the page.",localPlaceholder:"Message your local Jon2 model…",clear:"Clear chat",welcome:"Welcome to Jon2 AI. This chat uses only the original model; no substitute replies are shown when it is unavailable.",placeholder:"Type your message here...",waitingPlaceholder:"Message Jon2",send:"Send ↑",chatNote:"Only original Jon2 model answers that pass the Arabic text-integrity checks are displayed.",adPlaceholder:"Future ad space — enabled only after Google AdSense approval",footerText:"Independent creative platform — in development",backendError:"Could not connect to the Jon2 AI gateway. Please try again later."
 }};
 const STORAGE_KEY = "jon2_ai_site_state_v2";
 const LEGACY_STORAGE_KEY = "jon2_ai_site_state_v1";
 const MAX_SAVED_MESSAGES = 100;
-const CHAT_HISTORY_KEY = "jon2_chat_history_v1";
-let chatHistory = [];
-let activeChatId = "";
 // Set window.JON2_API_BASE_URL in the page before this script when the API host is deployed.
 const API_BASE_URL = (() => {
   const configured = String(window.JON2_API_BASE_URL || (location.hostname.endsWith("github.io") ? "" : location.origin)).trim();
@@ -761,7 +221,6 @@ let chatReady = false;
 let localRuntimeReady = false;
 let chatBusy = false;
 let sessionId = "";
-let jon2SessionFacts = {};
 
 function loadSavedState() {
   try {
@@ -782,11 +241,6 @@ function loadSavedState() {
         .map(item => ({ kind: item.kind, text: item.text.slice(0, 20000) }));
     }
     if (typeof state.draft === "string") savedDraft = state.draft.slice(0, 2000);
-    if (state.sessionFacts && typeof state.sessionFacts === "object" && !Array.isArray(state.sessionFacts)) {
-      jon2SessionFacts = Object.fromEntries(Object.entries(state.sessionFacts)
-        .filter(([key, value]) => ["projectName", "testWord", "logoColor"].includes(key) && typeof value === "string")
-        .map(([key, value]) => [key, value.slice(0, 120)]));
-    }
   } catch (error) {
     console.warn("Jon2 AI could not read its local saved state.", error);
   }
@@ -794,144 +248,17 @@ function loadSavedState() {
 
 function saveState() {
   try {
-    if (activeChatId) {
-      const current = chatHistory.find(item => item.id === activeChatId);
-      if (current) {
-        current.sessionId = sessionId;
-        current.messages = chatMessages.slice(-MAX_SAVED_MESSAGES);
-        current.draft = document.getElementById("input")?.value.slice(0, 2000) || "";
-        current.sessionFacts = jon2SessionFacts;
-        current.updatedAt = Date.now();
-        const firstUser = current.messages.find(item => item.kind === "user" && item.text.trim());
-        if (firstUser && (!current.title || current.title === "محادثة جديدة" || current.title === "New chat")) {
-          current.title = firstUser.text.trim().replace(/\s+/g, " ").slice(0, 42);
-        }
-        localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify({version:1,activeChatId,items:chatHistory.slice(-100)}));
-        renderChatHistory();
-      }
-    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       version: 2,
       sessionId,
       lang,
       messages: chatMessages.slice(-MAX_SAVED_MESSAGES),
-      draft: document.getElementById("input").value.slice(0, 2000),
-      sessionFacts: jon2SessionFacts
+      draft: document.getElementById("input").value.slice(0, 2000)
     }));
   } catch (error) {
     console.warn("Jon2 AI could not save state in this browser.", error);
   }
 }
-
-function renderChatHistory() {
-  const list = document.getElementById("j2ChatHistory");
-  if (!list) return;
-  list.replaceChildren();
-  [...chatHistory].sort((a,b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach(item => {
-    const row = document.createElement("div");
-    row.className = "j2-history-item" + (item.id === activeChatId ? " active" : "");
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "j2-history-open";
-    open.textContent = item.title || (lang === "ar" ? "محادثة جديدة" : "New chat");
-    open.title = open.textContent;
-    open.addEventListener("click", () => switchChat(item.id));
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "j2-history-delete";
-    remove.textContent = "×";
-    remove.title = lang === "ar" ? "حذف المحادثة" : "Delete chat";
-    remove.setAttribute("aria-label", remove.title);
-    remove.addEventListener("click", event => {
-      event.stopPropagation();
-      if (!window.confirm(lang === "ar" ? "هل تريد حذف هذه المحادثة نهائيًا من هذا الجهاز؟" : "Delete this chat from this device?")) return;
-      chatHistory = chatHistory.filter(chat => chat.id !== item.id);
-      if (activeChatId === item.id) {
-        activeChatId = "";
-        if (chatHistory.length) switchChat([...chatHistory].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0].id);
-        else createNewChat();
-      } else {
-        localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify({version:1,activeChatId,items:chatHistory}));
-        renderChatHistory();
-      }
-    });
-    row.append(open, remove);
-    list.appendChild(row);
-  });
-}
-
-function initializeChatHistory() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CHAT_HISTORY_KEY) || "null");
-    if (saved && saved.version === 1 && Array.isArray(saved.items)) {
-      chatHistory = saved.items.filter(item => item && typeof item.id === "string" && Array.isArray(item.messages))
-        .slice(-100);
-      activeChatId = typeof saved.activeChatId === "string" ? saved.activeChatId : "";
-    }
-  } catch (error) {
-    console.warn("Jon2 chat history could not be read.", error);
-  }
-  if (!chatHistory.length) {
-    activeChatId = crypto.randomUUID();
-    chatHistory = [{
-      id: activeChatId,
-      sessionId: sessionId || crypto.randomUUID(),
-      title: "محادثة جديدة",
-      messages: chatMessages.slice(-MAX_SAVED_MESSAGES),
-      draft: savedDraft,
-      sessionFacts: jon2SessionFacts,
-      updatedAt: Date.now()
-    }];
-  }
-  let current = chatHistory.find(item => item.id === activeChatId);
-  if (!current) {
-    current = chatHistory[0];
-    activeChatId = current.id;
-  }
-  sessionId = current.sessionId || crypto.randomUUID();
-  chatMessages = Array.isArray(current.messages) ? current.messages.slice(-MAX_SAVED_MESSAGES) : [];
-  savedDraft = typeof current.draft === "string" ? current.draft : "";
-  jon2SessionFacts = current.sessionFacts && typeof current.sessionFacts === "object" ? current.sessionFacts : {};
-  renderChatHistory();
-}
-
-function switchChat(id) {
-  if (id === activeChatId) return;
-  saveState();
-  const selected = chatHistory.find(item => item.id === id);
-  if (!selected) return;
-  stopJon2Speech();
-  activeChatId = selected.id;
-  sessionId = selected.sessionId || crypto.randomUUID();
-  chatMessages = Array.isArray(selected.messages) ? selected.messages.slice(-MAX_SAVED_MESSAGES) : [];
-  savedDraft = typeof selected.draft === "string" ? selected.draft : "";
-  jon2SessionFacts = selected.sessionFacts && typeof selected.sessionFacts === "object" ? selected.sessionFacts : {};
-  document.getElementById("input").value = savedDraft;
-  if (!chatMessages.length) chatMessages = [{text:translations[lang].welcome,kind:"bot"}];
-  renderMessages();
-  saveState();
-  renderChatHistory();
-  document.getElementById("assistant")?.scrollIntoView({block:"start"});
-}
-
-function createNewChat() {
-  saveState();
-  stopJon2Speech();
-  activeChatId = crypto.randomUUID();
-  sessionId = crypto.randomUUID();
-  chatMessages = [{text:translations[lang].welcome,kind:"bot"}];
-  jon2SessionFacts = {};
-  savedDraft = "";
-  document.getElementById("input").value = "";
-  chatHistory.push({id:activeChatId,sessionId,title:"محادثة جديدة",messages:chatMessages.slice(),draft:"",sessionFacts:{},updatedAt:Date.now()});
-  chatHistory = chatHistory.slice(-100);
-  renderMessages();
-  saveState();
-  renderChatHistory();
-  document.getElementById("input").focus();
-}
-
-window.JON2_NEW_CHAT = createNewChat;
 
 function setLang(next) {
   lang = next;
@@ -964,9 +291,8 @@ window.JON2_REFRESH_CHAT_STATE = function () {
 function syncChatControls() {
   const input = document.getElementById("input");
   const send = document.getElementById("send");
-  // Keep public chat usable: native Jon2 takes priority, then the configured API,
-  // and the clearly labeled rule-based public mode is used when neither is available.
-  const enabled = !chatBusy;
+  // Enable chat only when the original local model or the project-owned API is available.
+  const enabled = !chatBusy && (localRuntimeReady || Boolean(API_BASE_URL));
   input.disabled = !enabled;
   send.disabled = !enabled;
   input.placeholder = localRuntimeReady ? translations[lang].localPlaceholder : translations[lang].placeholder;
@@ -982,8 +308,9 @@ function syncChatControls() {
 function updateChatNote() {
   const note = document.getElementById("statusNote");
   if (!note) return;
-  note.textContent = "";
-  note.hidden = true;
+  if (localRuntimeReady) { note.textContent = translations[lang].localNote; return; }
+  const key = !API_BASE_URL ? "offlineNote" : apiStatusKey === "modelReady" ? "apiReadyNote" : apiStatusKey === "apiOnline" ? "apiNotReadyNote" : "offlineNote";
+  note.textContent = translations[lang][key] || translations[lang].chatNote;
 }
 
 function stopJon2Speech() {
@@ -1145,15 +472,6 @@ document.getElementById("clear").addEventListener("click", async () => {
   }
   sessionId = crypto.randomUUID();
   chatMessages = [];
-  jon2SessionFacts = {};
-  const currentChat = chatHistory.find(item => item.id === activeChatId);
-  if (currentChat) {
-    currentChat.title = lang === "ar" ? "محادثة جديدة" : "New chat";
-    currentChat.sessionId = sessionId;
-    currentChat.messages = [];
-    currentChat.draft = "";
-    currentChat.sessionFacts = {};
-  }
   addMessage(translations[lang].welcome, "bot");
 });
 
@@ -1229,111 +547,7 @@ function normalizeArabicTypos(value) {
   return normalized.replace(/[\p{L}\p{M}]+/gu, word => corrections[word] || word);
 }
 
-// Detect severe token fragmentation in Arabic model output. This is a display
-// safety check, not a semantic-quality or factuality guarantee.
-function limitedPublicReply(value) {
-  const raw = String(value || "").trim();
-  const text = raw.toLowerCase().normalize("NFKC")
-    .replace(/[\u064B-\u065F\u0670\u0640]/gu, "")
-    .replace(/[أإآ]/gu, "ا").replace(/ى/gu, "ي").replace(/ة/gu, "ه")
-    .replace(/[؟?!.,،؛:()[\]{}"'«»]/gu, " ")
-    .replace(/\s+/gu, " ").trim();
-  const oneWord = text.split(" ").filter(Boolean).length === 1;
-  const has = pattern => pattern.test(text);
-
-  // Resolve retrieval intent before learning: questions must never overwrite facts.
-  const asksProject = has(/(اسم مشروعي|اسم المشروع)/u);
-  const asksTestWord = has(/(كلم(?:ة|ه) الاختبار|رمز الاختبار)/u);
-  const asksLogoColor = has(/(لون شعاره|لون الشعار)/u);
-  const isQuestion = /[؟?]/u.test(raw)
-    || /^(?:ما|ماذا|مين|من|هل|كيف|لماذا|ليه|ازاي)(?:\s|$)/u.test(text)
-    || /(?:اخبرتك|قلت لك|سبق وقلت)/u.test(text);
-
-  if (isQuestion && (asksProject || asksTestWord || asksLogoColor)) {
-    const answers = [];
-    if (asksProject) answers.push(jon2SessionFacts.projectName ? "اسم المشروع: " + jon2SessionFacts.projectName : "اسم المشروع: لم تخبرني به في هذه الجلسة");
-    if (asksTestWord) answers.push(jon2SessionFacts.testWord ? "كلمة الاختبار: " + jon2SessionFacts.testWord : "كلمة الاختبار: لم تخبرني بها في هذه الجلسة");
-    if (asksLogoColor) answers.push(jon2SessionFacts.logoColor ? "لون الشعار: " + jon2SessionFacts.logoColor : "لون الشعار: لم تخبرني به في هذه الجلسة");
-    return (lang === "ar" ? "رد Jon2 المحدود بالقواعد: " : "Jon2 limited rule-based reply: ") + answers.join("؛ ");
-  }
-
-  // Small, explicit session facts: local to this browser and this chat session.
-  // This is deterministic rule-based memory, not semantic understanding.
-  const factPatterns = [
-    ["projectName", /(?:اسم مشروعي|اسم المشروع)\s+(?:هو|:)?\s*([^،,.;؟!?]+)/u],
-    ["testWord", /(?:كلمة الاختبار|رمز الاختبار)\s+(?:هي|هو|:)?\s*([^،,.;؟!?]+)/u],
-    ["logoColor", /(?:لون شعاره|لون الشعار)\s+(?:هو|هي|:)?\s*([^،,.;؟!?]+)/u]
-  ];
-  const learned = [];
-  if (!isQuestion) {
-    for (const [key, pattern] of factPatterns) {
-      const match = raw.match(pattern);
-      if (match && match[1] && match[1].trim()) {
-        jon2SessionFacts[key] = match[1].trim().slice(0, 120);
-        learned.push(key);
-      }
-    }
-  }
-  if (learned.length) {
-    saveState();
-    const labels = { projectName: "اسم المشروع", testWord: "كلمة الاختبار", logoColor: "لون الشعار" };
-    const saved = learned.map(key => labels[key]).join(" و");
-    return (lang === "ar" ? "رد Jon2 المحدود بالقواعد: حفظت " + saved + " في ذاكرة هذه الجلسة على هذا المتصفح. يمكنك سؤالي عنها لاحقًا. هذه ذاكرة محلية وليست ذاكرة مشتركة بين الأجهزة." : "Jon2 limited rule-based reply: I saved " + learned.join(", ") + " in this browser session. This is local memory, not shared across devices.");
-  }
-
-  let reply;
-
-  if (has(/(^| )(مرحبا|مرحباً|اهلا|السلام عليكم|سلام|هاي|hello|hi)( |$)/u)) {
-    reply = lang === "ar"
-      ? "أهلًا بيك! أنا Jon2. سعيد إنك بتكلمني. تقدر تكتب كلمة أو سؤال، ولو المعنى مش واضح هطلب منك توضيح."
-      : "Hello! I’m Jon2. You can send a word or a question; if the meaning is unclear, I’ll ask you to clarify.";
-  } else if (has(/(^| )(صباح الخير|صباحو)( |$)/u)) {
-    reply = lang === "ar" ? "صباح النور! أتمنى يكون يومك جميل. تحب نتكلم عن إيه؟" : "Good morning! What would you like to talk about?";
-  } else if (has(/(^| )(مساء الخير|مساء النور)( |$)/u)) {
-    reply = lang === "ar" ? "مساء النور! أنا معاك. تحب نبدأ بإيه؟" : "Good evening! What shall we start with?";
-  } else if (has(/(^| )(مين انت|من انت|اسمك|who are you|your name)( |$)/u)) {
-    reply = lang === "ar"
-      ? "أنا Jon2، مشروع مساعد ذكاء اصطناعي مستقل قيد التطوير. الرد الحالي محدود بالقواعد وليس صادرًا من النموذج الأصلي."
-      : "I’m Jon2, an independent AI assistant project in development. This reply is rule-based, not generated by the original model.";
-  } else if (has(/(^| )(بتعمل ايه|تقدر تعمل|ماذا تستطيع|قدراتك|what can you do)( |$)/u)) {
-    reply = lang === "ar"
-      ? "حاليًا أقدر أتعامل مع التحيات والكلمات القصيرة وبعض الأسئلة المحددة، وأطلب توضيحًا عند الغموض. الفهم والاستدلال المفتوحان ما زالا قيد التطوير."
-      : "I can handle greetings, short words, and some defined questions, and ask for clarification when unclear. Open-ended reasoning is still in development.";
-  } else if (has(/(^| )(شكرا|متشكر|متشكره|thanks|thank you)( |$)/u)) {
-    reply = lang === "ar" ? "العفو! سعيد بالكلام معاك." : "You’re welcome! Glad to chat with you.";
-  } else if (has(/(^| )(تمام|كويس|حلو|جميل|great|good|okay|ok)( |$)/u)) {
-    reply = lang === "ar" ? "جميل 😊 تحب نكمل في إيه؟" : "Great 😊 What would you like to discuss next?";
-  } else if (has(/(^| )(عامل ايه|ازيك|كيف حالك|اخبارك)( |$)/u)) {
-    reply = lang === "ar" ? "أنا جاهز أساعدك 😊 وإنت عامل إيه؟" : "I’m ready to help 😊 How are you?";
-  } else if (has(/(^| )(نعم|ايوه|أيوه|اه|yes|yeah)( |$)/u)) {
-    reply = lang === "ar" ? "تمام. فهمت إنك موافق. تحب تحدد الخطوة أو الموضوع اللي تقصده؟" : "Got it. What step or topic are you agreeing to?";
-  } else if (has(/(^| )(لا|لأ|مش|no|nope)( |$)/u)) {
-    reply = lang === "ar" ? "ولا يهمك. وضّح لي إيه اللي مش مناسب، وأنا أحاول أعدّل الرد." : "No problem. Tell me what doesn’t fit and I’ll try to adjust.";
-  } else if (has(/(^| )(ليه|لماذا|ازاي|كيف|why|how)( |$)/u)) {
-    reply = lang === "ar" ? "سؤالك محتاج نعرف المقصود. تقصد: ليه إيه؟ اكتب الموضوع أو الجملة وأنا أوضح لك." : "I need the subject to answer. What are you asking why or how about?";
-  } else if (has(/(^| )(مساعدة|ساعدني|help)( |$)/u)) {
-    reply = lang === "ar" ? "أكيد. أنا سامعك. اكتب المشكلة أو الهدف، حتى لو بكلمة واحدة، ونبدأ بتوضيحها خطوة خطوة." : "Of course. Tell me the problem or goal, even in one word, and we’ll clarify it step by step.";
-  } else if (has(/(^| )(ذكاء|الذكاء)( |$)/u)) {
-    reply = lang === "ar" ? "الذكاء هو القدرة على التعلّم والفهم واستخدام المعرفة لحل المشكلات. هل تقصد الذكاء البشري أم الاصطناعي؟" : "Intelligence is the ability to learn, understand, and use knowledge to solve problems. Do you mean human or artificial intelligence?";
-  } else if (has(/(^| )(ماء|الماء)( |$)/u)) {
-    reply = lang === "ar" ? "الماء سائل أساسي لحياة الإنسان والكائنات الحية. هل تريد معرفة فوائده أم خواصه؟" : "Water is essential for human and other life. Would you like to know its benefits or properties?";
-  } else if (has(/(^| )(حب|الحب)( |$)/u)) {
-    reply = lang === "ar" ? "الحب شعور بالاهتمام والمودة والارتباط. هل تقصد الحب بين الناس أم معنى الكلمة عمومًا؟" : "Love is a feeling of care, affection, and connection. Do you mean romantic love or the general idea?";
-  } else if (oneWord) {
-    reply = lang === "ar"
-      ? "وصلتني كلمة «" + raw + "». أقدر أساعدك فيها، لكن محتاج أعرف تقصد معناها، ولا عايز معلومات عنها، ولا بتستخدمها في جملة؟"
-      : "I received “" + raw + "”. Would you like its meaning, information about it, or help using it in a sentence?";
-  } else if (has(/(^| )(حالتك|حالة المشروع|هل انت جاهز|جاهز|status)( |$)/u)) {
-    reply = lang === "ar"
-      ? "المحادثة العامة تعمل بالوضع المحدود. النموذج الأصلي لم يُعتمد بعد للإجابات العامة، ولا نستخدم نموذجًا خارجيًا."
-      : "Public chat is running in limited mode. The original model is not approved for public answers yet, and no external model is used.";
-  } else {
-    reply = lang === "ar"
-      ? "فهمت رسالتك بشكل مبدئي. أقدر أتعامل مع بعض الكلمات والعبارات المحددة، لكن لا أريد أخمّن قصدك. ممكن توضح المطلوب أو تكتب مثالًا؟"
-      : "I partly understood your message. I can handle some defined words and phrases, but I don’t want to guess. Could you clarify or give an example?";
-  }
-  return (lang === "ar" ? "رد Jon2 المحدود بالقواعد: " : "Jon2 limited rule-based reply: ") + reply;
-}
+// Reject severely fragmented Arabic output before displaying original-model replies.
 function isJon2ReplyDisplayable(answer) {
   if (typeof answer !== "string" || !answer.trim()) return false;
   const text = answer.trim();
@@ -1362,16 +576,35 @@ document.getElementById("form").addEventListener("submit", async event => {
   saveState();
 
   if (localRuntimeReady && window.JON2_LOCAL_CLIENT) {
-    // The original checkpoint is still under quality review. Keep it out of
-    // public answer generation; use the transparent limited reply path instead.
-    addMessage(limitedPublicReply(value), "assistant");
+    chatBusy = true;
+    syncChatControls();
+    send.setAttribute("aria-busy", "true");
+    try {
+      const history = chatMessages.slice(0, -1)
+        .filter(item => item && typeof item.text === "string" && item.text.trim())
+        .slice(-8)
+        .map(item => ({ role: item.kind === "user" ? "user" : "assistant", content: normalizeArabicTypos(item.text).slice(0, 2000) }));
+      const result = await window.JON2_LOCAL_CLIENT.generate(normalizedValue, history);
+      if (typeof result.answer !== "string" || !result.answer.trim() || result.qualityPassed !== true || !isJon2ReplyDisplayable(result.answer)) {
+        throw new Error("Original Jon2 output did not pass its Arabic output checks.");
+      }
+      addMessage(result.answer.trim(), "assistant");
+    } catch (error) {
+      addMessage(translations[lang].offlineChatUnavailable, "bot");
+      console.warn("Original Jon2 local inference failed.", error);
+    } finally {
+      chatBusy = false;
+      syncChatControls();
+      send.removeAttribute("aria-busy");
+      if (chatReady) input.focus();
+    }
     return;
   }
 
   if (!API_BASE_URL) {
     chatBusy = true;
     syncChatControls();
-    addMessage(limitedPublicReply(value), "assistant");
+    addMessage(translations[lang].offlineChatUnavailable, "bot");
     apiStatusKey = "offline";
     document.getElementById("status").textContent = translations[lang].offline;
     updateChatNote();
@@ -1448,7 +681,6 @@ document.getElementById("form").addEventListener("submit", async event => {
 });
 
 loadSavedState();
-initializeChatHistory();
 setLang(lang);
 updateChatNote();
 syncChatControls();
@@ -1590,150 +822,13 @@ window.addEventListener("pageshow", () => {
 });
 </script>
 
-
-<script>
-(() => {
-  "use strict";
-  const storageKey = "jon2_user_api_key";
-  const input = document.getElementById("jon2ApiKeyInput");
-  const saveButton = document.getElementById("jon2ApiSave");
-  const clearButton = document.getElementById("jon2ApiClear");
-  const status = document.getElementById("jon2KeyStatus");
-  if (!input || !saveButton || !clearButton || !status) return;
-
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      input.value = saved;
-      status.textContent = "يوجد مفتاح محفوظ محليًا في هذا المتصفح.";
-    }
-  } catch {
-    status.textContent = "تعذر الوصول إلى التخزين المحلي في هذا المتصفح.";
-  }
-
-  // Do not intercept paste or input events: allow Safari's native paste behavior.
-  saveButton.addEventListener("click", () => {
-    const value = input.value.trim();
-    if (!value) {
-      status.textContent = "الخانة فارغة. الصق المفتاح أولًا.";
-      input.focus();
-      return;
-    }
-    try {
-      localStorage.setItem(storageKey, value);
-      status.textContent = "تم حفظ المفتاح محليًا في هذا المتصفح فقط.";
-    } catch {
-      status.textContent = "تعذر حفظ المفتاح. تحقق من إعدادات Safari.";
-    }
-  });
-
-  clearButton.addEventListener("click", () => {
-    try {
-      localStorage.removeItem(storageKey);
-      input.value = "";
-      status.textContent = "تم حذف المفتاح من التخزين المحلي.";
-      input.focus();
-    } catch {
-      status.textContent = "تعذر حذف المفتاح من التخزين المحلي.";
-    }
-  });
-})();
-</script>
-
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    location.reload();
-  }, { once: true });
-  window.addEventListener("load", async () => {
-    try {
-      const registration = await navigator.serviceWorker.register("./service-worker.js", {
-        scope: "./",
-        updateViaCache: "none"
-      });
-      await registration.update();
-    } catch (error) {
-      console.warn("Jon2 offline shell registration/update failed:", error);
-    }
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch(error => console.warn("Jon2 offline shell registration failed:", error));
   });
 }
 </script>
-
-<script>
-(function(){
- const sidebar=document.getElementById('jon2Sidebar');
- const menu=document.getElementById('j2MenuToggle');
- const buttons=[...document.querySelectorAll('[data-j2-view]')];
- const views=['assistant','search','tools','videoStudio','imageStudio','voiceStudio','automationStudio','jon2ApiSettings'];
- function showView(id){
-   document.body.classList.toggle('j2-chat-viewport',id==='assistant');
-   views.forEach(name=>{const el=document.getElementById(name);if(el)el.classList.toggle('j2-active',name===id)});
-   buttons.forEach(btn=>btn.classList.toggle('active',btn.dataset.j2View===id));
-   if(sidebar)sidebar.classList.remove('open');
-   if(id==='assistant')window.scrollTo(0,0);
- }
- buttons.forEach(btn=>btn.addEventListener('click',()=>showView(btn.dataset.j2View)));
- document.getElementById('j2NewChat')?.addEventListener('click',()=>{
-   showView('assistant');
-   window.JON2_NEW_CHAT?.();
- });
- menu?.addEventListener('click',()=>sidebar?.classList.toggle('open'));
- document.addEventListener('click',e=>{
-   if(window.innerWidth<=760 && sidebar?.classList.contains('open') &&
-      !sidebar.contains(e.target) && e.target!==menu) sidebar.classList.remove('open');
- });
-
- // Keep creator-project data local to this browser; no network upload or publishing.
- const studioIds=['studioProjectName','studioIdea','studioGenre','studioAudience','studioDuration','studioLanguage','studioStoryTitle','studioScript','studioVisualStyle','studioVoice','studioTone','studioVoiceText','studioYTTitle','studioYTDescription','studioYTTags','studioYTPrivacy'];
- const studioKey='jon2_creator_project_draft_v1';
- const draftStatus=document.getElementById('studioDraftStatus');
- function saveStudioDraft(){
-   const data={};
-   studioIds.forEach(id=>{const el=document.getElementById(id);if(el)data[id]=el.value;});
-   try{localStorage.setItem(studioKey,JSON.stringify(data));if(draftStatus){draftStatus.textContent='تم حفظ مسودة المشروع على هذا الجهاز فقط. لم يتم توليد أو رفع أي ملف.';draftStatus.classList.add('ok');}}
-   catch(e){if(draftStatus)draftStatus.textContent='تعذر الحفظ المحلي في هذا المتصفح.';}
- }
- try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');studioIds.forEach(id=>{const el=document.getElementById(id);if(el&&typeof saved[id]==='string')el.value=saved[id];});if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
- document.getElementById('studioSaveDraft')?.addEventListener('click',saveStudioDraft);
- document.getElementById('studioClearDraft')?.addEventListener('click',()=>{
-   studioIds.forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-   try{localStorage.removeItem(studioKey);}catch(e){}
-   if(draftStatus){draftStatus.textContent='تم مسح المسودة المحلية.';draftStatus.classList.remove('ok');}
- });
- studioIds.forEach(id=>document.getElementById(id)?.addEventListener('change',saveStudioDraft));
- showView('assistant');
-})();
-</script>
-
-
-<script>
-/* Keep the chat frame anchored below the header; lift only its bottom edge above the iPhone keyboard. */
-(function () {
-  const root = document.documentElement;
-  const viewport = window.visualViewport;
-
-  function syncJon2KeyboardInset() {
-    if (!viewport) {
-      root.style.setProperty("--j2-keyboard-inset", "0px");
-      return;
-    }
-    const keyboardInset = Math.max(
-      0,
-      window.innerHeight - viewport.height - viewport.offsetTop
-    );
-    root.style.setProperty("--j2-keyboard-inset", keyboardInset + "px");
-  }
-
-  syncJon2KeyboardInset();
-  if (viewport) {
-    viewport.addEventListener("resize", syncJon2KeyboardInset, { passive: true });
-    viewport.addEventListener("scroll", syncJon2KeyboardInset, { passive: true });
-  }
-  window.addEventListener("resize", syncJon2KeyboardInset, { passive: true });
-})();
-</script>
-
-<script type="module" id="jon2VoiceEngineModule" src="./voice-engine.js?v=24"></script>
-<script src="./voice-ui-guard.js?v=1"></script>
 </body>
 </html>
