@@ -1,0 +1,65 @@
+# Jon2 Browser Session Security Design
+
+Status: design decision only; implementation and deployment are not approved by this document.
+
+## Current verified architecture
+
+- The browser frontend has used GitHub Pages at `https://jonkabeel-star.github.io`.
+- The Worker API is hosted on a separate `workers.dev` origin.
+- The Worker currently accepts requests without an Origin header and allows a small CORS origin list.
+- D1 contains `jon2_api_keys` and `jon2_sessions` in the isolated test database.
+- The Worker does not currently implement browser sessions, one-time link grants, CSRF validation, or session revocation.
+- The original Jon2 chat runtime remains disconnected; this work must not imply otherwise.
+
+## Security decision
+
+Do not implement an HttpOnly browser-session cookie directly between the GitHub Pages origin and the `workers.dev` origin.
+
+Those are cross-site origins. Browser third-party-cookie restrictions, including Safari privacy protections, can prevent the cookie from being stored or sent. CORS configuration does not solve cookie partitioning or third-party-cookie blocking.
+
+Do not work around this by putting a long-lived API key or session bearer token in localStorage, sessionStorage, page JavaScript, query strings, or URLs.
+
+## Required browser/API topology
+
+Before implementing browser sessions, provide a same-origin API path for the browser:
+
+1. Browser loads the Jon2 application from a single first-party origin.
+2. Browser calls `/api/*` on that same origin.
+3. A server-side Cloudflare Pages Function (or equivalent same-origin server-side proxy) forwards the request to the isolated Worker.
+4. The browser receives a host-only, Secure, HttpOnly session cookie from the same origin.
+5. The server-side proxy forwards only the required request data and does not expose the Worker admin secret or permanent API key to browser code.
+
+The current GitHub Pages site cannot itself run Pages Functions. A Pages-hosted frontend/API gateway would need to become the actual browser origin, or a verified same-site custom-domain arrangement must be established first. Do not silently switch the user's official live site.
+
+## Session policy after same-origin routing exists
+
+- One-time link grant: cryptographically random, single-use, maximum 5-minute lifetime; store only a SHA-256 digest; consume atomically.
+- Browser session: 30-day absolute lifetime, with a separately specified idle timeout and rotation policy before implementation.
+- Cookie: host-only, `Secure`, `HttpOnly`, and an appropriate `SameSite` setting; never set a broad Domain attribute.
+- CSRF: synchronizer token bound to the session; require it for state-changing requests; validate Origin against an exact allowlist.
+- Revocation: every authenticated request must verify that the session is active, unexpired, and attached to an active, unexpired API key. Revoking a key invalidates its sessions.
+- Identity: derive the key/user identity exclusively from the validated server-side session; never trust a browser-supplied user or key ID.
+- Responses: `Cache-Control: no-store`; do not log raw link grants, cookies, session tokens, CSRF tokens, or API keys.
+
+## Required tests before any deployment
+
+1. Link grant expires after 5 minutes.
+2. Link grant can be consumed only once, including concurrent redemption attempts.
+3. Session cookie is HttpOnly, Secure, host-only, and has the intended SameSite policy.
+4. Session expires at the absolute deadline.
+5. Session rotation invalidates the previous token.
+6. Logout revokes the current session.
+7. API-key revocation invalidates all sessions attached to that key.
+8. Missing, invalid, or cross-origin Origin is rejected for browser-authenticated operations.
+9. Missing or incorrect CSRF token is rejected for state-changing operations.
+10. Two different keys cannot read, overwrite, or delete each other's memory.
+11. Safari on a real iPhone accepts, stores, sends, and clears the cookie through the actual frontend origin.
+12. Production D1, production KV, the production Worker, and the original model files remain untouched during all tests.
+
+## Explicit non-goals
+
+- No production deployment.
+- No merge of the draft pull request.
+- No change to the official GitHub Pages URL.
+- No modification of `cloudflare/worker.js` until the same-origin route is selected and testable.
+- No claim that login, sessions, Safari, memory-to-model integration, or Jon2 inference are working until independently tested.
