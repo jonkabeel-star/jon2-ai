@@ -18,7 +18,7 @@ function fixture() {
         bind(...args) { values = args; return this; },
         async run() {
           if (sql.startsWith("INSERT INTO jon2_api_keys")) {
-            const [id, hash, prefix, label, scopes, , created, expires] = values;
+            const [id, hash, prefix, label, scopes, created, expires] = values;
             keys.set(hash, { id, key_prefix: prefix, label, scopes_json: scopes,
               status: "active", created_at: created, expires_at: expires });
             return { meta: { changes: 1 } };
