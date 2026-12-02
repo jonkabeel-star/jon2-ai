@@ -282,7 +282,7 @@ def health():
         "search_server_configured": bool(os.getenv("JON2_SEARXNG_URL", "").strip()),
         "knowledge_cache": "sqlite",
         "knowledge_cache_ttl_seconds": 21600,
-        "memory_retrieval": "arabic_normalized_bm25_lexical",
+        "memory_retrieval": "disabled_until_authenticated_user_ownership_is_enforced",
         "memory_recent_context_turns": 8,
         "memory_long_term_scan_limit": 200,
     }
@@ -414,21 +414,28 @@ def model_profile(profile_name: str):
         raise HTTPException(status_code=404, detail=str(error))
 
 
+def _memory_auth_unavailable():
+    # SQLite sessions are currently keyed only by a caller-supplied UUID.
+    # Until the account service can verify a server-side user session and bind
+    # every memory row to that user, exposing these routes would permit
+    # unauthorized reads/deletions by anyone who obtains a session identifier.
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "error": "memory_auth_not_integrated",
+            "message": "الذاكرة السحابية متوقفة مؤقتًا حتى ربطها بحساب موثّق.",
+        },
+    )
+
+
 @app.get("/api/memory/{session_id}")
 def memory_status(session_id: str):
-    try:
-        return {"project": "Jon2 AI", **chat_memory.session_stats(session_id)}
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error))
+    _memory_auth_unavailable()
 
 
 @app.delete("/api/memory/{session_id}")
 def clear_memory(session_id: str):
-    try:
-        chat_memory.clear_session(session_id)
-        return {"project": "Jon2 AI", "cleared": True}
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error))
+    _memory_auth_unavailable()
 
 
 @app.post("/api/knowledge/search")
@@ -483,12 +490,11 @@ def chat(request: ChatRequest):
         )
 
     try:
+        # Keep the request stateless until a verified account session is
+        # connected to a user-owned memory store. Browser-provided history is
+        # context only; a caller-supplied UUID is not proof of ownership.
         history = [item.model_dump() for item in request.history]
         memories = []
-        if request.session_id:
-            # Conversation history is context only; every new answer is generated anew.
-            history = chat_memory.recent_messages(request.session_id, limit=8)
-            memories = chat_memory.relevant_memories(request.session_id, message, limit=4)
 
         # Retrieve source material for factual questions; the original Jon2
         # checkpoint remains the only generator of conversational answers.
@@ -520,15 +526,13 @@ def chat(request: ChatRequest):
         if not experimental_mode and not validate_generated_answer(reply):
             raise RuntimeError("original-model output failed Arabic surface checks")
 
-        # Experimental outputs are deliberately not saved as long-term memory.
-        if request.session_id and not experimental_mode:
-            chat_memory.add_exchange(request.session_id, message, reply)
+        # No server-side memory writes until authenticated ownership is enforced.
 
         return {
             "project": "Jon2 AI",
             "reply": reply,
             "memory_used": bool(memories),
-            "session_id": request.session_id,
+            "session_id": None,
             "response_mode": "jon2_original_experimental" if experimental_mode and not _public_release_ready() else "jon2_original_model_with_source_retrieval",
             "experimental": bool(experimental_mode and not _public_release_ready()),
             "knowledge_sources": knowledge_sources,
