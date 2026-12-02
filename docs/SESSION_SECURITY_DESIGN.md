@@ -123,3 +123,54 @@ single-use login grant:
 Do not implement grant issuance until the owner approves how the trusted admin
 will request and securely deliver a one-time login link. Typing a permanent API
 key into a browser login form is not the default because page JavaScript can read it.
+
+
+## Local Safari model restore audit (2026-12-02)
+
+A source inspection of `index.html`, `pocket/jon2-safari-client.js`,
+`pocket/jon2-safari-bundle.js`, and `ai_engine/export_safari_bundle.py`
+found the following:
+
+- The browser restore path reads a record named
+  `original-jon2-v1` from IndexedDB database `jon2-private-model`.
+- It checks the pinned original checkpoint SHA-256
+  `edf96971187f93642f36282e270c2d2f3a6db39565b30d7898e856a49e0eaec2`
+  and Safari weights SHA-256
+  `814f39f3a02e66cdd387efaa09e6000f0f5ee42f67fae4a3207c7f6e14e94884`.
+- The restore path starts the local Web Worker only after both hashes and the
+  bundle structure pass validation.
+- A `saveJon2Bundle(bundle)` IndexedDB writer exists, but this source version
+  has no call site that supplies and saves a bundle. No automatic secure
+  provisioning/download path was found in the inspected `index.html`.
+- The browser loader expects a converted `jon2-safari-f32-v1` manifest plus
+  `weights.bin`; it cannot load the raw PyTorch `.pt` checkpoint directly.
+- The repository exporter can convert a compatible original `.pt` file, and
+  the private export notebook pins both checkpoint and Safari weights hashes.
+  Repository source alone does not prove that the export notebook has been run
+  or that a matching private bundle is currently available to the browser.
+- The public chat path deliberately does not call local inference while the
+  checkpoint remains under quality review. A successful worker load is not
+  equivalent to approval for public chat or acceptable Arabic answer quality.
+
+### Required next steps (no file picker, no production changes)
+
+1. Confirm the private Safari bundle exists and that its manifest and weights
+   match both pinned hashes. Do not expose the bundle or its hashes publicly.
+2. Decide on a same-origin, authenticated delivery path from the isolated
+   Cloudflare Pages Preview to the browser. It must not expose a permanent API
+   key, admin secret, or public model URL.
+3. Implement download-to-IndexedDB only after the session and delivery route
+   are secured; verify bytes and hashes before saving, then let the existing
+   restore path load the worker.
+4. Test persistence and restore on real Safari/iPhone, then separately test
+   local inference. Keep the public quality/release gate closed until human
+   review.
+5. Do not merge PR #217, switch the official GitHub Pages origin, or touch
+   Production as part of this work.
+
+The exact UI sentence observed by the owner must be compared with the deployed
+HTML version: the inspected branch currently contains a "no local model is
+saved" message when the IndexedDB record is absent. If the live page instead
+reports that a local copy exists, the deployed page and this branch may differ;
+verify the active deployment source before treating that message as a storage
+fact.
