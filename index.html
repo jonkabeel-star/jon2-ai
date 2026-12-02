@@ -1597,7 +1597,12 @@ function restoreJon2Model() {
           weightsSha256: WEIGHTS_SHA256
         };
         const downloadedClient = await startJon2Client(new Blob([manifestText]),new Blob([weightsBuffer]));
-        await saveJon2Bundle(saved);
+        try {
+          await saveJon2Bundle(saved);
+        } catch (storageError) {
+          downloadedClient.close();
+          throw storageError;
+        }
         activateJon2Client(downloadedClient);
         status.textContent = localText("تم التحقق من العقل الأصلي وتشغيله وحفظه محليًا على هذا الجهاز.","Original Jon2 was verified, started, and saved locally on this device.");
         return true;
