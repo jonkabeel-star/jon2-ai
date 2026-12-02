@@ -63,3 +63,26 @@ The current GitHub Pages site cannot itself run Pages Functions. A Pages-hosted 
 - No change to the official GitHub Pages URL.
 - No modification of `cloudflare/worker.js` until the same-origin route is selected and testable.
 - No claim that login, sessions, Safari, memory-to-model integration, or Jon2 inference are working until independently tested.
+
+
+## Deployment inspection (2026-12-02)
+
+A repository inspection found an existing Pages Functions-style entrypoint:
+
+`functions/api/[[path]].js`
+
+It imports `cloudflare/worker.js` and forwards the incoming request to `jon2Worker.fetch(context.request, context.env)`.
+
+However, the checked-in `.github/workflows/pages.yml` builds a GitHub Pages artifact and deploys it with `actions/deploy-pages@v4`. That workflow does not deploy Cloudflare Pages Functions. Therefore, the existence of `functions/api/[[path]].js` in the repository is not evidence that this proxy is active on the live GitHub Pages site.
+
+The repository also contains references to a Cloudflare Pages site, but the active Cloudflare Pages project configuration and deployment settings have not been verified in this inspection.
+
+### Required next verification
+
+- Identify the exact Cloudflare Pages project connected to this repository and its production branch.
+- Verify whether it is configured to deploy the `functions/` directory and whether its environment has the required D1/KV bindings.
+- Verify whether its deployed URL is the same first-party origin intended for the browser application.
+- Do not change the GitHub Pages workflow or switch the official live site as part of this verification.
+- Do not deploy the existing Pages Function until its bindings and isolated test configuration are confirmed.
+
+Until those checks are complete, the same-origin session gateway is a candidate architecture, not an active service.
