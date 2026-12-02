@@ -86,3 +86,40 @@ The repository also contains references to a Cloudflare Pages site, but the acti
 - Do not deploy the existing Pages Function until its bindings and isolated test configuration are confirmed.
 
 Until those checks are complete, the same-origin session gateway is a candidate architecture, not an active service.
+
+
+## Preview gateway verification (2026-12-02)
+
+The isolated Cloudflare Pages Preview deployment at
+`https://b1874e4f.jon2-ai.pages.dev` returned:
+
+```json
+{"project":"Jon2 Cloud","status":"ready","d1_ready":true,"kv_ready":true,"diagnostic":"read_only_binding_check"}
+```
+
+The repository contains `functions/api/[[path]].js`, which forwards same-origin
+`/api/*` requests to the Worker. The successful Preview storage-health response
+confirms that this Pages Function path is active in that Preview deployment and
+can access the configured Preview D1/KV bindings. This is not evidence that the
+GitHub Pages production site runs Pages Functions, nor that browser sessions work.
+
+The Pages Preview hostname is a suitable isolated candidate origin for browser
+session testing. Before browser tests, the Worker must allow that exact Preview
+origin through environment configuration; do not add a wildcard for all
+`*.jon2-ai.pages.dev` hosts. Production origin allowlists must remain unchanged.
+
+## Authentication bootstrap decision still required
+
+A browser session must be bootstrapped without exposing the permanent API key or
+admin master secret to page JavaScript. The proposed method is an admin-created,
+single-use login grant:
+- Generate the grant only from a trusted server-side/admin context.
+- Store only its SHA-256 digest, bind it to one API-key identity, and expire it
+  within five minutes.
+- Redeem it once through the same-origin Pages Function, set the HttpOnly cookie,
+  and immediately remove the grant from the browser address bar.
+- Never put the master secret or permanent API key in the login URL or frontend.
+
+Do not implement grant issuance until the owner approves how the trusted admin
+will request and securely deliver a one-time login link. Typing a permanent API
+key into a browser login form is not the default because page JavaScript can read it.
