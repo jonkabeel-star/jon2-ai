@@ -35,11 +35,11 @@ Do not configure these values until the bundle has actually been exported and up
 ## Deployment and verification sequence
 
 1. Configure an Access self-hosted application for the exact route and allow only the owner's identity. Keep the rest of the site public.
-2. Configure all variables/secrets in the Pages Preview environment only, then deploy a Preview.
-3. Verify unauthenticated requests receive 403/Access login; authenticated non-owner requests receive 403; owner requests receive the exact approved manifest and weights.
-4. Verify wrong audience, wrong issuer, expired JWT, missing JWT, changed manifest hash, wrong byte length, oversized files, missing Blob objects, and Blob upstream failures all fail closed.
-5. Integrate automatic Safari download only after these endpoint checks pass. Verify SHA-256 again in the Safari client, store in IndexedDB, reload from IndexedDB, and run real generation on Safari.
-6. The Preview page now attempts an authenticated same-origin download when IndexedDB has no saved bundle, verifies the manifest metadata and then delegates the binary SHA-256 and tensor checks to the Safari loader. It stores the bundle in IndexedDB only after the loader reports ready. Keep chat release disabled until original-model inference and independent Arabic quality review pass.
+2. Export the original checkpoint using the reviewed exporter; independently record the manifest, weights hash, exact byte length, and private Blob pathname.
+3. Configure all variables/secrets in the Pages Preview environment only, then deploy a Preview.
+4. Verify unauthenticated requests receive 403/Access login; authenticated non-owner requests receive 403; owner requests receive the exact approved manifest and weights.
+5. Verify wrong audience, wrong issuer, expired JWT, missing JWT, changed manifest hash, wrong byte length, oversized files, missing Blob objects, and Blob upstream failures all fail closed.
+6. Exercise the already-implemented Preview Safari auto-download: verify client-side loading, IndexedDB persistence, reload from IndexedDB, and real generation on Safari. Keep chat release disabled until original-model inference and independent Arabic quality review pass.
 
 ## Current limitations
 
