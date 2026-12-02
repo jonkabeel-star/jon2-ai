@@ -1,0 +1,23 @@
+name: Jon2 Flow Studio Checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'flow-studio.html'
+      - 'tests/flow-studio-static.test.mjs'
+      - '.github/workflows/jon2-flow-studio-checks.yml'
+  push:
+    branches: [feat/jon2-flow-studio-mvp]
+    paths:
+      - 'flow-studio.html'
+      - 'tests/flow-studio-static.test.mjs'
+      - '.github/workflows/jon2-flow-studio-checks.yml'
+jobs:
+  flow-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/flow-studio-static.test.mjs
