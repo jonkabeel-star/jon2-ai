@@ -12,7 +12,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">J2</div><div><strong>Jon2 Flow Studio</strong><div class="sub">منشئ تدفقات العمل والأتمتة</div></div></div>
-<div class="actions"><button class="btn" id="newFlow">تدفق جديد</button><button class="btn" id="exportFlow">تصدير JSON</button><button class="btn" id="importFlow">استيراد JSON</button><button class="btn primary" id="saveFlow">حفظ</button><button class="btn primary" id="runFlow">▶ تشغيل تجريبي</button></div></header>
+<div class="actions"><button class="btn" id="newFlow">تدفق جديد</button><button class="btn" id="exportFlow">تصدير JSON</button><button class="btn" id="importFlow">استيراد JSON</button><button class="btn primary" id="saveFlow">حفظ محلي</button><button class="btn primary" id="runFlow">▶ تشغيل محلي</button></div></header>
+<section class="panel" style="margin-top:14px"><h2>الاتصال السحابي (تجريبي)</h2><div class="field"><label for="cloudKey">مفتاح Jon2 API — لا يُحفظ في المتصفح</label><input id="cloudKey" type="password" autocomplete="off" placeholder="الصق مفتاح jon2_live_ هنا"></div><div class="toolbar"><button class="btn" id="connectCloud">اتصال</button><button class="btn" id="saveCloud">حفظ سحابي</button><button class="btn" id="refreshCloud">تحديث التدفقات</button><button class="btn" id="loadCloud">تحميل المحدد</button><button class="btn" id="runCloud">تشغيل سحابي</button><button class="btn" id="historyCloud">سجل التشغيل</button></div><div class="field"><label for="cloudFlows">التدفقات المحفوظة على الخادم</label><select id="cloudFlows"><option value="">— لا توجد قائمة محملة —</option></select></div><div class="status" id="cloudStatus">لم يتم الاتصال بعد. المفتاح يبقى في ذاكرة الصفحة الحالية فقط.</div><pre id="cloudLog" class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
 <div class="layout">
 <aside class="panel"><h2>العقد المتاحة</h2><div class="palette">
 <button class="nodepick" data-type="trigger">⚡ تشغيل يدوي<span>بداية التدفق</span></button>
@@ -29,7 +30,11 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 (function(){
 const $=id=>document.getElementById(id), STORE='jon2_flow_studio_v1';
 const labels={trigger:'تشغيل يدوي',text:'إدخال نص',condition:'شرط',transform:'معالجة نص',output:'نتيجة'};
-let flow={id:crypto.randomUUID(),name:'تدفق جديد',nodes:[],edges:[]},selected=null,connectFrom=null;
+let flow={id:crypto.randomUUID(),name:'تدفق جديد',nodes:[],edges:[]},selected=null,connectFrom=null,cloudKey='';
+const API_BASE='https://jon2-ai.jonkabeel.workers.dev';
+function cloudReport(message,error=false){$('cloudStatus').textContent=message;$('cloudStatus').className='status'+(error?' error':'')}
+async function cloudRequest(path,options={}){if(!cloudKey)throw new Error('أدخل مفتاح API أولاً.');const response=await fetch(API_BASE+path,{...options,headers:{'Authorization':'Bearer '+cloudKey,'Content-Type':'application/json',...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||('HTTP '+response.status));return data}
+function showCloud(data){$('cloudLog').textContent=JSON.stringify(data,null,2)}
 const uid=()=>crypto.randomUUID();
 function add(type){const n={id:uid(),type,name:labels[type],value:type==='text'?'مرحباً من Jon2 Flow Studio':type==='condition'?'jon2':type==='transform'?'trim':'',operation:type==='transform'?'trim':''};flow.nodes.push(n);selected=n.id;render()}
 function node(id){return flow.nodes.find(n=>n.id===id)}
@@ -67,6 +72,14 @@ $('deleteNode').onclick=()=>{if(!selected)return;flow.nodes=flow.nodes.filter(n=
 $('exportFlow').onclick=()=>{const blob=new Blob([JSON.stringify(flow,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='jon2-workflow.json';a.click();URL.revokeObjectURL(url)};
 $('importFlow').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=async()=>{try{const f=JSON.parse(await i.files[0].text());if(!f||!Array.isArray(f.nodes)||!Array.isArray(f.edges)||f.nodes.some(n=>!n.id||!labels[n.type])||f.edges.some(e=>!f.nodes.some(n=>n.id===e.from)||!f.nodes.some(n=>n.id===e.to)))throw Error('صيغة التدفق غير صالحة');flow=f;selected=null;render();}catch(e){report('تعذر استيراد الملف: '+e.message,true)}};i.click()};
 $('connectMode').onclick=()=>{if(!selected){alert('اختر عقدة أولاً لإدارة توصيلاتها.');return}renderConnections();$('connections').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('cloudKey').addEventListener('input',e=>{cloudKey=e.target.value.trim()});
+$('connectCloud').onclick=async()=>{try{const data=await cloudRequest('/api/flows');cloudReport('الاتصال ناجح — تم التحقق من صلاحية القراءة.');showCloud({connected:true,workflow_count:data.workflows?.length||0})}catch(e){cloudReport('فشل الاتصال: '+e.message,true)}};
+$('saveCloud').onclick=async()=>{try{const data=await cloudRequest('/api/flows',{method:'POST',body:JSON.stringify({id:flow.id,name:flow.name,graph:{nodes:flow.nodes,edges:flow.edges}})});flow.id=data.workflow.id;cloudReport('تم الحفظ السحابي بنجاح.');showCloud(data);await refreshCloud()}catch(e){cloudReport('تعذر الحفظ السحابي: '+e.message,true)}};
+async function refreshCloud(){const data=await cloudRequest('/api/flows');const sel=$('cloudFlows');sel.innerHTML='';(data.workflows||[]).forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name+' — '+w.id.slice(0,8);sel.append(o)});cloudReport('تم تحميل '+(data.workflows||[]).length+' تدفق سحابي.');showCloud(data)}
+$('refreshCloud').onclick=async()=>{try{await refreshCloud()}catch(e){cloudReport('تعذر تحميل القائمة: '+e.message,true)}};
+$('loadCloud').onclick=async()=>{try{const id=$('cloudFlows').value;if(!id)throw new Error('اختر تدفقاً من القائمة.');const data=await cloudRequest('/api/flows/'+encodeURIComponent(id));flow={id:data.workflow.id,name:data.workflow.name,nodes:data.workflow.graph.nodes,edges:data.workflow.graph.edges};selected=null;render();cloudReport('تم تحميل التدفق إلى المحرر.');showCloud(data.workflow)}catch(e){cloudReport('تعذر تحميل التدفق: '+e.message,true)}};
+$('runCloud').onclick=async()=>{try{const id=$('cloudFlows').value||flow.id;const data=await cloudRequest('/api/flows/'+encodeURIComponent(id)+'/run',{method:'POST',body:'{}'});cloudReport('اكتمل التشغيل السحابي.');showCloud(data)}catch(e){cloudReport('تعذر التشغيل السحابي: '+e.message,true)}};
+$('historyCloud').onclick=async()=>{try{const id=$('cloudFlows').value||flow.id;const data=await cloudRequest('/api/flows/'+encodeURIComponent(id)+'/runs');cloudReport('تم تحميل سجل التشغيل.');showCloud(data)}catch(e){cloudReport('تعذر تحميل السجل: '+e.message,true)}};
 try{const saved=localStorage.getItem(STORE);if(saved){const f=JSON.parse(saved);if(Array.isArray(f.nodes)&&Array.isArray(f.edges))flow=f}}catch(e){}
 render();
 })();
