@@ -1,0 +1,10 @@
+name = "jon2-flow-preview"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-11-06"
+workers_dev = true
+
+[[d1_databases]]
+binding = "JON2_DB"
+database_name = "jon2-flow-preview-db"
+database_id = "0b68392b-4b2a-4ecd-b48a-654b55c23331"
+migrations_dir = "cloudflare/migrations"
