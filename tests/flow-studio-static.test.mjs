@@ -24,3 +24,12 @@ test('Flow Studio rejects invalid graph references and stops cycles', () => {
 test('Flow Studio does not evaluate user-provided code', () => {
   assert.doesNotMatch(html, /\beval\s*\(|new Function\s*\(|\bexec\s*\(/);
 });
+
+test('Flow Studio cloud controls use authenticated API requests without persisting the API key', () => {
+  for (const token of ['connectCloud', 'saveCloud', 'refreshCloud', 'loadCloud', 'runCloud', 'historyCloud', "Authorization':'Bearer '", '/api/flows/']) {
+    assert.ok(html.includes(token), 'Missing cloud integration: ' + token);
+  }
+  assert.ok(html.includes("let flow=") && html.includes("cloudKey=''"));
+  assert.ok(html.includes("type=\"password\""));
+  assert.doesNotMatch(html, /localStorage\\.(?:setItem|getItem)\\(\\s*['"](?:cloudKey|jon2_api_key)/i);
+});
