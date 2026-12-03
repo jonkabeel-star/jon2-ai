@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 const $=id=>document.getElementById(id), STORE='jon2_flow_studio_v1';
 const labels={trigger:'تشغيل يدوي',text:'إدخال نص',condition:'شرط',transform:'معالجة نص',output:'نتيجة'};
 let flow={id:crypto.randomUUID(),name:'تدفق جديد',nodes:[],edges:[]},selected=null,connectFrom=null,cloudKey='';
-const API_BASE='https://jon2-ai.jonkabeel.workers.dev';
+const API_BASE='https://jon2-flow-preview.jonkabeel.workers.dev';
 function cloudReport(message,error=false){$('cloudStatus').textContent=message;$('cloudStatus').className='status'+(error?' error':'')}
 async function cloudRequest(path,options={}){if(!cloudKey)throw new Error('أدخل مفتاح API أولاً.');const response=await fetch(API_BASE+path,{...options,headers:{'Authorization':'Bearer '+cloudKey,'Content-Type':'application/json',...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||('HTTP '+response.status));return data}
 function showCloud(data){$('cloudLog').textContent=JSON.stringify(data,null,2)}
