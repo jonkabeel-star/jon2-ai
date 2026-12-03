@@ -152,6 +152,20 @@ export async function handleFlowRequest(request, env, origin = "") {
       return flowJson({ workflows: result.results || [] }, 200, origin);
     }
 
+    const runsMatch = path.match(/^\\/api\\/flows\\/([0-9a-f-]{36})\\/runs$/i);
+    if (method === "GET" && runsMatch) {
+      const auth = await flowAuth(request, env, "api:read");
+      if (!auth) return flowJson({ error: "unauthorized_or_insufficient_scope" }, 401, origin);
+      const owned = await env.JON2_DB.prepare(
+        "SELECT id FROM jon2_workflows WHERE id = ? AND owner_key_id = ?"
+      ).bind(runsMatch[1], auth.keyId).first();
+      if (!owned) return flowJson({ error: "workflow_not_found" }, 404, origin);
+      const result = await env.JON2_DB.prepare(
+        "SELECT id, status, result_json, created_at FROM jon2_workflow_runs WHERE workflow_id = ? AND owner_key_id = ? ORDER BY created_at DESC LIMIT 50"
+      ).bind(runsMatch[1], auth.keyId).all();
+      return flowJson({ runs: (result.results || []).map(row => ({ ...row, result: JSON.parse(row.result_json) })) }, 200, origin);
+    }
+
     const runMatch = path.match(/^\/api\/flows\/([0-9a-f-]{36})\/run$/i);
     if (method === "POST" && runMatch) {
       const auth = await flowAuth(request, env, "api:write");
