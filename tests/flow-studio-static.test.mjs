@@ -31,5 +31,5 @@ test('Flow Studio cloud controls use authenticated API requests without persisti
   }
   assert.ok(html.includes("let flow=") && html.includes("cloudKey=''"));
   assert.ok(html.includes("type=\"password\""));
-  assert.doesNotMatch(html, /localStorage\\.(?:setItem|getItem)\\(\\s*['"](?:cloudKey|jon2_api_key)/i);
+  assert.ok(!html.includes("localStorage.setItem('cloudKey'") && !html.includes('localStorage.setItem("jon2_api_key"'));
 });
