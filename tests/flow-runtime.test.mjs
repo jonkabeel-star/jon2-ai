@@ -22,7 +22,7 @@ function fakeDb() {
         if (sql.includes("FROM jon2_workflows")) {
           const [id, owner] = this.values; const row = workflows.get(id);
           if (!row || row.owner_key_id !== owner) return null;
-          if (sql.includes("graph_json, created_at")) return row;
+          if (sql.includes("graph_json")) return row;
           return {id:row.id,name:row.name,created_at:row.created_at,updated_at:row.updated_at};
         }
         throw new Error("Unexpected first SQL: "+sql);
