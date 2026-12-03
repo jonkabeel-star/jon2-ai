@@ -152,7 +152,7 @@ export async function handleFlowRequest(request, env, origin = "") {
       return flowJson({ workflows: result.results || [] }, 200, origin);
     }
 
-    const runsMatch = path.match(/^\\/api\\/flows\\/([0-9a-f-]{36})\\/runs$/i);
+    const runsMatch = path.match(/^\/api\/flows\/([0-9a-f-]{36})\/runs$/i);
     if (method === "GET" && runsMatch) {
       const auth = await flowAuth(request, env, "api:read");
       if (!auth) return flowJson({ error: "unauthorized_or_insufficient_scope" }, 401, origin);
