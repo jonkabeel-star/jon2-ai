@@ -11,7 +11,7 @@ test('Flow Studio exposes the required safe MVP node types', () => {
 });
 
 test('Flow Studio supports local save, JSON import/export, and execution', () => {
-  for (const token of ['localStorage.setItem', 'jon2-workflow.json', 'JSON.parse', 'function run()', 'status:\'completed\'']) {
+  for (const token of ['localStorage.setItem', 'jon2-workflow.json', 'JSON.parse', 'function run()', "status:'completed'"]) {
     assert.ok(html.includes(token), 'Missing expected capability: ' + token);
   }
 });
@@ -22,5 +22,5 @@ test('Flow Studio rejects invalid graph references and stops cycles', () => {
 });
 
 test('Flow Studio does not evaluate user-provided code', () => {
-  assert.doesNotMatch(html, /\\beval\\s*\\(|new Function\\s*\\(|\\bexec\\s*\\(/);
+  assert.doesNotMatch(html, /\beval\s*\(|new Function\s*\(|\bexec\s*\(/);
 });
