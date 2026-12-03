@@ -1,49 +1,43 @@
-# Jon2 private Safari bundle delivery (isolated preview)
+# Jon2 private Safari bundle delivery (owner-session preview)
 
-This branch adds a fail-closed Cloudflare Pages Function at:
+This isolated branch replaces Cloudflare Access JWT verification with a Jon2 owner sign-in session. It is not enabled on production.
 
-- `GET /api/private-model/manifest.json`
-- `GET /api/private-model/weights.bin`
+## Routes
 
-It is intentionally not enabled by configuration or production deployment in this change.
+- `POST /api/private-model/login`: validates the owner password and issues a signed session cookie.
+- `GET /api/private-model/session`: reports whether the owner session is valid.
+- `POST /api/private-model/logout`: clears the session cookie.
+- `GET /api/private-model/manifest.json` and `GET /api/private-model/weights.bin`: serve only the two pinned private assets after session validation.
 
-## Trust boundary
+## Preview-only Pages configuration
 
-1. Cloudflare Access must protect the exact path `/api/private-model/*` and require the owner's identity.
-2. The Pages Function independently verifies `Cf-Access-Jwt-Assertion`: RS256 signature against the configured Access JWKS, exact issuer, audience, expiry, not-before, and exact owner email.
-3. The Function fetches only the two fixed asset names from the private Vercel Blob store. The Blob read token exists only as an encrypted Pages Function secret.
-4. The Function returns no-store responses. It never returns or logs the Blob token, the Access assertion, or upstream provider errors.
-5. The original checkpoint SHA-256 is pinned in source. The converted Safari weights SHA-256 and exact byte length must be set as server-side configuration after a verified export.
-6. The manifest must identify the approved original checkpoint and match the separately pinned weights hash and length. The weights response is independently SHA-256 checked before it is sent.
+Add these as encrypted **Secrets** in the Pages project's Preview environment only:
 
-## Required Pages Function settings (Preview only)
+- `JON2_OWNER_PASSWORD`: a unique, randomly generated password of at least 16 characters. Do not reuse an account password.
+- `JON2_SESSION_SECRET`: a separate cryptographically random secret of at least 32 characters.
+- `JON2_BLOB_READ_TOKEN`: private Vercel Blob read token.
 
-Encrypted secrets:
-- `JON2_BLOB_READ_TOKEN`: private Vercel Blob read/write token (never put in GitHub, Pages vars, or browser code).
-- `CF_ACCESS_TEAM_DOMAIN`: e.g. `https://<team-name>.cloudflareaccess.com`.
-- `CF_ACCESS_AUD`: audience tag for the Access application protecting `/api/private-model/*`.
-- `JON2_OWNER_EMAIL`: exact owner email allowed by the route.
+Add these as Preview environment **Variables** only, after the actual export and upload have been independently verified:
 
-Non-secret variables:
-- `JON2_BLOB_STORE_ID`: private Vercel Blob store ID.
-- `JON2_BLOB_PREFIX`: exact folder-like pathname prefix containing the bundle, e.g. `jon2-safari-v1`.
-- `JON2_SAFARI_WEIGHTS_SHA256`: exact SHA-256 from the exported `weights.bin`.
-- `JON2_SAFARI_WEIGHTS_BYTES`: exact byte length from the exported `weights.bin`.
+- `JON2_BLOB_STORE_ID`
+- `JON2_BLOB_PREFIX`
+- `JON2_SAFARI_WEIGHTS_SHA256`
+- `JON2_SAFARI_WEIGHTS_BYTES`
 
-Do not configure these values until the bundle has actually been exported and uploaded. Do not reuse a guessed pathname or hash.
+Never put secrets in GitHub, source files, browser storage, or chat messages. Do not send the secrets to the assistant.
 
-## Deployment and verification sequence
+## Security behavior
 
-1. Configure an Access self-hosted application for the exact route and allow only the owner's identity. Keep the rest of the site public.
-2. Export the original checkpoint using the reviewed exporter; independently record the manifest, weights hash, exact byte length, and private Blob pathname.
-3. Configure all variables/secrets in the Pages Preview environment only, then deploy a Preview.
-4. Verify unauthenticated requests receive 403/Access login; authenticated non-owner requests receive 403; owner requests receive the exact approved manifest and weights.
-5. Verify wrong audience, wrong issuer, expired JWT, missing JWT, changed manifest hash, wrong byte length, oversized files, missing Blob objects, and Blob upstream failures all fail closed.
-6. Exercise the already-implemented Preview Safari auto-download: verify client-side loading, IndexedDB persistence, reload from IndexedDB, and real generation on Safari. Keep chat release disabled until original-model inference and independent Arabic quality review pass.
+- Session cookie is HMAC-SHA256 signed, expires after 8 hours, and uses HttpOnly, Secure, SameSite=Strict.
+- Login requires same-origin POST and JSON; passwords are compared without early-exit string comparison.
+- All auth and asset responses are private/no-store. The owner session is required for each asset request.
+- Only `manifest.json` and `weights.bin` are addressable. The original checkpoint SHA is pinned in source, and the Safari weights are checked against configured SHA-256 and exact byte length.
+- The private Blob token is used only server-side and upstream redirects are rejected.
 
-## Current limitations
+## Important limitations before any production use
 
-- The original checkpoint is known, but the Safari `manifest.json` and `weights.bin` export hashes and actual uploaded path have not yet been verified.
-- Cloudflare Access application, Pages Preview secrets/variables, and endpoint requests have not been configured or tested by this code change.
-- The Preview page contains the auto-download and IndexedDB integration, but this integration has not yet been exercised against a configured Access application and real private Blob objects. A deployed route alone does not prove the download works.
-- No production deployment, domain switch, merge, model replacement, or public chat release is part of this branch.
+- This initial owner-session implementation does not yet include a durable login rate limiter or account recovery flow. Keep the Preview private and do not treat it as production-ready until a persistent rate limit is added and tested.
+- The actual Safari export, manifest, weights SHA-256, byte length, Blob path, and upload have not been verified in this change.
+- Pages Preview secrets/variables have not been configured, and live login/session/download requests have not been tested.
+- The browser-side IndexedDB restore and real Jon2 inference have not yet been exercised on Safari.
+- No production deployment, merge, model replacement, or public chat release is part of this branch.
