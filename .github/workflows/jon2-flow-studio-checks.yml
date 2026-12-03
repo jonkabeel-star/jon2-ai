@@ -1,0 +1,36 @@
+name: Jon2 Flow Studio Checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'flow-studio.html'
+      - 'cloudflare/flow-runtime.js'
+      - 'cloudflare/worker.js'
+      - 'cloudflare/migrations/0002_create_jon2_workflows.sql'
+      - 'tests/flow-studio-static.test.mjs'
+      - 'tests/flow-runtime.test.mjs'
+      - 'tests/test_flow_studio_migration.py'
+      - '.github/workflows/jon2-flow-studio-checks.yml'
+  push:
+    branches: [feat/jon2-flow-studio-mvp]
+    paths:
+      - 'flow-studio.html'
+      - 'cloudflare/flow-runtime.js'
+      - 'cloudflare/worker.js'
+      - 'cloudflare/migrations/0002_create_jon2_workflows.sql'
+      - 'tests/flow-studio-static.test.mjs'
+      - 'tests/flow-runtime.test.mjs'
+      - '.github/workflows/jon2-flow-studio-checks.yml'
+permissions:
+  contents: read
+jobs:
+  flow-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/flow-studio-static.test.mjs tests/flow-runtime.test.mjs
+      - name: Validate D1 migration constraints with SQLite
+        run: python3 tests/test_flow_studio_migration.py
