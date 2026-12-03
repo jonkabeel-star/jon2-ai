@@ -28,8 +28,9 @@ function fakeDb() {
         throw new Error("Unexpected first SQL: "+sql);
       },
       async all() {
-        if (!sql.includes("FROM jon2_workflows")) throw new Error("Unexpected all SQL");
-        return {results:[...workflows.values()].filter(w=>w.owner_key_id===this.values[0]).map(w=>({id:w.id,name:w.name,created_at:w.created_at,updated_at:w.updated_at}))};
+        if (sql.includes("FROM jon2_workflow_runs")) return {results:[...runs.values()].filter(r=>r.workflow_id===this.values[0]&&r.owner_key_id===this.values[1]).map(r=>({id:r.id,status:r.status,result_json:r.result_json,created_at:r.created_at}))};
+        if (sql.includes("FROM jon2_workflows")) return {results:[...workflows.values()].filter(w=>w.owner_key_id===this.values[0]).map(w=>({id:w.id,name:w.name,created_at:w.created_at,updated_at:w.updated_at}))};
+        throw new Error("Unexpected all SQL");
       },
       async run() {
         if (sql.startsWith("INSERT INTO jon2_workflows")) {
@@ -110,4 +111,13 @@ test("execution stops on cycles",async()=>{
   await request(s.env,"/api/flows",{method:"POST",body:{id,name:"Cycle",graph:cyclic}});
   const response=await request(s.env,"/api/flows/"+id+"/run",{method:"POST"});
   assert.equal(response.status,422);
+});
+
+test("execution history is retrievable only by the workflow owner",async()=>{
+  const s=await setup();
+  await request(s.env,"/api/flows",{method:"POST",body:{id,name:"History",graph}});
+  await request(s.env,"/api/flows/"+id+"/run",{method:"POST"});
+  const history=await request(s.env,"/api/flows/"+id+"/runs");
+  const rows=(await history.json()).runs;
+  assert.equal(history.status,200);assert.equal(rows.length,1);assert.equal(rows[0].result.output,"Hello Jon2");
 });
