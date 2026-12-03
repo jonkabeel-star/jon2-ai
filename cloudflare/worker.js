@@ -1,3 +1,4 @@
+import { handleFlowRequest } from "./flow-runtime.js";
 const ALLOWED_ORIGINS = new Set([
   "https://jon2-ai.pages.dev",
   "https://jonkabeel-star.github.io",
@@ -209,6 +210,9 @@ export default {
         },
       });
     }
+
+    const flowResponse = await handleFlowRequest(request, env, origin);
+    if (flowResponse) return flowResponse;
 
     try {
       if (method === "POST" && path === "/api/keys/issue") {
