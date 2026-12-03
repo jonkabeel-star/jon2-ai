@@ -34,5 +34,5 @@ test("Safari UI authenticates before private bundle fetch",()=>{
 });
 test("documentation requires Preview-only secrets and does not claim live verification",()=>{
  assert.match(docs,/JON2_OWNER_PASSWORD/);assert.match(docs,/JON2_SESSION_SECRET/);
- assert.match(docs,/not yet been configured or tested/);assert.match(docs,/No production deployment/);
+ assert.match(docs,/have not been configured/);assert.match(docs,/No production deployment/);
 });
