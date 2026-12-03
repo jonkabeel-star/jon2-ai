@@ -1,3 +1,4 @@
+import { validateOwnerSession, jsonError } from "./_auth.js";
 const APPROVED_CHECKPOINT_SHA256 = "edf96971187f93642f36282e270c2d2f3a6db39565b30d7898e856a49e0eaec2";
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 const MAX_WEIGHTS_BYTES = 20 * 1024 * 1024;
@@ -12,89 +13,6 @@ function jsonError(status, error) {
       "Referrer-Policy": "no-referrer"
     }
   });
-}
-
-function decodeBase64Url(value) {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
-}
-
-function decodeJsonPart(value) {
-  const bytes = decodeBase64Url(value);
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-async function validateAccessAssertion(request, env) {
-  const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!assertion || assertion.length > 16384) return null;
-
-  const parts = assertion.split(".");
-  if (parts.length !== 3) return null;
-
-  let header;
-  let claims;
-  try {
-    header = decodeJsonPart(parts[0]);
-    claims = decodeJsonPart(parts[1]);
-  } catch {
-    return null;
-  }
-
-  if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
-  if (!env.CF_ACCESS_TEAM_DOMAIN || !env.CF_ACCESS_AUD || !env.JON2_OWNER_EMAIL) return null;
-
-  let teamUrl;
-  try {
-    teamUrl = new URL(env.CF_ACCESS_TEAM_DOMAIN);
-  } catch {
-    return null;
-  }
-  if (teamUrl.protocol !== "https:" || teamUrl.pathname !== "/" || teamUrl.search || teamUrl.hash) return null;
-  const issuer = teamUrl.origin;
-
-  const now = Math.floor(Date.now() / 1000);
-  if (claims.iss !== issuer || !Number.isFinite(claims.exp) || claims.exp <= now) return null;
-  if (Number.isFinite(claims.nbf) && claims.nbf > now + 60) return null;
-  if (Number.isFinite(claims.iat) && claims.iat > now + 60) return null;
-  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!audiences.includes(env.CF_ACCESS_AUD)) return null;
-  if (typeof claims.email !== "string" ||
-      claims.email.trim().toLowerCase() !== env.JON2_OWNER_EMAIL.trim().toLowerCase()) return null;
-
-  let jwksResponse;
-  try {
-    jwksResponse = await fetch(new URL("/cdn-cgi/access/certs", issuer), {
-      headers: { "Accept": "application/json" },
-      redirect: "error"
-    });
-  } catch {
-    return null;
-  }
-  if (!jwksResponse.ok) return null;
-  const jwks = await jwksResponse.json().catch(() => null);
-  const jwk = jwks?.keys?.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
-  if (!jwk) return null;
-
-  try {
-    const publicKey = await crypto.subtle.importKey(
-      "jwk",
-      jwk,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"]
-    );
-    const valid = await crypto.subtle.verify(
-      "RSASSA-PKCS1-v1_5",
-      publicKey,
-      decodeBase64Url(parts[2]),
-      new TextEncoder().encode(parts[0] + "." + parts[1])
-    );
-    return valid ? claims : null;
-  } catch {
-    return null;
-  }
 }
 
 function safeBlobPrefix(value) {
@@ -187,8 +105,7 @@ async function serveAsset(env, asset) {
 }
 
 export async function onRequestGet({ request, env }) {
-  const identity = await validateAccessAssertion(request, env);
-  if (!identity) return jsonError(403, "Owner authentication required.");
+  if (!(await validateOwnerSession(request, env))) return jsonError(401, "Owner sign-in required.");
 
   const asset = new URL(request.url).pathname.split("/").pop();
   if (asset !== "manifest.json" && asset !== "weights.bin") {
