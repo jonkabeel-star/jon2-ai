@@ -33,4 +33,4 @@ jobs:
           node-version: 22
       - run: node --test tests/flow-studio-static.test.mjs tests/flow-runtime.test.mjs
       - name: Validate D1 migration constraints with SQLite
-        run: python3 -m unittest tests/test_flow_studio_migration.py
+        run: python3 tests/test_flow_studio_migration.py
