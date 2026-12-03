@@ -1,4 +1,4 @@
-import { validateOwnerSession, jsonError } from "./_auth.js";
+import { validateOwnerSession } from "./_auth.js";
 const APPROVED_CHECKPOINT_SHA256 = "edf96971187f93642f36282e270c2d2f3a6db39565b30d7898e856a49e0eaec2";
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 const MAX_WEIGHTS_BYTES = 20 * 1024 * 1024;
