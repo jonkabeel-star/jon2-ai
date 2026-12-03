@@ -4,14 +4,24 @@ on:
     branches: [main]
     paths:
       - 'flow-studio.html'
+      - 'cloudflare/flow-runtime.js'
+      - 'cloudflare/worker.js'
+      - 'cloudflare/migrations/0002_create_jon2_workflows.sql'
       - 'tests/flow-studio-static.test.mjs'
+      - 'tests/flow-runtime.test.mjs'
       - '.github/workflows/jon2-flow-studio-checks.yml'
   push:
     branches: [feat/jon2-flow-studio-mvp]
     paths:
       - 'flow-studio.html'
+      - 'cloudflare/flow-runtime.js'
+      - 'cloudflare/worker.js'
+      - 'cloudflare/migrations/0002_create_jon2_workflows.sql'
       - 'tests/flow-studio-static.test.mjs'
+      - 'tests/flow-runtime.test.mjs'
       - '.github/workflows/jon2-flow-studio-checks.yml'
+permissions:
+  contents: read
 jobs:
   flow-studio:
     runs-on: ubuntu-latest
@@ -20,4 +30,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/flow-studio-static.test.mjs
+      - run: node --test tests/flow-studio-static.test.mjs tests/flow-runtime.test.mjs
