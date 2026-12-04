@@ -97,3 +97,16 @@ The in-memory rate limiter is per function instance and is not a shared abuse-co
 ## Current Vercel project configuration (updated during implementation)
 
 The linked Vercel project `jon2-ai` is now configured with no framework preset (generic Node/static deployment), Node.js 22.x, and an ignored-build command of `exit 1` so preview commits are not silently skipped. This setting forces builds to run; it does not deploy to production by itself. The prior FastAPI preset caused a build error because the repository root did not contain a Node server entrypoint in the location that preset expected. A fresh preview build after switching to the generic preset is required before declaring the serverless adapter deployable.
+
+## Nested Vercel API routing — live preview test
+
+The first preview exposed a routing mismatch: the root catch-all `api/[...path].js` answered the health route and single-segment unknown paths, but nested `/api/auth/me` and `/api/video/projects` were returned as Vercel platform 404s. Explicit nested function entrypoints were added for the owner session and video project routes, all forwarding to the same `server/server.js` request handler through `server/vercel-handler.js`.
+
+Live preview verification on deployment `jon2-ra77mk39a-jon-2-ai.vercel.app`:
+- `GET /api/health` → HTTP 200 with the expected safe status payload.
+- `GET /api/auth/me` → HTTP 503 JSON: database not configured (route is now reached; authentication is not ready).
+- `GET /api/video/projects` → HTTP 503 JSON: database not configured (route is now reached; project persistence is not ready).
+- `GET /api/video/projects/{valid-UUID}` → HTTP 503 JSON: database not configured.
+- `GET /api/video/projects/{valid-UUID}/draft` and `/storyboard` → HTTP 503 JSON: database not configured.
+
+These 503 responses are an expected configuration failure, not a successful database test. The Vercel project currently has no `DATABASE_URL` environment variable. SMTP/auth configuration is also not confirmed. The next gate is provisioning/configuring PostgreSQL and required mail settings securely, applying the schema, then testing registration/login, CSRF, create/list/reload, and Safari cookie persistence. No database has been created and no secret values were read or added by this change.
