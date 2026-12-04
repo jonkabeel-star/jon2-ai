@@ -56,3 +56,12 @@ The workflow layer now validates a structured storyboard without pretending to g
 - Every prompt is marked `prompt_ready_generation_not_run`; no image provider, model, or rendering job is invoked by this feature.
 
 This is a deterministic planning/validation layer only. AI-authored scripts, persistent storyboard storage, character-reference asset management, image generation, audio generation, FFmpeg rendering, and YouTube integration remain unimplemented.
+
+## Persistent storyboard endpoint (implemented in this draft branch)
+
+- `POST /api/video/projects/:id/storyboard` requires the existing authenticated session and CSRF token.
+- The project is loaded by both project ID and owner ID before validation; the write repeats owner scoping in SQL.
+- A valid storyboard and its text-only image prompt pack are stored inside the owner's `private_payload`.
+- Storyboard editing is restricted to a draft still at the initial `idea` stage. Saving it does not falsely advance the workflow to `script_ready` or claim an AI script was generated.
+- The project UUID is now generated once by the domain layer and used as the database row ID, keeping storyboard project references consistent.
+- Response field `generation: "not_run"` is deliberate: no image model or external generation service is called.
