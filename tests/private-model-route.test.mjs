@@ -18,6 +18,7 @@ test("owner authentication uses HMAC signed expiring HttpOnly secure strict cook
  assert.ok(auth.includes("HMAC"));assert.ok(auth.includes("HttpOnly; Secure; SameSite=Strict"));
  assert.ok(auth.includes("SESSION_SECONDS=8*60*60"));assert.ok(auth.includes("JON2_OWNER_PASSWORD"));
  assert.ok(auth.includes("JON2_SESSION_SECRET"));assert.ok(auth.includes("hasValidOrigin"));
+ assert.ok(auth.includes(String.raw`replace(/\+/g,"-").replace(/\//g,"_")`),"base64url encoding must replace plus and slash characters");
  assert.ok(login.includes("onRequestPost"));
 });
 test("owner login has durable D1 rate limiting and fails closed when unavailable",()=>{
