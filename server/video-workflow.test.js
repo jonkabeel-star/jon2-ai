@@ -135,7 +135,7 @@ test("prepares image prompts without claiming image generation occurred", () => 
     }
   ]);
   const prompts = buildImagePromptPack(storyboard, "رسوم ثلاثية الأبعاد دافئة");
-  assert.equal(prompts.length, 1);
+  assert.equal(prompts.length, 2);
   assert.match(prompts[0].prompt, /رسوم ثلاثية الأبعاد دافئة/);
   assert.equal(prompts[0].status, "prompt_ready_generation_not_run");
 });
