@@ -80,3 +80,16 @@ Before enabling account save/load, select and verify one of these architectures:
 The existing Node server also needs a hosting adapter decision: either retain a long-running Node HTTP process on a compatible host, or refactor its request handler into a serverless-compatible handler and test all routes. PostgreSQL, email delivery, secrets, migrations, and session cookies must be tested together. Any free-tier option must be checked for its current limits and acceptable personal/commercial-use terms before adoption.
 
 No hosting provider, database, SMTP account, custom domain, or deployment has been selected or configured by this change. Do not add credentials to GitHub files or frontend JavaScript. Keep account persistence marked unavailable until the complete Safari sign-in → create project → reload project → sign out flow passes against the deployed service.
+
+## Vercel Node function adapter (implemented, deployment not yet verified)
+
+- `server/server.js` now exports `handleRequest(req, res)` and starts a local HTTP listener only when executed directly. This allows the same route implementation to be reused by a serverless adapter without opening a listener during function import.
+- `api/[...path].js` forwards Vercel API requests to that handler and disables eager body parsing so the existing bounded streaming JSON reader remains in control.
+- The root package declares the pinned runtime dependencies used by the account/API service: `pg`, `argon2`, and `nodemailer`; Node.js is pinned to 22.x for the function bundle.
+- Added handler tests for health response, same-origin preflight, and rejection of an untrusted origin.
+
+**Not yet verified:** Vercel currently reports the existing project framework as FastAPI and its ignored-build-step command skipped the recent preview deployments (exit code 0). Project build settings must be corrected before this adapter can be built. The Vercel preview has not yet executed the Node function, connected PostgreSQL, sent email, or completed a Safari session test.
+
+The current GitHub Pages origin remains cross-site from the Vercel preview. Safari may block its session cookie when used as a third-party cookie. The clean verification path is to test the frontend and API together on the same Vercel preview origin first; this does not change the official GitHub Pages URL or make the preview production. Moving the official frontend requires a separate explicit release decision.
+
+The in-memory rate limiter is per function instance and is not a shared abuse-control mechanism. Do not treat it as production-ready; add a shared store or edge-level rate limiting before public launch.
