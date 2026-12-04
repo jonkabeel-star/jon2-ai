@@ -45,5 +45,5 @@ test("Safari UI authenticates before private bundle fetch",()=>{
 test("documentation requires Preview-only secrets and states verification limits",()=>{
  assert.ok(docs.includes("JON2_OWNER_PASSWORD"));assert.ok(docs.includes("JON2_SESSION_SECRET"));
  assert.ok(docs.includes("have not been configured"));assert.ok(docs.includes("No production deployment"));
- assert.ok(docs.includes("D1 migration"));assert.ok(docs.includes("15-minute"));
+ assert.ok(docs.includes("0002_owner_login_rate_limits.sql"));assert.ok(docs.includes("15-minute"));
 });
