@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check auth.js && node --check release-gate.js && node --check migrate.js && node --check video-workflow.js && node --test release-gate.test.js video-workflow.test.js",
+    "check": "node --check server.js && node --check auth.js && node --check release-gate.js && node --check migrate.js && node --check video-workflow.js && node --check video-project-store.js && node --test release-gate.test.js video-workflow.test.js",
     "migrate": "node migrate.js",
     "test": "node --test release-gate.test.js video-workflow.test.js"
   },
