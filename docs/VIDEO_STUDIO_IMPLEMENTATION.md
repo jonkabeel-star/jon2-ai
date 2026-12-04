@@ -1,0 +1,36 @@
+# Jon2 Video Studio — implementation foundation
+
+## Verified current state
+
+The existing `index.html#videoStudio` is a browser-only creator workspace. It stores the project form in localStorage, accepts local file selections for preview, and explicitly keeps YouTube publishing disabled. The existing voice studio is a separate browser feature. No server-side video renderer, private media storage, YouTube OAuth callback, upload worker, or publish scheduler is currently wired end to end.
+
+## First implementation slice
+
+`server/video-workflow.js` is a dependency-free domain layer. It validates project inputs, enforces sequential production stages, blocks rendering until all rights categories are confirmed, and binds an upload approval to the SHA-256 of the exact MP4 plus the exact YouTube title, description, and visibility. Its tests run with Node's built-in test runner.
+
+This is a safety foundation only. It does not render media, store jobs, call an AI model, connect YouTube, or claim that publishing works.
+
+## Target pipeline
+
+1. **Brief and research:** topic, audience, language, duration, source notes, and provenance.
+2. **Script brain:** original script, narration, dialogue, and structured scene list. Must use an actually configured and quality-approved Jon2 runtime; otherwise return an honest unavailable status.
+3. **Visual assets:** generate or import licensed/user-owned images; persist character references and style bible per project.
+4. **Voice and edit plan:** synthesize narration, validate music/voice rights, create captions, and produce a timestamped edit decision list.
+5. **Render worker:** assemble media into MP4 in a background worker, not a Pages request. Store output privately and compute SHA-256 after rendering.
+6. **Quality gate:** inspect duration, dimensions, audio peaks/clipping, missing media, caption timing, and rights evidence. Preview before approval.
+7. **YouTube:** official Google OAuth with minimum upload scope; encrypt refresh tokens server-side; upload private/unlisted first; store YouTube video ID and job state.
+8. **Scheduling:** only after upload and approval flows are proven. Every publish approval is tied to the exact video hash and metadata; any edit invalidates it.
+
+## Required infrastructure before end-to-end activation
+
+- Authenticated user identity and per-user project authorization.
+- Persistent PostgreSQL job/project records and private object storage.
+- A background queue/worker with retry limits and idempotency keys.
+- A real generation provider/runtime selected by project policy; no fake responses or silent third-party substitution.
+- FFmpeg-capable render worker with resource/time limits.
+- Google OAuth consent configuration and encrypted token storage.
+- A human approval record before any upload; default visibility private.
+
+## Release gates
+
+Do not enable a button or label a stage Available until its server route, persistence, error handling, tests, and end-to-end evidence exist. Never upload publicly without an explicit owner approval tied to the exact final artifact. Keep the existing YouTube Story Studio untouched.
