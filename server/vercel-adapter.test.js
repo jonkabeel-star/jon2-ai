@@ -76,3 +76,20 @@ test("exported request handler rejects an unlisted cross-origin request", async 
   assert.equal(response.statusCode, 403);
   assert.equal(JSON.parse(response.body).error, "هذا المصدر غير مسموح له بالاتصال.");
 });
+
+test("Vercel catch-all exports the streaming body-parser configuration", () => {
+  const vercelHandler = require("../api/[...path].js");
+  assert.equal(typeof vercelHandler, "function");
+  assert.deepEqual(vercelHandler.config, { api: { bodyParser: false } });
+});
+
+test("Vercel catch-all forwards requests to the shared API handler", async () => {
+  const vercelHandler = require("../api/[...path].js");
+  const request = makeRequest();
+  const response = makeResponse();
+
+  await vercelHandler(request, response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(JSON.parse(response.body).project, "Jon2 AI");
+});
