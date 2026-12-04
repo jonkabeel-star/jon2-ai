@@ -235,7 +235,9 @@ module.exports = {
   REQUIRED_RIGHTS,
   createVideoProject,
   advanceVideoProject,
-  hasCompleteRights,\n  createStoryboard,\n  buildImagePromptPack,
+  hasCompleteRights,
+  createStoryboard,
+  buildImagePromptPack,
   createUploadApproval,
   isApprovalValid,
   assertUploadAllowed
