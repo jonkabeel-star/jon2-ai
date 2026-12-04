@@ -46,3 +46,13 @@ Do not enable a button or label a stage Available until its server route, persis
 - The API returns 503 when PostgreSQL is not configured. It does not silently fall back to local-only storage.
 
 This adds persistent project management, not an AI generation endpoint. Script/storyboard generation, media upload, rendering, OAuth and YouTube upload remain disabled until their dedicated workers and security checks are implemented.
+
+## Storyboard planning (implemented in the draft branch)
+
+The workflow layer now validates a structured storyboard without pretending to generate a script or media:
+- 1–60 scenes, each with bounded duration, visual description, narration, optional dialogue, shot type, and camera movement.
+- Total planned scene duration must remain within 80%–120% of the requested project duration.
+- An image prompt pack can be prepared from the validated scene descriptions and a shared visual style.
+- Every prompt is marked `prompt_ready_generation_not_run`; no image provider, model, or rendering job is invoked by this feature.
+
+This is a deterministic planning/validation layer only. AI-authored scripts, persistent storyboard storage, character-reference asset management, image generation, audio generation, FFmpeg rendering, and YouTube integration remain unimplemented.
