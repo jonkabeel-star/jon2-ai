@@ -9,6 +9,8 @@ const http = require("http");
 const crypto = require("crypto");
 const auth = require("./auth");
 const releaseGate = require("./release-gate");
+const videoWorkflow = require("./video-workflow");
+const videoProjects = require("./video-project-store");
 
 const PORT = Number(process.env.PORT) || 3000;
 const AI_MODEL_URL = (process.env.AI_MODEL_URL || "").trim();
@@ -303,6 +305,68 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, result);
     } catch (error) {
       return send(res, error.status || 503, { error: error.message || "تعذر إنهاء الجلسة." });
+    }
+  }
+
+  if (url.pathname === "/api/video/projects" && ["GET", "POST"].includes(req.method)) {
+    let session;
+    try {
+      session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول لحفظ مشاريع الفيديو." });
+      if (req.method === "POST") await auth.requireCsrf(req, session);
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر التحقق من الجلسة." });
+    }
+    if (!allowRequest(req)) return send(res, 429, { error: "طلبات كثيرة. حاول بعد دقيقة." });
+
+    if (req.method === "GET") {
+      try {
+        const projects = await videoProjects.listProjects(session.user_id);
+        return send(res, 200, { projects });
+      } catch (error) {
+        return send(res, error.status || 503, { error: error.message || "تعذر تحميل مشاريع الفيديو." });
+      }
+    }
+
+    try {
+      const body = await readBody(req);
+      const project = videoWorkflow.createVideoProject(body);
+      const saved = await videoProjects.createProject(session.user_id, project);
+      return send(res, 201, { project: saved });
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر إنشاء مشروع الفيديو." });
+    }
+  }
+
+  const videoProjectMatch = url.pathname.match(/^\\/api\\/video\\/projects\\/([0-9a-f-]{36})(?:\\/(draft))?$/i);
+  if (videoProjectMatch && ["GET", "POST"].includes(req.method)) {
+    let session;
+    try {
+      session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول للوصول إلى مشروع الفيديو." });
+      if (req.method === "POST") await auth.requireCsrf(req, session);
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر التحقق من الجلسة." });
+    }
+    if (!allowRequest(req)) return send(res, 429, { error: "طلبات كثيرة. حاول بعد دقيقة." });
+
+    try {
+      if (req.method === "GET" && !videoProjectMatch[2]) {
+        const project = await videoProjects.getProject(session.user_id, videoProjectMatch[1]);
+        return project
+          ? send(res, 200, { project })
+          : send(res, 404, { error: "مشروع الفيديو غير موجود." });
+      }
+      if (req.method === "POST" && videoProjectMatch[2] === "draft") {
+        const body = await readBody(req);
+        const project = await videoProjects.updateDraft(session.user_id, videoProjectMatch[1], body);
+        return project
+          ? send(res, 200, { project })
+          : send(res, 404, { error: "المشروع غير موجود أو لم يعد مسودة قابلة للتعديل." });
+      }
+      return send(res, 404, { error: "المسار المطلوب غير موجود." });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر تنفيذ طلب مشروع الفيديو." });
     }
   }
 
