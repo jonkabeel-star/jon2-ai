@@ -338,8 +338,12 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  const videoProjectMatch = url.pathname.match(/^\\/api\\/video\\/projects\\/([0-9a-f-]{36})(?:\\/(draft))?$/i);
-  if (videoProjectMatch && ["GET", "POST"].includes(req.method)) {
+  const videoProjectMatch = url.pathname.split("/");
+  const isVideoProjectRoute = videoProjectMatch.length >= 5 &&
+    videoProjectMatch[1] === "api" && videoProjectMatch[2] === "video" &&
+    videoProjectMatch[3] === "projects" && videoProjectMatch[4].length === 36 &&
+    (videoProjectMatch.length === 5 || (videoProjectMatch.length === 6 && videoProjectMatch[5] === "draft"));
+  if (isVideoProjectRoute && ["GET", "POST"].includes(req.method)) {
     let session;
     try {
       session = await auth.currentSession(req);
@@ -351,13 +355,13 @@ const server = http.createServer(async (req, res) => {
     if (!allowRequest(req)) return send(res, 429, { error: "طلبات كثيرة. حاول بعد دقيقة." });
 
     try {
-      if (req.method === "GET" && !videoProjectMatch[2]) {
-        const project = await videoProjects.getProject(session.user_id, videoProjectMatch[1]);
+      if (req.method === "GET" && !videoProjectMatch[5]) {
+        const project = await videoProjects.getProject(session.user_id, videoProjectMatch[4]);
         return project
           ? send(res, 200, { project })
           : send(res, 404, { error: "مشروع الفيديو غير موجود." });
       }
-      if (req.method === "POST" && videoProjectMatch[2] === "draft") {
+      if (req.method === "POST" && videoProjectMatch[5] === "draft") {
         const body = await readBody(req);
         const project = await videoProjects.updateDraft(session.user_id, videoProjectMatch[1], body);
         return project
