@@ -76,3 +76,58 @@ test("upload is denied unless project stage and exact approval both match", () =
   });
   assert.equal(assertUploadAllowed({ stage: "approved", approval }, artifact), true);
 });
+
+test("builds a bounded storyboard with normalized scene and dialogue fields", () => {
+  const project = createVideoProject(input);
+  const storyboard = createStoryboard(project, [
+    {
+      durationSeconds: 90,
+      narration: "تبدأ الرحلة من السحاب.",
+      visualDescription: "قطرة ماء لامعة تتشكل داخل سحابة بيضاء فوق وادٍ أخضر.",
+      shotType: "wide",
+      cameraMovement: "pan",
+      dialogue: [{ speaker: "الراوي", text: "كل رحلة تبدأ بقطرة." }]
+    },
+    {
+      durationSeconds: 90,
+      narration: "تهبط القطرة نحو النهر.",
+      visualDescription: "القطرة تهبط برفق باتجاه نهر صافٍ وسط الطبيعة.",
+      shotType: "closeup",
+      cameraMovement: "tracking",
+      dialogue: []
+    }
+  ]);
+  assert.equal(storyboard.scenes.length, 2);
+  assert.equal(storyboard.plannedDurationSeconds, 180);
+  assert.equal(storyboard.scenes[0].dialogue[0].speaker, "الراوي");
+});
+
+test("rejects storyboard timing outside the project duration tolerance", () => {
+  const project = createVideoProject(input);
+  assert.throws(() => createStoryboard(project, [{
+    durationSeconds: 20,
+    visualDescription: "مشهد قصير لا يحقق زمن الفيديو المطلوب."
+  }]), /إجمالي زمن المشاهد/);
+});
+
+test("rejects unsafe or malformed storyboard structures", () => {
+  const project = createVideoProject(input);
+  assert.throws(() => createStoryboard(project, [{
+    durationSeconds: 90,
+    visualDescription: "وصف واضح للمشهد.",
+    shotType: "unknown"
+  }]), /بيانات المشهد/);
+  assert.throws(() => createStoryboard(project, []), /مشهد/);
+});
+
+test("prepares image prompts without claiming image generation occurred", () => {
+  const project = createVideoProject(input);
+  const storyboard = createStoryboard(project, [{
+    durationSeconds: 180,
+    visualDescription: "قطرة ماء تتحرك عبر غابة خضراء مضاءة بالشمس."
+  }]);
+  const prompts = buildImagePromptPack(storyboard, "رسوم ثلاثية الأبعاد دافئة");
+  assert.equal(prompts.length, 1);
+  assert.match(prompts[0].prompt, /رسوم ثلاثية الأبعاد دافئة/);
+  assert.equal(prompts[0].status, "prompt_ready_generation_not_run");
+});
