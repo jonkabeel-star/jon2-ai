@@ -65,3 +65,18 @@ This is a deterministic planning/validation layer only. AI-authored scripts, per
 - Storyboard editing is restricted to a draft still at the initial `idea` stage. Saving it does not falsely advance the workflow to `script_ready` or claim an AI script was generated.
 - The project UUID is now generated once by the domain layer and used as the database row ID, keeping storyboard project references consistent.
 - Response field `generation: "not_run"` is deliberate: no image model or external generation service is called.
+
+## Browser-session and hosting compatibility gate (not yet resolved)
+
+The current account API is a Node.js HTTP server, not a Cloudflare Worker module. Its runtime dependencies include PostgreSQL's `pg` client, native `argon2`, and `nodemailer`; its entry point calls `server.listen()`. It cannot be deployed by simply copying it into the existing API-key Worker or a Pages Function.
+
+The current browser frontend is served from `https://jonkabeel-star.github.io`, while the planned API would be on a different site. The session cookie is HttpOnly and uses `SameSite=None; Secure` for cross-site requests, but Safari privacy controls may block third-party cookies. CORS and `credentials: include` do not override browser third-party-cookie restrictions. Therefore, a successful API build alone is not proof that Safari owner sessions work.
+
+Before enabling account save/load, select and verify one of these architectures:
+
+1. Serve the frontend and authenticated API from the same site/origin, using a Node.js-compatible host and a serverless adapter or server process that is actually supported there; or
+2. Keep a separate API origin only if a real Safari test proves cookie/session behavior under the target browser privacy settings. Do not assume it works from CORS configuration alone.
+
+The existing Node server also needs a hosting adapter decision: either retain a long-running Node HTTP process on a compatible host, or refactor its request handler into a serverless-compatible handler and test all routes. PostgreSQL, email delivery, secrets, migrations, and session cookies must be tested together. Any free-tier option must be checked for its current limits and acceptable personal/commercial-use terms before adoption.
+
+No hosting provider, database, SMTP account, custom domain, or deployment has been selected or configured by this change. Do not add credentials to GitHub files or frontend JavaScript. Keep account persistence marked unavailable until the complete Safari sign-in → create project → reload project → sign out flow passes against the deployed service.
