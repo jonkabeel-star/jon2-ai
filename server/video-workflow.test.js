@@ -8,7 +8,9 @@ const {
   createUploadApproval,
   isApprovalValid,
   assertUploadAllowed,
-  REQUIRED_RIGHTS
+  REQUIRED_RIGHTS,
+  createStoryboard,
+  buildImagePromptPack
 } = require("./video-workflow");
 
 const input = {
