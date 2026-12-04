@@ -363,7 +363,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === "POST" && videoProjectMatch[5] === "draft") {
         const body = await readBody(req);
-        const project = await videoProjects.updateDraft(session.user_id, videoProjectMatch[1], body);
+        const project = await videoProjects.updateDraft(session.user_id, videoProjectMatch[4], body);
         return project
           ? send(res, 200, { project })
           : send(res, 404, { error: "المشروع غير موجود أو لم يعد مسودة قابلة للتعديل." });
