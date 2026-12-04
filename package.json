@@ -13,5 +13,13 @@
     "lamejs": "1.2.1",
     "nabra-tts": "git+https://github.com/Oddadmix/nabra-tts.git#16b5281ce61993df3526740990cf845a3f3036f4",
     "onnxruntime-web": "1.30.0"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "argon2": "0.45.1",
+    "nodemailer": "7.0.10",
+    "pg": "8.16.3"
   }
 }
