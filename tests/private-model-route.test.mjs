@@ -22,7 +22,7 @@ test("owner authentication uses HMAC signed expiring HttpOnly secure strict cook
 });
 test("owner login has durable D1 rate limiting and fails closed when unavailable",()=>{
  assert.ok(auth.includes("LOGIN_MAX_ATTEMPTS=5"));assert.ok(auth.includes("LOGIN_WINDOW_MS=15*60*1000"));
- assert.ok(auth.includes("CF-Connecting-IP"));assert.ok(auth.includes("JON2_DB"));
+ assert.ok(auth.includes("CF-Connecting-IP"));assert.ok(auth.includes("JON2_LOGIN_LIMITS"));
  assert.ok(auth.includes("jon2_owner_login_rate_limits"));assert.ok(auth.includes("Retry-After"));
  assert.ok(auth.includes("Secure login protection is unavailable"));assert.ok(auth.includes("json(429"));
  assert.ok(migration.includes("bucket_key TEXT PRIMARY KEY"));
