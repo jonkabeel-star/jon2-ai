@@ -34,3 +34,15 @@ This is a safety foundation only. It does not render media, store jobs, call an 
 ## Release gates
 
 Do not enable a button or label a stage Available until its server route, persistence, error handling, tests, and end-to-end evidence exist. Never upload publicly without an explicit owner approval tied to the exact final artifact. Keep the existing YouTube Story Studio untouched.
+
+## Persistent owner-scoped project API (implemented in this branch)
+
+- `GET /api/video/projects`: list the authenticated user's video projects.
+- `POST /api/video/projects`: validate a project brief and persist a private draft.
+- `GET /api/video/projects/:id`: retrieve one project only when owned by the authenticated user.
+- `POST /api/video/projects/:id/draft`: update brief fields only while the project remains a draft at the initial `idea` stage.
+- Mutating routes require the existing authenticated session and CSRF token.
+- Records use the existing `user_projects` PostgreSQL table with `project_type='video'`; every query includes `user_id`.
+- The API returns 503 when PostgreSQL is not configured. It does not silently fall back to local-only storage.
+
+This adds persistent project management, not an AI generation endpoint. Script/storyboard generation, media upload, rendering, OAuth and YouTube upload remain disabled until their dedicated workers and security checks are implemented.
