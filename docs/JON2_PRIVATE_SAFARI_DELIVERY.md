@@ -28,11 +28,11 @@ Never put secrets in GitHub, source files, browser storage, or chat messages. Do
 
 ## Durable login rate limit
 
-- Uses the existing Pages D1 binding `JON2_DB`.
+- Uses a dedicated Preview-only Pages D1 binding named `JON2_LOGIN_LIMITS`; do not point this binding at the production API-key database. Create a separate free D1 database for Preview, then bind it only in the Pages Preview environment.
 - Allows at most 5 login attempts per client IP per fixed 15-minute window; further attempts receive HTTP 429 and a `Retry-After` header.
 - The IP is never stored. A keyed HMAC digest of IP + time window is the D1 key.
 - The limiter fails closed with HTTP 503 if D1, the IP header, or the migration is unavailable. It does not silently fall back to unprotected login.
-- Apply `cloudflare/migrations/0002_owner_login_rate_limits.sql` to the `jon2-api-keys-db` D1 database before enabling Preview login. The migration is additive and does not alter API-key records.
+- Apply `cloudflare/migrations/0002_owner_login_rate_limits.sql` to the dedicated Preview D1 database before enabling Preview login. Keep the production API-key D1 database and its `JON2_DB` binding untouched.
 
 ## Security behavior
 
