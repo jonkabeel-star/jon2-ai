@@ -93,3 +93,7 @@ No hosting provider, database, SMTP account, custom domain, or deployment has be
 The current GitHub Pages origin remains cross-site from the Vercel preview. Safari may block its session cookie when used as a third-party cookie. The clean verification path is to test the frontend and API together on the same Vercel preview origin first; this does not change the official GitHub Pages URL or make the preview production. Moving the official frontend requires a separate explicit release decision.
 
 The in-memory rate limiter is per function instance and is not a shared abuse-control mechanism. Do not treat it as production-ready; add a shared store or edge-level rate limiting before public launch.
+
+## Current Vercel project configuration (updated during implementation)
+
+The linked Vercel project `jon2-ai` is now configured with no framework preset (generic Node/static deployment), Node.js 22.x, and an ignored-build command of `exit 1` so preview commits are not silently skipped. This setting forces builds to run; it does not deploy to production by itself. The prior FastAPI preset caused a build error because the repository root did not contain a Node server entrypoint in the location that preset expected. A fresh preview build after switching to the generic preset is required before declaring the serverless adapter deployable.
