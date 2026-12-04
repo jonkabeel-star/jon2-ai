@@ -342,7 +342,8 @@ const server = http.createServer(async (req, res) => {
   const isVideoProjectRoute = videoProjectMatch.length >= 5 &&
     videoProjectMatch[1] === "api" && videoProjectMatch[2] === "video" &&
     videoProjectMatch[3] === "projects" && videoProjectMatch[4].length === 36 &&
-    (videoProjectMatch.length === 5 || (videoProjectMatch.length === 6 && videoProjectMatch[5] === "draft"));
+    (videoProjectMatch.length === 5 ||
+      (videoProjectMatch.length === 6 && ["draft", "storyboard"].includes(videoProjectMatch[5])));
   if (isVideoProjectRoute && ["GET", "POST"].includes(req.method)) {
     let session;
     try {
@@ -367,6 +368,17 @@ const server = http.createServer(async (req, res) => {
         return project
           ? send(res, 200, { project })
           : send(res, 404, { error: "المشروع غير موجود أو لم يعد مسودة قابلة للتعديل." });
+      }
+      if (req.method === "POST" && videoProjectMatch[5] === "storyboard") {
+        const body = await readBody(req);
+        if (!Array.isArray(body.scenes) || body.scenes.length < 1 || body.scenes.length > 60 ||
+            (body.visualStyle !== undefined && typeof body.visualStyle !== "string")) {
+          return send(res, 400, { error: "بيانات مخطط المشاهد غير صالحة." });
+        }
+        const project = await videoProjects.saveStoryboard(session.user_id, videoProjectMatch[4], body);
+        return project
+          ? send(res, 200, { project, generation: "not_run" })
+          : send(res, 404, { error: "المشروع غير موجود أو لا يخص هذا الحساب." });
       }
       return send(res, 404, { error: "المسار المطلوب غير موجود." });
     } catch (error) {
