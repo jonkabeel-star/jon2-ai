@@ -2,8 +2,8 @@
 
 // Jon2 AI API gateway.
 // Security defaults: explicit CORS allowlist, bounded request bodies,
-// simple per-process rate limiting, and server-side model URL configuration.
-// Production authentication and shared rate limiting must be added before public launch.
+// session/CSRF checks on protected routes, and server-side model configuration.
+// The rate limiter is process-local; shared rate limiting is still required before public launch.
 
 const http = require("http");
 const crypto = require("crypto");
