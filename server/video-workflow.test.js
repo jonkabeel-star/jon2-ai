@@ -124,10 +124,16 @@ test("rejects unsafe or malformed storyboard structures", () => {
 
 test("prepares image prompts without claiming image generation occurred", () => {
   const project = createVideoProject(input);
-  const storyboard = createStoryboard(project, [{
-    durationSeconds: 180,
-    visualDescription: "قطرة ماء تتحرك عبر غابة خضراء مضاءة بالشمس."
-  }]);
+  const storyboard = createStoryboard(project, [
+    {
+      durationSeconds: 90,
+      visualDescription: "قطرة ماء تتحرك عبر غابة خضراء مضاءة بالشمس."
+    },
+    {
+      durationSeconds: 90,
+      visualDescription: "القطرة تواصل رحلتها باتجاه النهر وسط الطبيعة."
+    }
+  ]);
   const prompts = buildImagePromptPack(storyboard, "رسوم ثلاثية الأبعاد دافئة");
   assert.equal(prompts.length, 1);
   assert.match(prompts[0].prompt, /رسوم ثلاثية الأبعاد دافئة/);
