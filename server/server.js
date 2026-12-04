@@ -43,7 +43,7 @@ function applyCors(req, res) {
   const forwardedProto = req.headers["x-forwarded-proto"];
   const requestProtocol = typeof forwardedProto === "string"
     ? forwardedProto.split(",")[0].trim()
-    : (req.socket.encrypted ? "https" : "http");
+    : (req.socket && req.socket.encrypted ? "https" : "http");
   let sameOrigin = false;
   try {
     const parsedOrigin = new URL(origin);
@@ -87,7 +87,7 @@ function readBody(req) {
 
 function allowRequest(req) {
   const forwarded = TRUST_PROXY ? req.headers["x-forwarded-for"] : null;
-  const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket.remoteAddress) || "unknown";
+  const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : (req.socket && req.socket.remoteAddress)) || "unknown";
   const now = Date.now();
   if (!requestBuckets.has(ip) && requestBuckets.size >= 5000) {
     for (const [key, value] of requestBuckets) {
@@ -171,7 +171,7 @@ async function askModel(message, history = [], sessionId = null) {
   return data.reply.trim();
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const corsAllowed = applyCors(req, res);
   if (!corsAllowed) return send(res, 403, { error: "هذا المصدر غير مسموح له بالاتصال." });
   if (req.method === "OPTIONS") {
@@ -441,8 +441,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   return send(res, 404, { error: "المسار المطلوب غير موجود." });
-});
+}
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Jon2 AI API gateway listening on port ${PORT}`);
-});
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Jon2 AI API gateway listening on port ${PORT}`);
+  });
+}
+
+module.exports = { handleRequest };
