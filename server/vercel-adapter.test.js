@@ -93,3 +93,21 @@ test("Vercel catch-all forwards requests to the shared API handler", async () =>
   assert.equal(response.statusCode, 200);
   assert.equal(JSON.parse(response.body).project, "Jon2 AI");
 });
+
+test("nested auth and video Vercel routes export the shared handler", () => {
+  const routes = [
+    ["../api/auth/me.js", "me"],
+    ["../api/auth/login.js", "login"],
+    ["../api/auth/register.js", "register"],
+    ["../api/auth/logout.js", "logout"],
+    ["../api/video/projects.js", "projects"],
+    ["../api/video/projects/[id].js", "project id"],
+    ["../api/video/projects/[id]/[action].js", "project action"]
+  ];
+
+  for (const [modulePath, label] of routes) {
+    const route = require(modulePath);
+    assert.equal(typeof route, "function", label);
+    assert.deepEqual(route.config, { api: { bodyParser: false } }, label);
+  }
+});
