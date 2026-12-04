@@ -163,7 +163,7 @@ function buildImagePromptPack(storyboard, visualStyle = "") {
       `Shot: ${scene.shotType}; camera movement: ${scene.cameraMovement}.`,
       `Scene description: ${scene.visualDescription}`,
       "Do not add captions, logos, watermarks, or readable text."
-    ].join("\\n"),
+    ].join("\n"),
     status: "prompt_ready_generation_not_run"
   }));
 }
