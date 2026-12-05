@@ -6,7 +6,8 @@
   "scripts": {
     "build:voice": "node scripts/build-nabra-voice.mjs",
     "test:voice": "node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs tests/text-normalization.test.mjs",
-    "smoke:voice": "node scripts/smoke-nabra.mjs"
+    "smoke:voice": "node scripts/smoke-nabra.mjs",
+    "test:video-cloudflare": "node --test tests/video-cloudflare-validation.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
