@@ -54,3 +54,21 @@ test("rejects storyboard duration outside tolerance", () => {
     scenes: [{ durationSeconds: 20, visualDescription: "مشهد قصير." }]
   }), /80% و120%/);
 });
+
+test("bounds request body size before JSON parsing", async () => {
+  const oversized = new Request("https://example.test/api/video/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idea: "x".repeat(70 * 1024) })
+  });
+  await assert.rejects(() => source.readJson(oversized), error => error.status === 413);
+});
+
+test("rejects malformed JSON bodies", async () => {
+  const malformed = new Request("https://example.test/api/video/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{"
+  });
+  await assert.rejects(() => source.readJson(malformed), error => error.status === 400);
+});
