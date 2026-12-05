@@ -1,0 +1,2 @@
+import {clearOwnerCookie,hasValidOrigin,jsonError} from "./_auth.js";
+export async function onRequestPost({request}){if(!hasValidOrigin(request))return jsonError(403,"Invalid request origin.");return new Response(JSON.stringify({authenticated:false}),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store","Set-Cookie":clearOwnerCookie(),"X-Content-Type-Options":"nosniff"}})}

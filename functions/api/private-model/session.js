@@ -1,0 +1,2 @@
+import {hasOwnerSecrets,validateOwnerSession,jsonError} from "./_auth.js";
+export async function onRequestGet({request,env}){if(!hasOwnerSecrets(env))return jsonError(503,"Owner sign-in is not configured.");const authenticated=await validateOwnerSession(request,env);return new Response(JSON.stringify({authenticated}),{status:authenticated?200:401,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}})}
