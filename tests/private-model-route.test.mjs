@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { loginLimitsDb } from "../functions/api/private-model/_auth.js";
 
 const route=await readFile(new URL("../functions/api/private-model/[asset].js",import.meta.url),"utf8");
 const auth=await readFile(new URL("../functions/api/private-model/_auth.js",import.meta.url),"utf8");
@@ -21,6 +22,30 @@ test("owner authentication uses HMAC signed expiring HttpOnly secure strict cook
  assert.ok(auth.includes(String.raw`replace(/\+/g,"-").replace(/\//g,"_")`),"base64url encoding must replace plus and slash characters");
  assert.ok(login.includes("onRequestPost"));
 });
+test("Preview binding takes precedence over the existing binding", () => {
+  const previewDb = { name: "preview-db" };
+  const productionDb = { name: "production-db" };
+
+  assert.equal(
+    loginLimitsDb({
+      JON2_LOGIN_LIMITS_PREVIEW: previewDb,
+      JON2_LOGIN_LIMITS: productionDb
+    }),
+    previewDb
+  );
+});
+
+test("Production keeps using the existing binding", () => {
+  const productionDb = { name: "production-db" };
+
+  assert.equal(
+    loginLimitsDb({
+      JON2_LOGIN_LIMITS: productionDb
+    }),
+    productionDb
+  );
+});
+
 test("owner login has durable D1 rate limiting and fails closed when unavailable",()=>{
  assert.ok(auth.includes("LOGIN_MAX_ATTEMPTS=5"));assert.ok(auth.includes("LOGIN_WINDOW_MS=15*60*1000"));
  assert.ok(auth.includes("CF-Connecting-IP"));assert.ok(auth.includes("JON2_LOGIN_LIMITS"));
