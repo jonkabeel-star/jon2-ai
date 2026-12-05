@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
-const source = await import("../functions/api/video/_shared.js");
+const sourceText = await readFile(new URL("../functions/api/video/_shared.js", import.meta.url), "utf8");
+const source = await import("data:text/javascript;base64," + Buffer.from(sourceText).toString("base64"));
 
 test("normalizes a valid Arabic video project", () => {
   const project = source.normalizeProject({
