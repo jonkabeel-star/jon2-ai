@@ -41,10 +41,29 @@ export function requireVideoDb(env) {
 }
 
 export async function readJson(request) {
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY) {
-    throw Object.assign(new Error("حجم البيانات أكبر من الحد المسموح."), { status: 413 });
+  const reader = request.body?.getReader();
+  if (!reader) return {};
+  const chunks = [];
+  let total = 0;
+  let done = false;
+  while (!done) {
+    const part = await reader.read();
+    done = part.done;
+    if (done) break;
+    total += part.value.byteLength;
+    if (total > MAX_BODY) {
+      await reader.cancel();
+      throw Object.assign(new Error("حجم البيانات أكبر من الحد المسموح."), { status: 413 });
+    }
+    chunks.push(part.value);
   }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const text = new TextDecoder().decode(bytes);
   try { return JSON.parse(text || "{}"); }
   catch { throw Object.assign(new Error("بيانات JSON غير صالحة."), { status: 400 }); }
 }
