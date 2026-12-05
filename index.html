@@ -1799,13 +1799,14 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    catch(e){if(draftStatus)draftStatus.textContent='تعذر الحفظ المحلي في هذا المتصفح.';}
  }
  async function studioApi(path,options={}){
-   if(!API_BASE_URL)throw new Error('عنوان خادم Jon2 API غير مضبوط في هذه النسخة.');
-   const sessionResponse=await fetch(API_BASE_URL+'/api/auth/me',{credentials:'include',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
-   const session=await sessionResponse.json().catch(()=>({}));
-   if(!sessionResponse.ok||typeof session.csrfToken!=='string')throw new Error('سجّل الدخول أولًا لحفظ مشاريع الفيديو على حسابك.');
-   const response=await fetch(API_BASE_URL+path,{...options,credentials:'include',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-Token':session.csrfToken,...(options.headers||{})},signal:AbortSignal.timeout(15000)});
+   if(!API_BASE_URL)throw new Error('احفظ المسودة محليًا الآن؛ مزامنة الحساب متاحة على نسخة Cloudflare Pages فقط.');
+   const sessionResponse=await fetch(API_BASE_URL+'/api/private-model/session',{credentials:'include',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+   if(sessionResponse.status===503)throw new Error('إعداد جلسة المالك غير مكتمل في بيئة Cloudflare Pages Preview.');
+   if(sessionResponse.status===401)throw new Error('سجّل دخول المالك أولًا من لوحة Jon2 أعلى المحادثة.');
+   if(!sessionResponse.ok)throw new Error('تعذر التحقق من جلسة المالك (HTTP '+sessionResponse.status+').');
+   const response=await fetch(API_BASE_URL+path,{...options,credentials:'include',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(options.headers||{})},signal:AbortSignal.timeout(15000)});
    const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(result.error||'تعذر تنفيذ طلب مشروع الفيديو.');
+   if(!response.ok){const error=new Error(result.error||'تعذر تنفيذ طلب مشروع الفيديو.');error.status=response.status;throw error;}
    return result;
  }
  async function saveStudioToAccount(){
@@ -1822,18 +1823,26 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(!payload.idea||payload.idea.trim().length<20)throw new Error('اكتب فكرة من 20 حرفًا على الأقل قبل الحفظ على الحساب.');
    let projectId='';
    try{projectId=localStorage.getItem(serverProjectKey)||'';}catch(e){}
-   const result=projectId
-     ? await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/draft',{method:'POST',body:JSON.stringify(payload)})
-     : await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+   let result;
+   if(projectId){
+     try{result=await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/draft',{method:'POST',body:JSON.stringify(payload)});}
+     catch(error){
+       if(error.status!==404)throw error;
+       try{localStorage.removeItem(serverProjectKey);}catch(e){}
+       result=await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+     }
+   }else{
+     result=await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+   }
    if(result.project?.id){try{localStorage.setItem(serverProjectKey,result.project.id);}catch(e){}}
-   if(draftStatus){draftStatus.textContent='تم حفظ مسودة الفيديو على حسابك في خادم Jon2. لم يتم توليد فيديو أو رفعه.';draftStatus.classList.add('ok');}
+   if(draftStatus){draftStatus.textContent='تم حفظ مسودة الفيديو في قاعدة مشاريع الفيديو الخاصة. لم يتم توليد فيديو أو رفعه.';draftStatus.classList.add('ok');}
  }
  async function loadLatestStudioFromAccount(){
    const list=await studioApi('/api/video/projects',{method:'GET'});
    const latest=Array.isArray(list.projects)?list.projects[0]:null;
    if(!latest)throw new Error('لا توجد مشاريع فيديو محفوظة على حسابك حتى الآن.');
    const result=await studioApi('/api/video/projects/'+encodeURIComponent(latest.id),{method:'GET'});
-   const payload=result.project?.private_payload;
+   const payload=result.project;
    if(!payload||typeof payload!=='object')throw new Error('بيانات المشروع المحفوظ غير مكتملة.');
    const mapped={
      studioProjectName:payload.title||latest.title||'',
