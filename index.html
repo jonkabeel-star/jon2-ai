@@ -673,7 +673,7 @@ html, body, #assistant, #assistant * {
    <label>الجمهور المستهدف<select id="studioAudience"><option>الأطفال</option><option>العائلة</option><option>الشباب</option><option>جمهور عام</option></select></label>
    <label>مدة الفيديو<select id="studioDuration"><option value="60">حتى دقيقة</option><option value="180">3 دقائق</option><option value="300" selected>5 دقائق</option><option value="600">10 دقائق</option></select></label>
    <label>لغة الفيديو<select id="studioLanguage"><option value="ar-EG">العربية المصرية</option><option value="ar">العربية الفصحى</option><option value="en">الإنجليزية</option></select></label>
-  </div><div class="creator-actions"><button class="creator-btn primary" id="studioSaveDraft">حفظ مسودة المشروع</button><button class="creator-btn" id="studioClearDraft">مسح الحقول</button></div><div class="creator-status info" id="studioDraftStatus">المشروع يُحفظ محليًا على هذا الجهاز فقط. لم يتم إنشاء فيديو بعد.</div></section>
+  </div><div class="creator-actions"><button class="creator-btn primary" id="studioSaveDraft">حفظ مسودة المشروع</button><button class="creator-btn" id="studioSaveServerDraft">حفظ على حسابي</button><button class="creator-btn" id="studioLoadServerDraft">تحميل مشاريعي</button><button class="creator-btn" id="studioClearDraft">مسح الحقول</button></div><div class="creator-status info" id="studioDraftStatus">يمكنك حفظ المسودة محليًا، أو حفظها على حسابك بعد تسجيل الدخول. لم يتم إنشاء فيديو بعد.</div></section>
   <section class="creator-card"><h2>٢. السيناريو والمشاهد</h2><div class="creator-form">
    <label>عنوان القصة<input id="studioStoryTitle" maxlength="180" placeholder="عنوان مقترح للفيديو"></label>
    <label>السيناريو<textarea id="studioScript" maxlength="12000" placeholder="يُضاف هنا نص الراوي والحوار بعد إعداد القصة..."></textarea></label>
@@ -1780,22 +1780,90 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
       !sidebar.contains(e.target) && e.target!==menu) sidebar.classList.remove('open');
  });
 
- // Keep creator-project data local to this browser; no network upload or publishing.
+ // Local draft remains available; account sync is an explicit authenticated action.
  const studioIds=['studioProjectName','studioIdea','studioGenre','studioAudience','studioDuration','studioLanguage','studioStoryTitle','studioScript','studioVisualStyle','studioVoice','studioTone','studioVoiceText','studioYTTitle','studioYTDescription','studioYTTags','studioYTPrivacy'];
  const studioKey='jon2_creator_project_draft_v1';
+ const serverProjectKey='jon2_creator_server_project_id_v1';
  const draftStatus=document.getElementById('studioDraftStatus');
- function saveStudioDraft(){
+ function collectStudioDraft(){
    const data={};
    studioIds.forEach(id=>{const el=document.getElementById(id);if(el)data[id]=el.value;});
-   try{localStorage.setItem(studioKey,JSON.stringify(data));if(draftStatus){draftStatus.textContent='تم حفظ مسودة المشروع على هذا الجهاز فقط. لم يتم توليد أو رفع أي ملف.';draftStatus.classList.add('ok');}}
+   return data;
+ }
+ function fillStudioDraft(data){
+   studioIds.forEach(id=>{const el=document.getElementById(id);if(el&&typeof data[id]==='string')el.value=data[id];});
+ }
+ function saveStudioDraft(){
+   const data=collectStudioDraft();
+   try{localStorage.setItem(studioKey,JSON.stringify(data));if(draftStatus){draftStatus.textContent='تم حفظ المسودة محليًا على هذا الجهاز.';draftStatus.classList.add('ok');}}
    catch(e){if(draftStatus)draftStatus.textContent='تعذر الحفظ المحلي في هذا المتصفح.';}
  }
- try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');studioIds.forEach(id=>{const el=document.getElementById(id);if(el&&typeof saved[id]==='string')el.value=saved[id];});if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
+ async function studioApi(path,options={}){
+   if(!API_BASE_URL)throw new Error('احفظ المسودة محليًا الآن؛ مزامنة الحساب متاحة على نسخة Cloudflare Pages فقط.');
+   const sessionResponse=await fetch(API_BASE_URL+'/api/private-model/session',{credentials:'include',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+   if(sessionResponse.status===503)throw new Error('إعداد جلسة المالك غير مكتمل في بيئة Cloudflare Pages Preview.');
+   if(sessionResponse.status===401){const form=document.getElementById('jon2OwnerLogin');if(form){form.hidden=false;form.style.display='grid';form.scrollIntoView({behavior:'smooth',block:'center'});}throw new Error('سجّل دخول المالك أولًا من النموذج الذي ظهر أعلى المحادثة.');}
+   if(!sessionResponse.ok)throw new Error('تعذر التحقق من جلسة المالك (HTTP '+sessionResponse.status+').');
+   const response=await fetch(API_BASE_URL+path,{...options,credentials:'include',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(options.headers||{})},signal:AbortSignal.timeout(15000)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok){const error=new Error(result.error||'تعذر تنفيذ طلب مشروع الفيديو.');error.status=response.status;throw error;}
+   return result;
+ }
+ async function saveStudioToAccount(){
+   saveStudioDraft();
+   const data=collectStudioDraft();
+   const payload={
+     title:data.studioProjectName||data.studioIdea.slice(0,80),
+     idea:data.studioIdea,
+     genre:data.studioGenre,
+     audience:data.studioAudience,
+     durationSeconds:Number(data.studioDuration),
+     language:data.studioLanguage
+   };
+   if(!payload.idea||payload.idea.trim().length<20)throw new Error('اكتب فكرة من 20 حرفًا على الأقل قبل الحفظ على الحساب.');
+   let projectId='';
+   try{projectId=localStorage.getItem(serverProjectKey)||'';}catch(e){}
+   let result;
+   if(projectId){
+     try{result=await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/draft',{method:'POST',body:JSON.stringify(payload)});}
+     catch(error){
+       if(error.status!==404)throw error;
+       try{localStorage.removeItem(serverProjectKey);}catch(e){}
+       result=await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+     }
+   }else{
+     result=await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+   }
+   if(result.project?.id){try{localStorage.setItem(serverProjectKey,result.project.id);}catch(e){}}
+   if(draftStatus){draftStatus.textContent='تم حفظ مسودة الفيديو في قاعدة مشاريع الفيديو الخاصة. لم يتم توليد فيديو أو رفعه.';draftStatus.classList.add('ok');}
+ }
+ async function loadLatestStudioFromAccount(){
+   const list=await studioApi('/api/video/projects',{method:'GET'});
+   const latest=Array.isArray(list.projects)?list.projects[0]:null;
+   if(!latest)throw new Error('لا توجد مشاريع فيديو محفوظة على حسابك حتى الآن.');
+   const result=await studioApi('/api/video/projects/'+encodeURIComponent(latest.id),{method:'GET'});
+   const payload=result.project;
+   if(!payload||typeof payload!=='object')throw new Error('بيانات المشروع المحفوظ غير مكتملة.');
+   const mapped={
+     studioProjectName:payload.title||latest.title||'',
+     studioIdea:payload.idea||'',
+     studioGenre:payload.genre||'',
+     studioAudience:payload.audience||'',
+     studioDuration:String(payload.durationSeconds||180),
+     studioLanguage:payload.language||'ar-EG'
+   };
+   fillStudioDraft(mapped);
+   try{localStorage.setItem(serverProjectKey,latest.id);localStorage.setItem(studioKey,JSON.stringify(collectStudioDraft()));}catch(e){}
+   if(draftStatus){draftStatus.textContent='تم تحميل أحدث مشروع فيديو محفوظ على حسابك.';draftStatus.classList.add('ok');}
+ }
+ try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');fillStudioDraft(saved);if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
  document.getElementById('studioSaveDraft')?.addEventListener('click',saveStudioDraft);
+ document.getElementById('studioSaveServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveServerDraft');button.disabled=true;try{await saveStudioToAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر حفظ المشروع على الحساب.';}finally{button.disabled=false;}});
+ document.getElementById('studioLoadServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioLoadServerDraft');button.disabled=true;try{await loadLatestStudioFromAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر تحميل المشاريع.';}finally{button.disabled=false;}});
  document.getElementById('studioClearDraft')?.addEventListener('click',()=>{
    studioIds.forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-   try{localStorage.removeItem(studioKey);}catch(e){}
-   if(draftStatus){draftStatus.textContent='تم مسح المسودة المحلية.';draftStatus.classList.remove('ok');}
+   try{localStorage.removeItem(studioKey);localStorage.removeItem(serverProjectKey);}catch(e){}
+   if(draftStatus){draftStatus.textContent='تم مسح المسودة المحلية. المشروع المحفوظ على الخادم لم يُحذف.';draftStatus.classList.remove('ok');}
  });
  studioIds.forEach(id=>document.getElementById(id)?.addEventListener('change',saveStudioDraft));
  showView('assistant');
