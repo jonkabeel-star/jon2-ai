@@ -1802,7 +1802,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(!API_BASE_URL)throw new Error('احفظ المسودة محليًا الآن؛ مزامنة الحساب متاحة على نسخة Cloudflare Pages فقط.');
    const sessionResponse=await fetch(API_BASE_URL+'/api/private-model/session',{credentials:'include',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
    if(sessionResponse.status===503)throw new Error('إعداد جلسة المالك غير مكتمل في بيئة Cloudflare Pages Preview.');
-   if(sessionResponse.status===401)throw new Error('سجّل دخول المالك أولًا من لوحة Jon2 أعلى المحادثة.');
+   if(sessionResponse.status===401){const form=document.getElementById('jon2OwnerLogin');if(form){form.hidden=false;form.style.display='grid';form.scrollIntoView({behavior:'smooth',block:'center'});}throw new Error('سجّل دخول المالك أولًا من النموذج الذي ظهر أعلى المحادثة.');}
    if(!sessionResponse.ok)throw new Error('تعذر التحقق من جلسة المالك (HTTP '+sessionResponse.status+').');
    const response=await fetch(API_BASE_URL+path,{...options,credentials:'include',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(options.headers||{})},signal:AbortSignal.timeout(15000)});
    const result=await response.json().catch(()=>({}));
