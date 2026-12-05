@@ -12,8 +12,13 @@ function cookie(r){const c=(r.headers.get("Cookie")||"").split(";").map(x=>x.tri
 export async function createOwnerCookie(e){const now=Math.floor(Date.now()/1000),p=b64url(new TextEncoder().encode(JSON.stringify({v:1,iat:now,exp:now+SESSION_SECONDS}))),k=await key(e.JON2_SESSION_SECRET),sig=new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(p)));return COOKIE_NAME+"="+p+"."+b64url(sig)+"; Path=/; Max-Age="+SESSION_SECONDS+"; HttpOnly; Secure; SameSite=Strict"}
 export function clearOwnerCookie(){return COOKIE_NAME+"=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict"}
 export async function validateOwnerSession(r,e){if(!hasOwnerSecrets(e))return false;const t=cookie(r);if(!t||t.length>2048)return false;const a=t.split(".");if(a.length!==2)return false;try{const k=await key(e.JON2_SESSION_SECRET);if(!await crypto.subtle.verify("HMAC",k,decode(a[1]),new TextEncoder().encode(a[0])))return false;const p=JSON.parse(new TextDecoder().decode(decode(a[0]))),n=Math.floor(Date.now()/1000);return p.v===1&&Number.isInteger(p.iat)&&Number.isInteger(p.exp)&&p.iat<=n+60&&p.exp>n&&p.exp-p.iat===SESSION_SECONDS}catch{return false}}
+/** Preview-specific D1 binding takes precedence; Production keeps its existing binding. */
+export function loginLimitsDb(env) {
+  return env.JON2_LOGIN_LIMITS_PREVIEW ?? env.JON2_LOGIN_LIMITS;
+}
+
 async function consumeLoginAttempt(request,env){
- const db=env.JON2_LOGIN_LIMITS,ip=request.headers.get("CF-Connecting-IP");
+ const db=loginLimitsDb(env),ip=request.headers.get("CF-Connecting-IP");
  if(!db||typeof db.prepare!=="function"||!ip||ip.length>128)throw new Error("login_rate_limiter_unavailable");
  const now=Date.now(),windowStart=Math.floor(now/LOGIN_WINDOW_MS)*LOGIN_WINDOW_MS;
  const hmacKey=await key(env.JON2_SESSION_SECRET);
