@@ -24,7 +24,7 @@
             ? data.detail
             : (data.detail && typeof data.detail.message === "string"
               ? data.detail.message : "");
-          throw new Error(detail || data.error || NOT_READY);
+          throw new Error(detail || data.message || data.error || NOT_READY);
         }
 
         const reply = typeof data.reply === "string" ? data.reply.trim() : "";
