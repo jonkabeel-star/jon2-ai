@@ -12,6 +12,14 @@ export async function onRequestPost({ request, env }) {
   if (!hasYoutubeConfig(env)) return json(503, { error: "إعداد OAuth الخاص بـ YouTube غير مكتمل." });
   try {
     const metadata = normalizeUploadMetadata(await readJson(request));
+    const review = await env.JON2_VIDEO_DB.prepare(
+      "SELECT approved_at FROM jon2_automation_run_reviews WHERE owner_id = ? AND run_id = ? LIMIT 1"
+    ).bind(OWNER_ID, metadata.runId).first();
+    if (!review || !review.approved_at || !Number.isFinite(Date.parse(review.approved_at)) ||
+        Date.parse(review.approved_at) > Date.now() + 60 * 1000) {
+      return json(403, { error: "لا يوجد اعتماد مراجعة محفوظ على الخادم لهذا التشغيل. أعد مشاهدة الفيديو واعتمده من جديد." });
+    }
+    metadata.reviewApprovedAt = review.approved_at;
     const connection = await env.JON2_VIDEO_DB.prepare(
       "SELECT refresh_token_iv, refresh_token_ciphertext, scopes FROM jon2_youtube_connections WHERE owner_id = ? LIMIT 1"
     ).bind(OWNER_ID).first();
