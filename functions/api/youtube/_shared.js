@@ -186,3 +186,67 @@ export function oauthAuthorizationUrl(env, request, state, challenge) {
   url.searchParams.set("code_challenge_method", "S256");
   return url.toString();
 }
+
+export async function getUploadSession(db, sessionId) {
+  return db.prepare(
+    "SELECT * FROM jon2_youtube_upload_sessions WHERE session_id = ? AND owner_id = ? LIMIT 1"
+  ).bind(sessionId, OWNER_ID).first();
+}
+
+export async function getUploadUrl(session, secret) {
+  return decryptStoredSecret(session, secret, "upload_url_iv", "upload_url_ciphertext");
+}
+
+export async function getUploadAccessToken(db, session, env) {
+  const expiry = Date.parse(session.access_token_expires_at || "");
+  if (Number.isFinite(expiry) && expiry > Date.now() + 60 * 1000 &&
+      session.access_token_iv && session.access_token_ciphertext) {
+    return decryptStoredSecret(session, env.JON2_SESSION_SECRET, "access_token_iv", "access_token_ciphertext");
+  }
+  const connection = await db.prepare(
+    "SELECT refresh_token_iv, refresh_token_ciphertext, scopes FROM jon2_youtube_connections WHERE owner_id = ? LIMIT 1"
+  ).bind(OWNER_ID).first();
+  if (!connection || !(connection.scopes || "").split(/\s+/).includes(YOUTUBE_UPLOAD_SCOPE)) {
+    throw Object.assign(new Error("إذن رفع YouTube غير متاح. أعد ربط القناة."), { status: 401 });
+  }
+  const refreshToken = await decryptRefreshToken(connection, env.JON2_SESSION_SECRET);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.JON2_YOUTUBE_CLIENT_ID,
+      client_secret: env.JON2_YOUTUBE_CLIENT_SECRET,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token"
+    })
+  });
+  const token = await response.json().catch(() => ({}));
+  if (!response.ok || typeof token.access_token !== "string") {
+    throw Object.assign(new Error("تعذر تجديد إذن YouTube. افصل القناة ثم أعد ربطها."), { status: 401 });
+  }
+  const encrypted = await encryptStoredSecret(token.access_token, env.JON2_SESSION_SECRET);
+  const expiresAt = new Date(Date.now() + Math.max(60, Number(token.expires_in) || 3600) * 1000).toISOString();
+  await db.prepare(
+    "UPDATE jon2_youtube_upload_sessions SET access_token_iv = ?, access_token_ciphertext = ?, access_token_expires_at = ?, updated_at = ? WHERE session_id = ? AND owner_id = ?"
+  ).bind(encrypted.iv, encrypted.ciphertext, expiresAt, new Date().toISOString(), session.session_id, OWNER_ID).run();
+  session.access_token_iv = encrypted.iv;
+  session.access_token_ciphertext = encrypted.ciphertext;
+  session.access_token_expires_at = expiresAt;
+  return token.access_token;
+}
+
+export async function completeUploadSession(db, session, videoId) {
+  if (typeof videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    throw new Error("لم يرجع YouTube معرّف فيديو صالحًا.");
+  }
+  await db.prepare(
+    "UPDATE jon2_youtube_upload_sessions SET status = 'completed', video_id = ?, upload_url_iv = NULL, upload_url_ciphertext = NULL, access_token_iv = NULL, access_token_ciphertext = NULL, access_token_expires_at = NULL, updated_at = ? WHERE session_id = ? AND owner_id = ?"
+  ).bind(videoId, new Date().toISOString(), session.session_id, OWNER_ID).run();
+  return videoId;
+}
+
+export async function expireUploadSession(db, session) {
+  await db.prepare(
+    "UPDATE jon2_youtube_upload_sessions SET status = 'expired', upload_url_iv = NULL, upload_url_ciphertext = NULL, access_token_iv = NULL, access_token_ciphertext = NULL, access_token_expires_at = NULL, updated_at = ? WHERE session_id = ? AND owner_id = ?"
+  ).bind(new Date().toISOString(), session.session_id, OWNER_ID).run();
+}
