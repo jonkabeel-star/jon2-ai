@@ -703,6 +703,10 @@ html, body, #assistant, #assistant * {
    <label>ملف الصوت<input id="studioAudio" type="file" accept="audio/*"></label>
    <label>الفيديو النهائي<input id="studioVideo" type="file" accept="video/*"></label>
    <label>الصورة المصغرة<input id="studioThumb" type="file" accept="image/*"></label>
+   <div class="creator-actions"><button class="creator-btn primary" type="button" id="studioRenderLocalVideo">تركيب فيديو محلي من المشاهد</button></div>
+   <div class="creator-status info" id="studioRenderStatus" role="status" aria-live="polite">اختر صورة لكل مشهد، وأنشئ تعليق المشاهد أولًا. التركيب يتم على جهازك ولا يرفع الملفات.</div>
+   <video id="studioRenderedPreview" controls playsinline style="display:none;width:100%;margin-top:12px"></video>
+   <a id="studioRenderedDownload" hidden download="jon2-local-video.mp4">تنزيل الفيديو الناتج</a>
   </div><div class="creator-help">اختيار الملفات هنا للمعاينة المحلية فقط؛ لا تُرفع إلى خادم أو إلى يوتيوب تلقائيًا.</div></section>
   <section class="creator-card full"><h2>٥. تجهيز صفحة يوتيوب</h2><div class="creator-grid">
    <div class="creator-form"><label>عنوان يوتيوب<input id="studioYTTitle" maxlength="100" placeholder="عنوان واضح وجذاب"></label><label>الوصف<textarea id="studioYTDescription" maxlength="5000" placeholder="وصف الفيديو وروابطه..."></textarea></label></div>
@@ -1915,6 +1919,89 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
      if(status)status.textContent='اكتمل دمج '+parts.length+' مقطعًا صوتيًا بالترتيب في WAV واحد. الملف محلي على جهازك.';
    }finally{button.disabled=false;}
  }
+ async function renderLocalSceneVideo(){
+   const button=document.getElementById('studioRenderLocalVideo');
+   const status=document.getElementById('studioRenderStatus');
+   const preview=document.getElementById('studioRenderedPreview');
+   const download=document.getElementById('studioRenderedDownload');
+   const imageFiles=Array.from(document.getElementById('studioImages')?.files||[]);
+   const audio=document.getElementById('studioSceneNarrationAudio');
+   let storyboard;
+   try{storyboard=JSON.parse(document.getElementById('studioStoryboardJson')?.value||'{}');}catch(e){throw new Error('مخطط المشاهد غير صالح.');}
+   if(!Array.isArray(storyboard.scenes)||!storyboard.scenes.length)throw new Error('احفظ أو أدخل مخطط المشاهد أولًا.');
+   if(imageFiles.length!==storyboard.scenes.length)throw new Error('ارفع صورة واحدة لكل مشهد وبنفس ترتيب المشاهد. عدد المشاهد: '+storyboard.scenes.length+'، وعدد الصور: '+imageFiles.length+'.');
+   if(!audio?.src)throw new Error('ولّد تعليق المشاهد الموحّد أولًا.');
+   if(typeof HTMLCanvasElement.prototype.captureStream!=='function'||typeof MediaRecorder==='undefined')throw new Error('المتصفح لا يدعم تسجيل الفيديو من Canvas. جرّب Safari محدّثًا أو متصفحًا يدعم MediaRecorder.');
+   const mimeCandidates=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+   const mimeType=mimeCandidates.find(type=>MediaRecorder.isTypeSupported(type));
+   if(!mimeType)throw new Error('لا توجد صيغة تسجيل MP4 أو WebM مدعومة في هذا المتصفح.');
+   const durations=storyboard.scenes.map(scene=>Number(scene.durationSeconds));
+   if(durations.some(value=>!Number.isFinite(value)||value<1||value>120))throw new Error('مدد المشاهد غير صالحة.');
+   const totalMs=durations.reduce((sum,value)=>sum+value*1000,0);
+   if(totalMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
+   button.disabled=true;
+   let canvasStream=null,audioContext=null,recorder=null,raf=0,source=null;
+   const imageUrls=[],chunks=[];
+   try{
+     if(status)status.textContent='جارٍ تجهيز صور المشاهد…';
+     const images=await Promise.all(imageFiles.map(file=>new Promise((resolve,reject)=>{
+       if(!file.type.startsWith('image/')){reject(new Error('كل الملفات المختارة يجب أن تكون صورًا.'));return;}
+       const url=URL.createObjectURL(file);imageUrls.push(url);
+       const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('تعذر قراءة إحدى صور المشاهد.'));img.src=url;
+     })));
+     const canvas=document.createElement('canvas');canvas.width=854;canvas.height=480;
+     const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('تعذر إنشاء مساحة تركيب الفيديو.');
+     const videoStream=canvas.captureStream(24);
+     audioContext=new (window.AudioContext||window.webkitAudioContext)();
+     await audioContext.resume();
+     const audioElement=audio;
+     source=audioContext.createMediaElementSource(audioElement);
+     const audioDestination=audioContext.createMediaStreamDestination();
+     source.connect(audioDestination);source.connect(audioContext.destination);
+     const combined=new MediaStream([...videoStream.getVideoTracks(),...audioDestination.stream.getAudioTracks()]);
+     const options=mimeType?{mimeType,videoBitsPerSecond:2200000,audioBitsPerSecond:128000}:undefined;
+     recorder=new MediaRecorder(combined,options);
+     recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data);};
+     const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('حدث خطأ أثناء تسجيل الفيديو.'));});
+     const startedAt=performance.now();
+     let sceneIndex=0,sceneStart=0;
+     function drawFrame(now){
+       const elapsed=now-startedAt;
+       while(sceneIndex<durations.length-1&&elapsed>=sceneStart+durations[sceneIndex]*1000){sceneStart+=durations[sceneIndex]*1000;sceneIndex++;}
+       const img=images[sceneIndex];
+       const scale=Math.max(canvas.width/img.width,canvas.height/img.height);
+       const width=img.width*scale,height=img.height*scale;
+       ctx.fillStyle='#080b14';ctx.fillRect(0,0,canvas.width,canvas.height);
+       ctx.drawImage(img,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+       ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,canvas.height-48,canvas.width,48);
+       ctx.fillStyle='#ffffff';ctx.font='20px sans-serif';ctx.textAlign='right';ctx.fillText('Jon2  •  '+(sceneIndex+1)+' / '+images.length,canvas.width-22,canvas.height-17);
+       if(status)status.textContent='جارٍ تركيب المشهد '+(sceneIndex+1)+' من '+images.length+' — '+Math.min(100,Math.floor(elapsed/totalMs*100))+'%';
+       if(elapsed<totalMs)raf=requestAnimationFrame(drawFrame);
+       else if(recorder.state==='recording')recorder.stop();
+     }
+     recorder.start(1000);
+     await audioElement.play();
+     raf=requestAnimationFrame(drawFrame);
+     await stopped;
+     audioElement.pause();audioElement.currentTime=0;
+     const blob=new Blob(chunks,{type:recorder.mimeType||mimeType});
+     if(!blob.size)throw new Error('ملف الفيديو الناتج فارغ.');
+     const isMp4=blob.type.includes('mp4');
+     const url=URL.createObjectURL(blob);
+     if(window.studioRenderedVideoUrl)URL.revokeObjectURL(window.studioRenderedVideoUrl);
+     window.studioRenderedVideoUrl=url;
+     if(preview){preview.src=url;preview.style.display='block';preview.load();}
+     if(download){download.href=url;download.download=isMp4?'jon2-local-video.mp4':'jon2-local-video.webm';download.textContent=isMp4?'تنزيل الفيديو الناتج MP4':'تنزيل الفيديو الناتج WebM (المتصفح لا يدعم MP4 هنا)';download.hidden=false;}
+     if(status)status.textContent='اكتمل تركيب الفيديو محليًا ('+(isMp4?'MP4':'WebM')+'). تمت إضافة الصور بالترتيب والتعليق الصوتي على المسار الصوتي. راجع تزامن المشاهد قبل الاستخدام.';
+   }finally{
+     if(raf)cancelAnimationFrame(raf);
+     if(recorder&&recorder.state==='recording')recorder.stop();
+     if(source){try{source.disconnect();}catch(e){}}
+     if(audioContext){try{await audioContext.close();}catch(e){}}
+     imageUrls.forEach(url=>URL.revokeObjectURL(url));
+     button.disabled=false;
+   }
+ }
  async function saveStudioStoryboard(){
    const status=document.getElementById('studioStoryboardStatus');
    const output=document.getElementById('studioPromptPack');
@@ -1957,6 +2044,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(draftStatus){draftStatus.textContent='تم تحميل أحدث مشروع فيديو محفوظ على حسابك.';draftStatus.classList.add('ok');}
  }
  try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');fillStudioDraft(saved);if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
+ document.getElementById('studioRenderLocalVideo')?.addEventListener('click',async()=>{const status=document.getElementById('studioRenderStatus');try{await renderLocalSceneVideo();}catch(error){if(status)status.textContent=error.message||'تعذر تركيب الفيديو.';}});
  document.getElementById('studioBuildSceneNarration')?.addEventListener('click',async()=>{const status=document.getElementById('studioSceneNarrationStatus');try{await generateSceneNarration();}catch(error){if(status)status.textContent=error.message||'تعذر توليد صوت المشاهد.';}});
  document.getElementById('studioSaveStoryboard')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveStoryboard');const status=document.getElementById('studioStoryboardStatus');button.disabled=true;try{await saveStudioStoryboard();}catch(error){if(status)status.textContent=error.message||'تعذر حفظ مخطط المشاهد.';}finally{button.disabled=false;}});
  let studioNarrationUrl='';
