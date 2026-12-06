@@ -312,3 +312,13 @@ input:focus,textarea:focus,select:focus{
   .cloud-workflows-fields label,.cloud-workflows-fields select{grid-column:1/-1}
   .cloud-workflows-fields .button{width:100%}
 }
+
+/* Keep the inspector closed until the user selects a workflow node */
+.inspector:has(#nodeForm[hidden]){display:none}
+.workspace:has(.inspector #nodeForm[hidden]){grid-template-columns:252px minmax(360px,1fr)}
+@media(max-width:1180px){
+  .workspace:has(.inspector #nodeForm[hidden]){grid-template-columns:225px minmax(300px,1fr)}
+}
+@media(max-width:760px){
+  .workspace:has(.inspector #nodeForm[hidden]){grid-template-columns:minmax(0,1fr)}
+}
