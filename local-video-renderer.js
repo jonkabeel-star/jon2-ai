@@ -2,11 +2,23 @@ import { createRenderPlan, fitImage, chooseRecordingMimeType } from "./local-vid
 import { LOCAL_RUN_KEY, transitionLocalRun, invalidateLocalRunStep } from "./automation-runner-core.js";
 
 const $ = id => document.getElementById(id);
-const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null, localRun: null, reviewPlaybackCompleted: false, outputBlob: null, youtubeConnected: false, youtubeStatusLoaded: false, uploadBusy: false, uploadSessionUrl: null, uploadFingerprint: null };
+const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null, localRun: null, reviewPlaybackCompleted: false, outputBlob: null, youtubeConnected: false, youtubeStatusLoaded: false, uploadBusy: false, uploadSessionId: null, uploadFingerprint: null };
 const canvas = $("preview");
 const context = canvas.getContext("2d", { alpha: false });
 const setStatus = message => { $("status").textContent = message; };
 const HANDOFF_KEY = "jon2_local_renderer_handoff_v1";
+const UPLOAD_SESSION_KEY = "jon2_youtube_upload_session_v1";
+
+function saveUploadSession() {
+  if (!state.uploadSessionId || !state.uploadFingerprint) return;
+  localStorage.setItem(UPLOAD_SESSION_KEY, JSON.stringify({ sessionId: state.uploadSessionId, fingerprint: state.uploadFingerprint }));
+}
+
+function clearUploadSession() {
+  state.uploadSessionId = null;
+  state.uploadFingerprint = null;
+  localStorage.removeItem(UPLOAD_SESSION_KEY);
+}
 
 function saveLocalRun() {
   if (!state.localRun) return;
@@ -111,20 +123,20 @@ async function checkYoutubeConnection() {
   updateYoutubeControls();
 }
 
-function xhrUploadRequest(url, file, start, end, onProgress) {
+function xhrUploadRequest(sessionId, file, start, end, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url, true);
+    xhr.open("PUT", "/api/youtube/upload-chunk?sessionId=" + encodeURIComponent(sessionId), true);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
     xhr.setRequestHeader("Content-Range", "bytes " + start + "-" + end + "/" + file.size);
     xhr.upload.onprogress = event => {
       if (event.lengthComputable && onProgress) onProgress(start + event.loaded, file.size);
     };
-    xhr.onload = () => resolve({
-      status: xhr.status,
-      range: xhr.getResponseHeader("Range"),
-      body: xhr.responseText
-    });
+    xhr.onload = () => {
+      const data = (() => { try { return JSON.parse(xhr.responseText || "{}"); } catch { return {}; } })();
+      if (xhr.status >= 200 && xhr.status < 300) resolve({ status: xhr.status, ...data });
+      else reject(new Error(data.error || "تعذر رفع جزء الفيديو (HTTP " + xhr.status + ")."));
+    };
     xhr.onerror = () => reject(new Error("انقطع الاتصال أثناء رفع جزء من الفيديو."));
     xhr.ontimeout = () => reject(new Error("انتهت مهلة رفع جزء الفيديو."));
     xhr.timeout = 120000;
@@ -132,32 +144,21 @@ function xhrUploadRequest(url, file, start, end, onProgress) {
   });
 }
 
-function xhrQueryUploadStatus(url, fileSize) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url, true);
-    xhr.setRequestHeader("Content-Range", "bytes */" + fileSize);
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.onload = () => resolve({
-      status: xhr.status,
-      range: xhr.getResponseHeader("Range"),
-      body: xhr.responseText
-    });
-    xhr.onerror = () => reject(new Error("تعذر الاستعلام عن حالة جلسة الرفع."));
-    xhr.ontimeout = () => reject(new Error("انتهت مهلة التحقق من جلسة الرفع."));
-    xhr.timeout = 30000;
-    xhr.send(null);
+async function xhrQueryUploadStatus(sessionId) {
+  const response = await fetch("/api/youtube/upload-status", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ sessionId })
   });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "تعذر التحقق من حالة جلسة الرفع.");
+  return data;
 }
 
 function parseUploadedVideo(response) {
-  if (response.status !== 200 && response.status !== 201) return null;
-  try {
-    const data = JSON.parse(response.body || "{}");
-    return typeof data.id === "string" && /^[A-Za-z0-9_-]{11}$/.test(data.id) ? data : null;
-  } catch {
-    return null;
-  }
+  return response?.complete === true && typeof response.videoId === "string" &&
+    /^[A-Za-z0-9_-]{11}$/.test(response.videoId) ? { id: response.videoId } : null;
 }
 
 function nextUploadedByte(range) {
@@ -165,29 +166,23 @@ function nextUploadedByte(range) {
   return match ? Number(match[1]) + 1 : null;
 }
 
-async function uploadYoutubeResumable(uploadUrl, file, onProgress) {
+async function uploadYoutubeResumable(sessionId, file, onProgress) {
   const chunkSize = 8 * 1024 * 1024;
   let offset = 0;
   let retries = 0;
-  try {
-    const initialStatus = await xhrQueryUploadStatus(uploadUrl, file.size);
-    const completed = parseUploadedVideo(initialStatus);
-    if (completed) return completed;
-    if (initialStatus.status === 404 || initialStatus.status === 410) throw new Error("انتهت صلاحية جلسة الرفع؛ ابدأ جلسة جديدة.");
-    const serverOffset = nextUploadedByte(initialStatus.range);
-    if (initialStatus.status === 308 && serverOffset !== null) offset = serverOffset;
-  } catch (error) {
-    if (error.message.includes("انتهت صلاحية")) throw error;
-  }
+  const initialStatus = await xhrQueryUploadStatus(sessionId);
+  const initialComplete = parseUploadedVideo(initialStatus);
+  if (initialComplete) return initialComplete;
+  offset = nextUploadedByte(initialStatus.range) ?? 0;
   if (onProgress) onProgress(offset, file.size);
+
   while (offset < file.size && retries < 6) {
     const start = offset;
     const end = Math.min(start + chunkSize, file.size) - 1;
     try {
-      const response = await xhrUploadRequest(uploadUrl, file, start, end, onProgress);
+      const response = await xhrUploadRequest(sessionId, file, start, end, onProgress);
       const completed = parseUploadedVideo(response);
       if (completed) return completed;
-      if (response.status !== 308) throw new Error("رفض YouTube جزء الرفع (HTTP " + response.status + ").");
       const serverOffset = nextUploadedByte(response.range);
       const nextOffset = serverOffset === null ? end + 1 : serverOffset;
       if (nextOffset <= offset) {
@@ -201,15 +196,11 @@ async function uploadYoutubeResumable(uploadUrl, file, onProgress) {
       retries += 1;
       if (retries >= 6) throw error;
       try {
-        const status = await xhrQueryUploadStatus(uploadUrl, file.size);
+        const status = await xhrQueryUploadStatus(sessionId);
         const completed = parseUploadedVideo(status);
         if (completed) return completed;
-        if (status.status === 308) {
-          const serverOffset = nextUploadedByte(status.range);
-          if (serverOffset !== null) offset = serverOffset;
-        } else if (status.status === 404 || status.status === 410) {
-          throw new Error("انتهت صلاحية جلسة الرفع؛ ابدأ جلسة جديدة.");
-        }
+        const serverOffset = nextUploadedByte(status.range);
+        if (serverOffset !== null) offset = serverOffset;
       } catch (statusError) {
         if (statusError.message.includes("انتهت صلاحية")) throw statusError;
       }
@@ -217,7 +208,7 @@ async function uploadYoutubeResumable(uploadUrl, file, onProgress) {
     }
   }
   if (offset >= file.size) {
-    const status = await xhrQueryUploadStatus(uploadUrl, file.size);
+    const status = await xhrQueryUploadStatus(sessionId);
     const completed = parseUploadedVideo(status);
     if (completed) return completed;
   }
@@ -228,7 +219,7 @@ async function uploadReviewedVideo() {
   if (state.uploadBusy || !state.localRun?.approval?.approved) return;
   const selectedFile = $("youtubeVideoFile").files?.[0];
   const file = selectedFile || (state.outputBlob
-    ? new File([state.outputBlob], "jon2-video-output." + (state.outputBlob.type.includes("mp4") ? "mp4" : "webm"), { type: state.outputBlob.type || "video/webm" })
+    ? new File([state.outputBlob], state.localRun.output?.fileName || ("jon2-video-output." + (state.outputBlob.type.includes("mp4") ? "mp4" : "webm")), { type: state.outputBlob.type || "video/webm" })
     : null);
   if (!file || !file.size || (!file.type.startsWith("video/") && file.type !== "application/octet-stream")) {
     $("youtubeUploadStatus").textContent = "اختر ملف فيديو صالحًا.";
@@ -273,13 +264,13 @@ async function uploadReviewedVideo() {
     mimeType: file.type || "application/octet-stream",
     fileSize: file.size
   };
-  const fingerprint = JSON.stringify({ name: file.name, size: file.size, lastModified: file.lastModified, metadata });
+  const fingerprint = JSON.stringify({ name: file.name, size: file.size, type: file.type, metadata });
   state.uploadBusy = true;
   $("youtubeUploadProgress").value = 0;
   $("youtubeUploadStatus").textContent = "جارٍ تجهيز جلسة رفع آمنة...";
   updateYoutubeControls();
   try {
-    if (!state.uploadSessionUrl || state.uploadFingerprint !== fingerprint) {
+    if (!state.uploadSessionId || state.uploadFingerprint !== fingerprint) {
       const response = await fetch("/api/youtube/upload-session", {
         method: "POST",
         credentials: "same-origin",
@@ -287,19 +278,19 @@ async function uploadReviewedVideo() {
         body: JSON.stringify(metadata)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || typeof data.uploadUrl !== "string") throw new Error(data.error || "تعذر إنشاء جلسة الرفع.");
-      state.uploadSessionUrl = data.uploadUrl;
+      if (!response.ok || typeof data.sessionId !== "string") throw new Error(data.error || "تعذر إنشاء جلسة الرفع.");
+      state.uploadSessionId = data.sessionId;
       state.uploadFingerprint = fingerprint;
+      saveUploadSession();
     }
     $("youtubeUploadStatus").textContent = "جارٍ رفع الفيديو إلى YouTube. اترك الصفحة مفتوحة حتى يكتمل النقل...";
-    const result = await uploadYoutubeResumable(state.uploadSessionUrl, file, (loaded, total) => {
+    const result = await uploadYoutubeResumable(state.uploadSessionId, file, (loaded, total) => {
       $("youtubeUploadProgress").value = Math.min(99, Math.round(loaded / total * 100));
     });
     $("youtubeUploadProgress").value = 100;
     updateRunStep("youtube", "completed", result.id);
     if (state.localRun.youtube && publishAt) { state.localRun.youtube.publishAt = publishAt; saveLocalRun(); }
-    state.uploadSessionUrl = null;
-    state.uploadFingerprint = null;
+    clearUploadSession();
     const link = $("youtubeVideoLink");
     link.href = "https://www.youtube.com/watch?v=" + result.id;
     link.textContent = "فتح الفيديو المرفوع على YouTube";
@@ -308,10 +299,7 @@ async function uploadReviewedVideo() {
       ? "اكتمل الرفع. الفيديو خاص الآن ومجدول للنشر في " + new Date(publishAt).toLocaleString() + "."
       : "اكتمل الرفع. حالة العرض على YouTube: " + privacyStatus + ".";
   } catch (error) {
-    if ((error.message || "").includes("انتهت صلاحية جلسة الرفع")) {
-      state.uploadSessionUrl = null;
-      state.uploadFingerprint = null;
-    }
+    if ((error.message || "").includes("انتهت صلاحية جلسة الرفع")) clearUploadSession();
     $("youtubeUploadStatus").textContent = error.message || "تعذر رفع الفيديو.";
   } finally {
     state.uploadBusy = false;
@@ -881,6 +869,13 @@ $("audio").addEventListener("change", event => {
     ? "تم اختيار ملف الصوت: " + event.target.files[0].name
     : "لم يتم اختيار ملف صوت.");
 });
+try {
+  const savedUpload = JSON.parse(localStorage.getItem(UPLOAD_SESSION_KEY) || "null");
+  if (savedUpload?.sessionId && savedUpload?.fingerprint) {
+    state.uploadSessionId = savedUpload.sessionId;
+    state.uploadFingerprint = savedUpload.fingerprint;
+  }
+} catch { /* Ignore a malformed resumable upload reference. */ }
 try {
   const savedRun = JSON.parse(localStorage.getItem(LOCAL_RUN_KEY) || "null");
   if (savedRun?.version === 1 && Array.isArray(savedRun.steps)) {
