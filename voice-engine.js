@@ -170,7 +170,7 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
       setBusy(false);
     }
   }
-  async function synthesize() {
+  async function synthesize(options = {}) {
     const text = textInput.value.trim();
     if (!text) { say("اكتب النص أولًا."); return null; }
     if (text.length > 4000) { say("قسّم النص إلى مقاطع أقصر من 4000 حرف للحصول على نتيجة مستقرة."); return null; }
@@ -264,16 +264,18 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
       if (!(wav instanceof Blob) || wav.size <= 44) throw new Error("تعذر إنشاء ملف WAV صالح من الصوت الناتج.");
       showBlob(wav, cleanAudio, sampleRate);
       const duration = conditioned.after.durationSeconds.toFixed(1);
-      // Attempt automatic playback after synthesis. iOS Safari may block
-      // playback after async model inference; the native player remains the fallback.
-      audioEl.pause();
-      audioEl.muted = false;
-      audioEl.volume = 1;
-      audioEl.currentTime = 0;
-      const autoPlayback = audioEl.play();
-      if (autoPlayback && typeof autoPlayback.then === "function") {
-        autoPlayback.then(() => say("الصوت جاهز ويعمل الآن."))
-          .catch(() => say("الصوت جاهز. اضغط تشغيل في مشغل الصوت إذا منع Safari التشغيل التلقائي."));
+      if (options.autoPlay !== false) {
+        // Attempt automatic playback after synthesis. iOS Safari may block
+        // playback after async model inference; the native player remains the fallback.
+        audioEl.pause();
+        audioEl.muted = false;
+        audioEl.volume = 1;
+        audioEl.currentTime = 0;
+        const autoPlayback = audioEl.play();
+        if (autoPlayback && typeof autoPlayback.then === "function") {
+          autoPlayback.then(() => say("الصوت جاهز ويعمل الآن."))
+            .catch(() => say("الصوت جاهز. اضغط تشغيل في مشغل الصوت إذا منع Safari التشغيل التلقائي."));
+        }
       }
       const elapsed = ((performance.now() - synthesisStartedAt) / 1000).toFixed(1);
       console.info("Jon2 voice timing (local only):", { totalMs: performance.now() - synthesisStartedAt, firstChunkMs, streamElapsedMs, processingElapsedMs, encodingElapsedMs, durationSeconds: Number(duration) });
@@ -402,6 +404,13 @@ import { normalizeSpeechText } from "./voice/text-normalization.js";
       say("اكتب النص العربي لتفعيل زر توليد الصوت.");
     }
   });
+  window.JON2_TTS_GENERATE_TEXT = async (text) => {
+    const value = typeof text === "string" ? text.trim() : "";
+    if (!value || value.length > 4000) throw new Error("نص الصوت يجب أن يكون بين حرف واحد و4000 حرف.");
+    if (busy) throw new Error("محرك الصوت مشغول حاليًا. انتظر حتى ينتهي.");
+    textInput.value = value;
+    return await synthesize({ autoPlay: false });
+  };
   window.__jon2VoiceEngineReady = true;
   window.__jon2VoiceEngineFailed = false;
   setBusy(false);

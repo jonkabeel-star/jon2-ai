@@ -49,5 +49,7 @@ jobs:
         run: npm test
       - name: Test Node API release gate and validate JavaScript syntax
         run: npm --prefix server run check
+      - name: Test Cloudflare D1 video project validation
+        run: npm run test:video-cloudflare
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('server/package.json', 'utf8')); console.log('package.json is valid')"

@@ -673,22 +673,46 @@ html, body, #assistant, #assistant * {
    <label>الجمهور المستهدف<select id="studioAudience"><option>الأطفال</option><option>العائلة</option><option>الشباب</option><option>جمهور عام</option></select></label>
    <label>مدة الفيديو<select id="studioDuration"><option value="60">حتى دقيقة</option><option value="180">3 دقائق</option><option value="300" selected>5 دقائق</option><option value="600">10 دقائق</option></select></label>
    <label>لغة الفيديو<select id="studioLanguage"><option value="ar-EG">العربية المصرية</option><option value="ar">العربية الفصحى</option><option value="en">الإنجليزية</option></select></label>
-  </div><div class="creator-actions"><button class="creator-btn primary" id="studioSaveDraft">حفظ مسودة المشروع</button><button class="creator-btn" id="studioClearDraft">مسح الحقول</button></div><div class="creator-status info" id="studioDraftStatus">المشروع يُحفظ محليًا على هذا الجهاز فقط. لم يتم إنشاء فيديو بعد.</div></section>
+  </div><div class="creator-actions"><button class="creator-btn primary" id="studioSaveDraft">حفظ مسودة المشروع</button><button class="creator-btn" id="studioSaveServerDraft">حفظ على حسابي</button><button class="creator-btn" id="studioLoadServerDraft">تحميل مشاريعي</button><button class="creator-btn" id="studioClearDraft">مسح الحقول</button></div><div class="creator-status info" id="studioDraftStatus">يمكنك حفظ المسودة محليًا، أو حفظها على حسابك بعد تسجيل الدخول. لم يتم إنشاء فيديو بعد.</div></section>
   <section class="creator-card"><h2>٢. السيناريو والمشاهد</h2><div class="creator-form">
    <label>عنوان القصة<input id="studioStoryTitle" maxlength="180" placeholder="عنوان مقترح للفيديو"></label>
    <label>السيناريو<textarea id="studioScript" maxlength="12000" placeholder="يُضاف هنا نص الراوي والحوار بعد إعداد القصة..."></textarea></label>
    <label>وصف أسلوب الصور<textarea id="studioVisualStyle" maxlength="1500" placeholder="مثال: رسوم ثلاثية الأبعاد، ألوان دافئة، شخصيات ثابتة الشكل..."></textarea></label>
-  </div><div class="creator-help">جهّز النص ووصف المشاهد هنا. ربط مولّد السيناريو والصور الفعلي يحتاج خدمة إنتاج متصلة؛ هذه الخانة لا تدّعي أنها ولّدت محتوى.</div></section>
+  </div><div class="creator-help">جهّز النص ووصف المشاهد هنا. ربط مولّد السيناريو والصور الفعلي يحتاج خدمة إنتاج متصلة؛ هذه الخانة لا تدّعي أنها ولّدت محتوى.</div>
+   <label style="display:block;margin-top:14px">مخطط المشاهد بصيغة JSON<textarea id="studioStoryboardJson" maxlength="30000" rows="9" dir="ltr" spellcheck="false" placeholder='{"scenes":[{"durationSeconds":30,"visualDescription":"وصف المشهد بصريًا","narration":"نص الراوي","shotType":"wide","cameraMovement":"static","dialogue":[]}],"visualStyle":"أسلوب بصري موحد"}'></textarea></label>
+   <div class="creator-actions"><button class="creator-btn primary" id="studioSaveStoryboard">حفظ مخطط المشاهد</button></div>
+   <div class="creator-actions"><button class="creator-btn" type="button" id="studioBuildSceneNarration">توليد صوت المشاهد بالترتيب</button></div>
+   <div class="creator-status info" id="studioSceneNarrationStatus" role="status" aria-live="polite">سيتم توليد تعليق كل مشهد محليًا ثم دمج المقاطع في ملف WAV واحد.</div>
+   <audio id="studioSceneNarrationAudio" controls playsinline preload="none" style="width:100%;margin-top:10px"></audio>
+   <a id="studioSceneNarrationDownload" hidden download="jon2-scenes-narration.wav">تنزيل تعليق المشاهد الموحّد WAV</a>
+   <div id="studioSceneTimeline" class="creator-help" aria-live="polite">ستظهر قائمة المشاهد ومددها هنا بعد تحميل مخطط صحيح.</div>
+   <div class="creator-status info" id="studioStoryboardStatus" role="status" aria-live="polite">يمكن حفظ مخطط المشاهد داخل مشروعك بعد حفظ المسودة على حسابك. لا يتم توليد صور هنا.</div>
+   <label style="display:block;margin-top:12px">حزمة أوصاف الصور الجاهزة<textarea id="studioPromptPack" rows="7" readonly dir="ltr" placeholder="ستظهر أوصاف الصور بعد حفظ مخطط صحيح..."></textarea></label>
+  </section>
   <section class="creator-card"><h2>٣. الصوت والتعليق</h2><div class="creator-form">
    <label>نوع الصوت<select id="studioVoice"><option>راوي مصري</option><option>راوي فصحى</option><option>صوت طفولي</option><option>بدون تعليق صوتي</option></select></label>
    <label>نبرة الأداء<select id="studioTone"><option>ودود وهادئ</option><option>حماسي</option><option>قصصي ومشوق</option><option>تعليمي واضح</option></select></label>
    <label>نص التعليق الصوتي<textarea id="studioVoiceText" maxlength="10000" placeholder="نص الراوي بعد اعتماده..."></textarea></label>
+   <div class="creator-actions"><button class="creator-btn primary" type="button" id="studioGenerateNarration">توليد التعليق الصوتي محليًا</button></div>
+   <div class="creator-status info" id="studioNarrationStatus" role="status" aria-live="polite">يستخدم محرك Jon2 المحلي. الحد الأقصى لكل مقطع 4000 حرف.</div>
+   <audio id="studioNarrationAudio" controls playsinline preload="none" style="width:100%;margin-top:12px"></audio>
+   <a id="studioNarrationDownload" hidden download="jon2-video-narration.wav">تنزيل ملف التعليق الصوتي WAV</a>
   </div><div class="creator-status info">إعدادات الصوت جاهزة للتوصيل بمحرك صوت. لا يتم إنشاء ملف صوتي من هذه الواجهة حاليًا.</div></section>
   <section class="creator-card"><h2>٤. ملفات الإنتاج</h2><div class="creator-form">
    <label>صور الشخصيات والمشاهد<input id="studioImages" type="file" accept="image/*" multiple></label>
    <label>ملف الصوت<input id="studioAudio" type="file" accept="audio/*"></label>
    <label>الفيديو النهائي<input id="studioVideo" type="file" accept="video/*"></label>
    <label>الصورة المصغرة<input id="studioThumb" type="file" accept="image/*"></label>
+   <label class="creator-label" for="studioBackgroundMusic">موسيقى خلفية اختيارية (ملف محلي)</label>
+   <input id="studioBackgroundMusic" type="file" accept="audio/*">
+   <div class="creator-help">يمكن إضافة موسيقى من جهازك؛ يتم خفض مستواها تلقائيًا حتى يظل التعليق الصوتي أوضح.</div>
+   <div class="creator-actions"><button class="creator-btn primary" type="button" id="studioRenderLocalVideo">تركيب فيديو محلي من المشاهد</button></div>
+   <div class="creator-status info" id="studioRenderStatus" role="status" aria-live="polite">اختر صورة لكل مشهد، وأنشئ تعليق المشاهد أولًا. التركيب يتم على جهازك ولا يرفع الملفات.</div>
+   <video id="studioRenderedPreview" controls playsinline style="display:none;width:100%;margin-top:12px"></video>
+   <a id="studioRenderedDownload" hidden download="jon2-local-video.mp4">تنزيل الفيديو الناتج</a>
+   <div class="creator-actions"><button class="creator-btn" type="button" id="studioExportSrt">تجهيز ملف الترجمة SRT</button></div>
+   <a id="studioSrtDownload" hidden download="jon2-subtitles-ar.srt">تنزيل الترجمة العربية SRT</a>
+   <div class="creator-help">الترجمة هنا مقسمة حسب المشاهد، وليست مزامنة كلمة بكلمة.</div>
   </div><div class="creator-help">اختيار الملفات هنا للمعاينة المحلية فقط؛ لا تُرفع إلى خادم أو إلى يوتيوب تلقائيًا.</div></section>
   <section class="creator-card full"><h2>٥. تجهيز صفحة يوتيوب</h2><div class="creator-grid">
    <div class="creator-form"><label>عنوان يوتيوب<input id="studioYTTitle" maxlength="100" placeholder="عنوان واضح وجذاب"></label><label>الوصف<textarea id="studioYTDescription" maxlength="5000" placeholder="وصف الفيديو وروابطه..."></textarea></label></div>
@@ -1780,22 +1804,367 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
       !sidebar.contains(e.target) && e.target!==menu) sidebar.classList.remove('open');
  });
 
- // Keep creator-project data local to this browser; no network upload or publishing.
- const studioIds=['studioProjectName','studioIdea','studioGenre','studioAudience','studioDuration','studioLanguage','studioStoryTitle','studioScript','studioVisualStyle','studioVoice','studioTone','studioVoiceText','studioYTTitle','studioYTDescription','studioYTTags','studioYTPrivacy'];
+ // Local draft remains available; account sync is an explicit authenticated action.
+ const studioIds=['studioProjectName','studioIdea','studioGenre','studioAudience','studioDuration','studioLanguage','studioStoryTitle','studioScript','studioVisualStyle','studioStoryboardJson','studioVoice','studioTone','studioVoiceText','studioYTTitle','studioYTDescription','studioYTTags','studioYTPrivacy'];
  const studioKey='jon2_creator_project_draft_v1';
+ const serverProjectKey='jon2_creator_server_project_id_v1';
  const draftStatus=document.getElementById('studioDraftStatus');
- function saveStudioDraft(){
+ function collectStudioDraft(){
    const data={};
    studioIds.forEach(id=>{const el=document.getElementById(id);if(el)data[id]=el.value;});
-   try{localStorage.setItem(studioKey,JSON.stringify(data));if(draftStatus){draftStatus.textContent='تم حفظ مسودة المشروع على هذا الجهاز فقط. لم يتم توليد أو رفع أي ملف.';draftStatus.classList.add('ok');}}
+   return data;
+ }
+ function fillStudioDraft(data){
+   studioIds.forEach(id=>{const el=document.getElementById(id);if(el&&typeof data[id]==='string')el.value=data[id];});
+ }
+ function saveStudioDraft(){
+   const data=collectStudioDraft();
+   try{localStorage.setItem(studioKey,JSON.stringify(data));if(draftStatus){draftStatus.textContent='تم حفظ المسودة محليًا على هذا الجهاز.';draftStatus.classList.add('ok');}}
    catch(e){if(draftStatus)draftStatus.textContent='تعذر الحفظ المحلي في هذا المتصفح.';}
  }
- try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');studioIds.forEach(id=>{const el=document.getElementById(id);if(el&&typeof saved[id]==='string')el.value=saved[id];});if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
+ async function studioApi(path,options={}){
+   if(!API_BASE_URL)throw new Error('احفظ المسودة محليًا الآن؛ مزامنة الحساب متاحة على نسخة Cloudflare Pages فقط.');
+   const sessionResponse=await fetch(API_BASE_URL+'/api/private-model/session',{credentials:'include',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+   if(sessionResponse.status===503)throw new Error('إعداد جلسة المالك غير مكتمل في بيئة Cloudflare Pages Preview.');
+   if(sessionResponse.status===401){const form=document.getElementById('jon2OwnerLogin');if(form){form.hidden=false;form.style.display='grid';form.scrollIntoView({behavior:'smooth',block:'center'});}throw new Error('سجّل دخول المالك أولًا من النموذج الذي ظهر أعلى المحادثة.');}
+   if(!sessionResponse.ok)throw new Error('تعذر التحقق من جلسة المالك (HTTP '+sessionResponse.status+').');
+   const response=await fetch(API_BASE_URL+path,{...options,credentials:'include',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',...(options.headers||{})},signal:AbortSignal.timeout(15000)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok){const error=new Error(result.error||'تعذر تنفيذ طلب مشروع الفيديو.');error.status=response.status;throw error;}
+   return result;
+ }
+ async function saveStudioToAccount(){
+   saveStudioDraft();
+   const data=collectStudioDraft();
+   const payload={
+     title:data.studioProjectName||data.studioIdea.slice(0,80),
+     idea:data.studioIdea,
+     genre:data.studioGenre,
+     audience:data.studioAudience,
+     durationSeconds:Number(data.studioDuration),
+     language:data.studioLanguage
+   };
+   if(!payload.idea||payload.idea.trim().length<20)throw new Error('اكتب فكرة من 20 حرفًا على الأقل قبل الحفظ على الحساب.');
+   let projectId='';
+   try{projectId=localStorage.getItem(serverProjectKey)||'';}catch(e){}
+   let result;
+   if(projectId){
+     try{result=await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/draft',{method:'POST',body:JSON.stringify(payload)});}
+     catch(error){
+       if(error.status!==404)throw error;
+       try{localStorage.removeItem(serverProjectKey);}catch(e){}
+       result=await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+     }
+   }else{
+     result=await studioApi('/api/video/projects',{method:'POST',body:JSON.stringify(payload)});
+   }
+   if(result.project?.id){try{localStorage.setItem(serverProjectKey,result.project.id);}catch(e){}}
+   if(draftStatus){draftStatus.textContent='تم حفظ مسودة الفيديو في قاعدة مشاريع الفيديو الخاصة. لم يتم توليد فيديو أو رفعه.';draftStatus.classList.add('ok');}
+ }
+ function readPcm16Wav(blob){
+   return blob.arrayBuffer().then(buffer=>{
+     const view=new DataView(buffer);
+     if(view.byteLength<44||view.getUint32(0,false)!==0x52494646||view.getUint32(8,false)!==0x57415645)throw new Error('ملف الصوت ليس WAV صالحًا.');
+     let offset=12,format=0,channels=0,sampleRate=0,bits=0,dataOffset=-1,dataSize=0;
+     while(offset+8<=view.byteLength){
+       const id=view.getUint32(offset,false),size=view.getUint32(offset+4,true),start=offset+8;
+       if(start+size>view.byteLength)throw new Error('بيانات WAV غير مكتملة.');
+       if(id===0x666d7420){format=view.getUint16(start,true);channels=view.getUint16(start+2,true);sampleRate=view.getUint32(start+4,true);bits=view.getUint16(start+14,true);}
+       if(id===0x64617461){dataOffset=start;dataSize=size;break;}
+       offset=start+size+(size%2);
+     }
+     if(format!==1||channels!==1||bits!==16||dataOffset<0||dataSize%2)throw new Error('صيغة الصوت غير متوافقة للدمج (مطلوب PCM16 أحادي القناة).');
+     return {sampleRate,bytes:new Uint8Array(buffer,dataOffset,dataSize)};
+   });
+ }
+ function combinePcm16Wavs(parts,sampleRate){
+   const silence=new Uint8Array(Math.round(sampleRate*0.18)*2);
+   const dataSize=parts.reduce((sum,p)=>sum+p.bytes.length,0)+Math.max(0,parts.length-1)*silence.length;
+   if(dataSize>0xffffffff-36)throw new Error('ملف الصوت النهائي أكبر من الحد المدعوم.');
+   const header=new ArrayBuffer(44),v=new DataView(header);
+   const tag=(offset,value)=>{for(let i=0;i<value.length;i++)v.setUint8(offset+i,value.charCodeAt(i));};
+   tag(0,'RIFF');v.setUint32(4,36+dataSize,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,dataSize,true);
+   const chunks=[new Uint8Array(header)];
+   parts.forEach((part,index)=>{chunks.push(part.bytes);if(index<parts.length-1)chunks.push(silence);});
+   return new Blob(chunks,{type:'audio/wav'});
+ }
+ function renderSceneTimeline(storyboard){
+   const target=document.getElementById('studioSceneTimeline');
+   if(!target)return;
+   target.textContent=storyboard.scenes.map(scene=>'المشهد '+scene.sceneNumber+' — '+scene.durationSeconds+' ثانية\n'+scene.visualDescription+(scene.narration?'\nالتعليق: '+scene.narration:'')).join('\n\n');
+ }
+ async function generateSceneNarration(){
+   const status=document.getElementById('studioSceneNarrationStatus');
+   const button=document.getElementById('studioBuildSceneNarration');
+   const audio=document.getElementById('studioSceneNarrationAudio');
+   const download=document.getElementById('studioSceneNarrationDownload');
+   let storyboard;
+   try{storyboard=JSON.parse(document.getElementById('studioStoryboardJson')?.value||'{}');}catch(e){throw new Error('مخطط المشاهد ليس JSON صحيحًا.');}
+   if(!Array.isArray(storyboard.scenes)||!storyboard.scenes.length)throw new Error('أضف مشاهد صالحة أولًا.');
+   const scenes=storyboard.scenes.filter(scene=>typeof scene.narration==='string'&&scene.narration.trim());
+   if(!scenes.length)throw new Error('لا توجد نصوص تعليق صوتي داخل المشاهد.');
+   if(scenes.some(scene=>scene.narration.trim().length>4000))throw new Error('قسّم تعليق أي مشهد إلى أقل من 4000 حرف.');
+   if(typeof window.JON2_TTS_GENERATE_TEXT!=='function')throw new Error('محرك الصوت المحلي غير جاهز.');
+   button.disabled=true;
+   const parts=[];
+   let sampleRate=0;
+   try{
+     for(let index=0;index<scenes.length;index++){
+       if(status)status.textContent='جارٍ توليد صوت المشهد '+(index+1)+' من '+scenes.length+'…';
+       const result=await window.JON2_TTS_GENERATE_TEXT(scenes[index].narration.trim());
+       if(!result||!(result.wav instanceof Blob))throw new Error('فشل توليد صوت المشهد '+(index+1)+'.');
+       const part=await readPcm16Wav(result.wav);
+       if(sampleRate&&part.sampleRate!==sampleRate)throw new Error('معدل عينات الصوت اختلف بين المشاهد.');
+       sampleRate=part.sampleRate;parts.push(part);
+     }
+     const merged=combinePcm16Wavs(parts,sampleRate);
+     if(studioSceneNarrationUrl)URL.revokeObjectURL(studioSceneNarrationUrl);
+     studioSceneNarrationUrl=URL.createObjectURL(merged);
+     if(audio){audio.src=studioSceneNarrationUrl;audio.load();}
+     if(download){download.href=studioSceneNarrationUrl;download.hidden=false;}
+     if(status)status.textContent='اكتمل دمج '+parts.length+' مقطعًا صوتيًا بالترتيب في WAV واحد. الملف محلي على جهازك.';
+   }finally{button.disabled=false;}
+ }
+ function srtTimestamp(milliseconds){
+   const ms=Math.max(0,Math.round(milliseconds));
+   const hours=Math.floor(ms/3600000),minutes=Math.floor(ms%3600000/60000),seconds=Math.floor(ms%60000/1000),millis=ms%1000;
+   return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')+','+String(millis).padStart(3,'0');
+ }
+ function exportSceneSubtitles(){
+   const status=document.getElementById('studioRenderStatus');
+   const link=document.getElementById('studioSrtDownload');
+   let storyboard;
+   try{storyboard=JSON.parse(document.getElementById('studioStoryboardJson')?.value||'{}');}catch(e){throw new Error('مخطط المشاهد غير صالح.');}
+   if(!Array.isArray(storyboard.scenes)||!storyboard.scenes.length)throw new Error('أضف مشاهد إلى المخطط أولًا.');
+   let cursor=0,index=0;
+   const entries=[];
+   storyboard.scenes.forEach(scene=>{
+     const duration=Number(scene.durationSeconds)*1000;
+     if(!Number.isFinite(duration)||duration<=0)throw new Error('مدة أحد المشاهد غير صالحة.');
+     const caption=typeof scene.narration==='string'?scene.narration.trim():'';
+     if(caption)entries.push((++index)+'\\n'+srtTimestamp(cursor)+' --> '+srtTimestamp(cursor+duration)+'\\n'+caption);
+     cursor+=duration;
+   });
+   if(!entries.length)throw new Error('لا توجد نصوص تعليق لإنشاء الترجمة.');
+   const blob=new Blob(['\\uFEFF'+entries.join('\\n\\n')+'\\n'],{type:'application/x-subrip;charset=utf-8'});
+   if(window.studioSrtUrl)URL.revokeObjectURL(window.studioSrtUrl);
+   window.studioSrtUrl=URL.createObjectURL(blob);
+   if(link){link.href=window.studioSrtUrl;link.hidden=false;}
+   if(status)status.textContent='تم تجهيز ملف SRT بعدد '+entries.length+' مقطع ترجمة. التوقيت مبني على مدة كل مشهد.';
+ }
+ async function renderLocalSceneVideo(){
+   const button=document.getElementById('studioRenderLocalVideo');
+   const status=document.getElementById('studioRenderStatus');
+   const preview=document.getElementById('studioRenderedPreview');
+   const download=document.getElementById('studioRenderedDownload');
+   const imageFiles=Array.from(document.getElementById('studioImages')?.files||[]);
+   const audio=document.getElementById('studioSceneNarrationAudio');
+   let storyboard;
+   try{storyboard=JSON.parse(document.getElementById('studioStoryboardJson')?.value||'{}');}catch(e){throw new Error('مخطط المشاهد غير صالح.');}
+   if(!Array.isArray(storyboard.scenes)||!storyboard.scenes.length)throw new Error('احفظ أو أدخل مخطط المشاهد أولًا.');
+   if(imageFiles.length!==storyboard.scenes.length)throw new Error('ارفع صورة واحدة لكل مشهد وبنفس ترتيب المشاهد. عدد المشاهد: '+storyboard.scenes.length+'، وعدد الصور: '+imageFiles.length+'.');
+   if(!audio?.src)throw new Error('ولّد تعليق المشاهد الموحّد أولًا.');
+   if(typeof HTMLCanvasElement.prototype.captureStream!=='function'||typeof MediaRecorder==='undefined')throw new Error('المتصفح لا يدعم تسجيل الفيديو من Canvas. جرّب Safari محدّثًا أو متصفحًا يدعم MediaRecorder.');
+   const mimeCandidates=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+   const mimeType=mimeCandidates.find(type=>MediaRecorder.isTypeSupported(type));
+   if(!mimeType)throw new Error('لا توجد صيغة تسجيل MP4 أو WebM مدعومة في هذا المتصفح.');
+   const durations=storyboard.scenes.map(scene=>Number(scene.durationSeconds));
+   if(durations.some(value=>!Number.isFinite(value)||value<1||value>120))throw new Error('مدد المشاهد غير صالحة.');
+   const plannedSceneMs=durations.reduce((sum,value)=>sum+value*1000,0);
+   if(plannedSceneMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
+   button.disabled=true;
+   let canvasStream=null,audioContext=null,recorder=null,raf=0,source=null,musicSource=null,musicGain=null;
+   const imageUrls=[],chunks=[];
+   try{
+     if(status)status.textContent='جارٍ تجهيز صور المشاهد…';
+     const images=await Promise.all(imageFiles.map(file=>new Promise((resolve,reject)=>{
+       if(!file.type.startsWith('image/')){reject(new Error('كل الملفات المختارة يجب أن تكون صورًا.'));return;}
+       const url=URL.createObjectURL(file);imageUrls.push(url);
+       const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('تعذر قراءة إحدى صور المشاهد.'));img.src=url;
+     })));
+     const canvas=document.createElement('canvas');canvas.width=854;canvas.height=480;
+     const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('تعذر إنشاء مساحة تركيب الفيديو.');
+     const videoStream=canvas.captureStream(24);
+     audioContext=new (window.AudioContext||window.webkitAudioContext)();
+     await audioContext.resume();
+     const audioElement=audio.cloneNode();
+     audioElement.src=audio.src;
+     audioElement.load();
+     source=audioContext.createMediaElementSource(audioElement);
+     const audioDestination=audioContext.createMediaStreamDestination();
+     source.connect(audioDestination);source.connect(audioContext.destination);
+     const combined=new MediaStream([...videoStream.getVideoTracks(),...audioDestination.stream.getAudioTracks()]);
+     const options=mimeType?{mimeType,videoBitsPerSecond:2200000,audioBitsPerSecond:128000}:undefined;
+     recorder=new MediaRecorder(combined,options);
+     recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data);};
+     const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('حدث خطأ أثناء تسجيل الفيديو.'));});
+     if(audioElement.readyState<1)await new Promise((resolve,reject)=>{audioElement.addEventListener('loadedmetadata',resolve,{once:true});audioElement.addEventListener('error',()=>reject(new Error('تعذر قراءة مدة ملف التعليق الصوتي.')),{once:true});});
+     const audioDurationMs=Number.isFinite(audioElement.duration)?audioElement.duration*1000:0;
+     const sceneDurationMs=durations.reduce((sum,value)=>sum+value*1000,0);
+     const totalMs=Math.max(sceneDurationMs,audioDurationMs);
+     const musicFile=document.getElementById('studioBackgroundMusic')?.files?.[0]||null;
+     if(musicFile){
+       if(!musicFile.type.startsWith('audio/'))throw new Error('ملف الموسيقى الخلفية يجب أن يكون ملفًا صوتيًا.');
+       const musicBytes=await musicFile.arrayBuffer();
+       const musicBuffer=await audioContext.decodeAudioData(musicBytes.slice(0));
+       musicSource=audioContext.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;
+       musicGain=audioContext.createGain();musicGain.gain.setValueAtTime(0,audioContext.currentTime);
+       musicGain.gain.linearRampToValueAtTime(0.12,audioContext.currentTime+Math.min(1.5,totalMs/2000));
+       const fadeOutAt=audioContext.currentTime+Math.max(0,totalMs/1000-1.5);
+       musicGain.gain.setValueAtTime(0.12,fadeOutAt);
+       musicGain.gain.linearRampToValueAtTime(0,fadeOutAt+1.5);
+       musicSource.connect(musicGain);musicGain.connect(audioDestination);musicSource.start();
+     }
+     if(totalMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
+     const transitionMs=650;
+     const startedAt=performance.now();
+     let sceneIndex=0,sceneStart=0;
+     function drawCover(img,alpha=1,progress=0,motionIndex=0){
+       const baseScale=Math.max(canvas.width/img.width,canvas.height/img.height);
+       const zoom=1+Math.max(0,Math.min(1,progress))*0.075;
+       const width=img.width*baseScale*zoom,height=img.height*baseScale*zoom;
+       const travelX=(motionIndex%2===0?-1:1)*Math.min(22,(width-canvas.width)*0.22)*progress;
+       const travelY=(motionIndex%3===0?1:-1)*Math.min(12,(height-canvas.height)*0.22)*progress;
+       ctx.globalAlpha=alpha;
+       ctx.drawImage(img,(canvas.width-width)/2+travelX,(canvas.height-height)/2+travelY,width,height);
+       ctx.globalAlpha=1;
+     }
+     function drawCaption(text){
+       if(!text)return;
+       ctx.save();ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 24px sans-serif';
+       const maxWidth=canvas.width-84,words=String(text).split(/\\s+/),lines=[];let line='';
+       for(const word of words){
+         const candidate=line?line+' '+word:word;
+         if(ctx.measureText(candidate).width>maxWidth&&line){lines.push(line);line=word;}else line=candidate;
+       }
+       if(line)lines.push(line);
+       const visible=lines.slice(0,3);
+       if(lines.length>3)visible[2]=visible[2].replace(/[.…]*$/,'')+'…';
+       const lineHeight=32,pad=18,boxHeight=visible.length*lineHeight+pad*2;
+       const top=canvas.height-72-boxHeight;
+       ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(28,top,canvas.width-56,boxHeight);
+       ctx.fillStyle='#fff';visible.forEach((value,index)=>ctx.fillText(value,canvas.width/2,top+pad+lineHeight*(index+.5),maxWidth));
+       ctx.restore();
+     }
+     function drawFrame(now){
+       const elapsed=now-startedAt;
+       while(sceneIndex<durations.length-1&&elapsed>=sceneStart+durations[sceneIndex]*1000){sceneStart+=durations[sceneIndex]*1000;sceneIndex++;}
+       ctx.fillStyle='#080b14';ctx.fillRect(0,0,canvas.width,canvas.height);
+       const withinScene=elapsed-sceneStart;
+       const sceneProgress=Math.min(1,Math.max(0,withinScene/(durations[sceneIndex]*1000)));
+       const fade=Math.min(1,Math.max(0,withinScene/transitionMs));
+       if(sceneIndex>0&&withinScene<transitionMs){
+         drawCover(images[sceneIndex-1],1-fade,1,sceneIndex-1);
+         drawCover(images[sceneIndex],fade,0,sceneIndex);
+       }else drawCover(images[sceneIndex],1,sceneProgress,sceneIndex);
+       drawCaption(storyboard.scenes[sceneIndex].narration||'');
+       ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,canvas.height-42,canvas.width,42);
+       ctx.fillStyle='#ffffff';ctx.font='18px sans-serif';ctx.textAlign='right';ctx.direction='rtl';ctx.fillText('Jon2  •  المشهد '+(sceneIndex+1)+' / '+images.length,canvas.width-22,canvas.height-14);
+       if(status)status.textContent='جارٍ تركيب المشهد '+(sceneIndex+1)+' من '+images.length+' — '+Math.min(100,Math.floor(elapsed/totalMs*100))+'%';
+       if(elapsed<totalMs)raf=requestAnimationFrame(drawFrame);
+       else if(recorder.state==='recording')recorder.stop();
+     }
+     recorder.start(1000);
+     await audioElement.play();
+     raf=requestAnimationFrame(drawFrame);
+     await stopped;
+     audioElement.pause();audioElement.currentTime=0;
+     const blob=new Blob(chunks,{type:recorder.mimeType||mimeType});
+     if(!blob.size)throw new Error('ملف الفيديو الناتج فارغ.');
+     const isMp4=blob.type.includes('mp4');
+     const url=URL.createObjectURL(blob);
+     if(window.studioRenderedVideoUrl)URL.revokeObjectURL(window.studioRenderedVideoUrl);
+     window.studioRenderedVideoUrl=url;
+     if(preview){preview.src=url;preview.style.display='block';preview.load();}
+     if(download){download.href=url;download.download=isMp4?'jon2-local-video.mp4':'jon2-local-video.webm';download.textContent=isMp4?'تنزيل الفيديو الناتج MP4':'تنزيل الفيديو الناتج WebM (المتصفح لا يدعم MP4 هنا)';download.hidden=false;}
+     if(status)status.textContent='اكتمل الفيديو محليًا ('+(isMp4?'MP4':'WebM')+') مع انتقالات تلاشي وترجمة نص كل مشهد. توقيت الترجمة على مستوى المشهد وليس كلمة بكلمة؛ راجع المزامنة قبل الاستخدام.';
+   }finally{
+     if(raf)cancelAnimationFrame(raf);
+     if(recorder&&recorder.state==='recording')recorder.stop();
+     if(musicSource){try{musicSource.stop();musicSource.disconnect();}catch(e){}}
+     if(source){try{source.disconnect();}catch(e){}}
+     if(audioContext){try{await audioContext.close();}catch(e){}}
+     imageUrls.forEach(url=>URL.revokeObjectURL(url));
+     button.disabled=false;
+   }
+ }
+ async function saveStudioStoryboard(){
+   const status=document.getElementById('studioStoryboardStatus');
+   const output=document.getElementById('studioPromptPack');
+   const raw=document.getElementById('studioStoryboardJson')?.value||'';
+   let input;
+   try{input=JSON.parse(raw);}catch(e){throw new Error('صيغة JSON غير صحيحة. راجع الأقواس والفواصل.');}
+   if(Array.isArray(input))input={scenes:input};
+   if(!input||typeof input!=='object'||!Array.isArray(input.scenes))throw new Error('يجب أن يحتوي المخطط على مصفوفة scenes.');
+   if(!input.visualStyle)input.visualStyle=document.getElementById('studioVisualStyle')?.value||'';
+   await saveStudioToAccount();
+   let projectId='';
+   try{projectId=localStorage.getItem(serverProjectKey)||'';}catch(e){}
+   if(!projectId)throw new Error('لم يتم الحصول على معرّف المشروع المحفوظ.');
+   const result=await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/storyboard',{method:'POST',body:JSON.stringify(input)});
+   const prompts=Array.isArray(result.project?.promptPack)?result.project.promptPack:[];
+   if(result.project?.storyboard)renderSceneTimeline(result.project.storyboard);
+   if(output)output.value=prompts.map(item=>'المشهد '+item.sceneNumber+'\\n'+item.prompt+'\\nالحالة: '+item.status).join('\\n\\n');
+   if(status){status.textContent='تم حفظ '+prompts.length+' مشهدًا ومخطط أوصاف الصور داخل المشروع. التوليد الفعلي للصور لم يُشغّل.';status.classList.add('ok');}
+ }
+ async function loadLatestStudioFromAccount(){
+   const list=await studioApi('/api/video/projects',{method:'GET'});
+   const latest=Array.isArray(list.projects)?list.projects[0]:null;
+   if(!latest)throw new Error('لا توجد مشاريع فيديو محفوظة على حسابك حتى الآن.');
+   const result=await studioApi('/api/video/projects/'+encodeURIComponent(latest.id),{method:'GET'});
+   const payload=result.project;
+   if(!payload||typeof payload!=='object')throw new Error('بيانات المشروع المحفوظ غير مكتملة.');
+   const mapped={
+     studioProjectName:payload.title||latest.title||'',
+     studioIdea:payload.idea||'',
+     studioGenre:payload.genre||'',
+     studioAudience:payload.audience||'',
+     studioDuration:String(payload.durationSeconds||180),
+     studioLanguage:payload.language||'ar-EG',
+     studioStoryboardJson:payload.storyboard?JSON.stringify(payload.storyboard,null,2):''
+   };
+   fillStudioDraft(mapped);
+   if(payload.storyboard)renderSceneTimeline(payload.storyboard);
+   const promptOutput=document.getElementById('studioPromptPack');if(promptOutput&&Array.isArray(payload.promptPack))promptOutput.value=payload.promptPack.map(item=>'المشهد '+item.sceneNumber+'\\n'+item.prompt+'\\nالحالة: '+item.status).join('\\n\\n');
+   try{localStorage.setItem(serverProjectKey,latest.id);localStorage.setItem(studioKey,JSON.stringify(collectStudioDraft()));}catch(e){}
+   if(draftStatus){draftStatus.textContent='تم تحميل أحدث مشروع فيديو محفوظ على حسابك.';draftStatus.classList.add('ok');}
+ }
+ try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');fillStudioDraft(saved);if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
+ document.getElementById('studioExportSrt')?.addEventListener('click',()=>{const status=document.getElementById('studioRenderStatus');try{exportSceneSubtitles();}catch(error){if(status)status.textContent=error.message||'تعذر تجهيز الترجمة.';}});
+ document.getElementById('studioRenderLocalVideo')?.addEventListener('click',async()=>{const status=document.getElementById('studioRenderStatus');try{await renderLocalSceneVideo();}catch(error){if(status)status.textContent=error.message||'تعذر تركيب الفيديو.';}});
+ document.getElementById('studioBuildSceneNarration')?.addEventListener('click',async()=>{const status=document.getElementById('studioSceneNarrationStatus');try{await generateSceneNarration();}catch(error){if(status)status.textContent=error.message||'تعذر توليد صوت المشاهد.';}});
+ document.getElementById('studioSaveStoryboard')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveStoryboard');const status=document.getElementById('studioStoryboardStatus');button.disabled=true;try{await saveStudioStoryboard();}catch(error){if(status)status.textContent=error.message||'تعذر حفظ مخطط المشاهد.';}finally{button.disabled=false;}});
+ let studioNarrationUrl='';
+ let studioSceneNarrationUrl='';
+ document.getElementById('studioGenerateNarration')?.addEventListener('click',async()=>{
+   const button=document.getElementById('studioGenerateNarration');
+   const status=document.getElementById('studioNarrationStatus');
+   const text=document.getElementById('studioVoiceText')?.value.trim()||'';
+   const audio=document.getElementById('studioNarrationAudio');
+   const download=document.getElementById('studioNarrationDownload');
+   if(!text){if(status)status.textContent='اكتب نص التعليق الصوتي أولًا.';return;}
+   if(text.length>4000){if(status)status.textContent='قسّم التعليق إلى مقاطع، كل مقطع لا يتجاوز 4000 حرف.';return;}
+   if(typeof window.JON2_TTS_GENERATE_TEXT!=='function'){if(status)status.textContent='محرك الصوت المحلي لم يجهز بعد. انتظر قليلًا ثم أعد المحاولة.';return;}
+   button.disabled=true;
+   if(status)status.textContent='جارٍ توليد التعليق الصوتي على جهازك…';
+   try{
+     const result=await window.JON2_TTS_GENERATE_TEXT(text);
+     if(!result||!(result.wav instanceof Blob)||result.wav.size<=44)throw new Error('لم ينتج محرك الصوت ملف WAV صالحًا.');
+     if(studioNarrationUrl)URL.revokeObjectURL(studioNarrationUrl);
+     studioNarrationUrl=URL.createObjectURL(result.wav);
+     if(audio){audio.src=studioNarrationUrl;audio.load();}
+     if(download){download.href=studioNarrationUrl;download.hidden=false;}
+     if(status)status.textContent='تم إنشاء ملف التعليق الصوتي محليًا. استمع إليه أو نزّله؛ لم يُرفع إلى الخادم.';
+   }catch(error){if(status)status.textContent=error.message||'تعذر توليد التعليق الصوتي.';}
+   finally{button.disabled=false;}
+ });
  document.getElementById('studioSaveDraft')?.addEventListener('click',saveStudioDraft);
+ document.getElementById('studioSaveServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveServerDraft');button.disabled=true;try{await saveStudioToAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر حفظ المشروع على الحساب.';}finally{button.disabled=false;}});
+ document.getElementById('studioLoadServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioLoadServerDraft');button.disabled=true;try{await loadLatestStudioFromAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر تحميل المشاريع.';}finally{button.disabled=false;}});
  document.getElementById('studioClearDraft')?.addEventListener('click',()=>{
    studioIds.forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-   try{localStorage.removeItem(studioKey);}catch(e){}
-   if(draftStatus){draftStatus.textContent='تم مسح المسودة المحلية.';draftStatus.classList.remove('ok');}
+   try{localStorage.removeItem(studioKey);localStorage.removeItem(serverProjectKey);}catch(e){}
+   if(draftStatus){draftStatus.textContent='تم مسح المسودة المحلية. المشروع المحفوظ على الخادم لم يُحذف.';draftStatus.classList.remove('ok');}
  });
  studioIds.forEach(id=>document.getElementById(id)?.addEventListener('change',saveStudioDraft));
  showView('assistant');

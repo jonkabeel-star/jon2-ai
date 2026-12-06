@@ -2,13 +2,15 @@
 
 // Jon2 AI API gateway.
 // Security defaults: explicit CORS allowlist, bounded request bodies,
-// simple per-process rate limiting, and server-side model URL configuration.
-// Production authentication and shared rate limiting must be added before public launch.
+// session/CSRF checks on protected routes, and server-side model configuration.
+// The rate limiter is process-local; shared rate limiting is still required before public launch.
 
 const http = require("http");
 const crypto = require("crypto");
 const auth = require("./auth");
 const releaseGate = require("./release-gate");
+const videoWorkflow = require("./video-workflow");
+const videoProjects = require("./video-project-store");
 
 const PORT = Number(process.env.PORT) || 3000;
 const AI_MODEL_URL = (process.env.AI_MODEL_URL || "").trim();
@@ -41,7 +43,7 @@ function applyCors(req, res) {
   const forwardedProto = req.headers["x-forwarded-proto"];
   const requestProtocol = typeof forwardedProto === "string"
     ? forwardedProto.split(",")[0].trim()
-    : (req.socket.encrypted ? "https" : "http");
+    : (req.socket && req.socket.encrypted ? "https" : "http");
   let sameOrigin = false;
   try {
     const parsedOrigin = new URL(origin);
@@ -85,7 +87,7 @@ function readBody(req) {
 
 function allowRequest(req) {
   const forwarded = TRUST_PROXY ? req.headers["x-forwarded-for"] : null;
-  const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket.remoteAddress) || "unknown";
+  const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : (req.socket && req.socket.remoteAddress)) || "unknown";
   const now = Date.now();
   if (!requestBuckets.has(ip) && requestBuckets.size >= 5000) {
     for (const [key, value] of requestBuckets) {
@@ -169,7 +171,7 @@ async function askModel(message, history = [], sessionId = null) {
   return data.reply.trim();
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const corsAllowed = applyCors(req, res);
   if (!corsAllowed) return send(res, 403, { error: "هذا المصدر غير مسموح له بالاتصال." });
   if (req.method === "OPTIONS") {
@@ -306,6 +308,84 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === "/api/video/projects" && ["GET", "POST"].includes(req.method)) {
+    let session;
+    try {
+      session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول لحفظ مشاريع الفيديو." });
+      if (req.method === "POST") await auth.requireCsrf(req, session);
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر التحقق من الجلسة." });
+    }
+    if (!allowRequest(req)) return send(res, 429, { error: "طلبات كثيرة. حاول بعد دقيقة." });
+
+    if (req.method === "GET") {
+      try {
+        const projects = await videoProjects.listProjects(session.user_id);
+        return send(res, 200, { projects });
+      } catch (error) {
+        return send(res, error.status || 503, { error: error.message || "تعذر تحميل مشاريع الفيديو." });
+      }
+    }
+
+    try {
+      const body = await readBody(req);
+      const project = videoWorkflow.createVideoProject(body);
+      const saved = await videoProjects.createProject(session.user_id, project);
+      return send(res, 201, { project: saved });
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر إنشاء مشروع الفيديو." });
+    }
+  }
+
+  const videoProjectMatch = url.pathname.split("/");
+  const isVideoProjectRoute = videoProjectMatch.length >= 5 &&
+    videoProjectMatch[1] === "api" && videoProjectMatch[2] === "video" &&
+    videoProjectMatch[3] === "projects" && videoProjectMatch[4].length === 36 &&
+    (videoProjectMatch.length === 5 ||
+      (videoProjectMatch.length === 6 && ["draft", "storyboard"].includes(videoProjectMatch[5])));
+  if (isVideoProjectRoute && ["GET", "POST"].includes(req.method)) {
+    let session;
+    try {
+      session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول للوصول إلى مشروع الفيديو." });
+      if (req.method === "POST") await auth.requireCsrf(req, session);
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر التحقق من الجلسة." });
+    }
+    if (!allowRequest(req)) return send(res, 429, { error: "طلبات كثيرة. حاول بعد دقيقة." });
+
+    try {
+      if (req.method === "GET" && !videoProjectMatch[5]) {
+        const project = await videoProjects.getProject(session.user_id, videoProjectMatch[4]);
+        return project
+          ? send(res, 200, { project })
+          : send(res, 404, { error: "مشروع الفيديو غير موجود." });
+      }
+      if (req.method === "POST" && videoProjectMatch[5] === "draft") {
+        const body = await readBody(req);
+        const project = await videoProjects.updateDraft(session.user_id, videoProjectMatch[4], body);
+        return project
+          ? send(res, 200, { project })
+          : send(res, 404, { error: "المشروع غير موجود أو لم يعد مسودة قابلة للتعديل." });
+      }
+      if (req.method === "POST" && videoProjectMatch[5] === "storyboard") {
+        const body = await readBody(req);
+        if (!Array.isArray(body.scenes) || body.scenes.length < 1 || body.scenes.length > 60 ||
+            (body.visualStyle !== undefined && typeof body.visualStyle !== "string")) {
+          return send(res, 400, { error: "بيانات مخطط المشاهد غير صالحة." });
+        }
+        const project = await videoProjects.saveStoryboard(session.user_id, videoProjectMatch[4], body);
+        return project
+          ? send(res, 200, { project, generation: "not_run" })
+          : send(res, 404, { error: "المشروع غير موجود أو لا يخص هذا الحساب." });
+      }
+      return send(res, 404, { error: "المسار المطلوب غير موجود." });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر تنفيذ طلب مشروع الفيديو." });
+    }
+  }
+
   if (url.pathname === "/api/chat" && req.method === "POST") {
     const releaseBlock = releaseGate.getChatReleaseBlock();
     if (releaseBlock) return send(res, releaseBlock.status, releaseBlock.body);
@@ -361,8 +441,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   return send(res, 404, { error: "المسار المطلوب غير موجود." });
-});
+}
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Jon2 AI API gateway listening on port ${PORT}`);
-});
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Jon2 AI API gateway listening on port ${PORT}`);
+  });
+}
+
+module.exports = { handleRequest };

@@ -6,12 +6,21 @@
   "scripts": {
     "build:voice": "node scripts/build-nabra-voice.mjs",
     "test:voice": "node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs tests/text-normalization.test.mjs",
-    "smoke:voice": "node scripts/smoke-nabra.mjs"
+    "smoke:voice": "node scripts/smoke-nabra.mjs",
+    "test:video-cloudflare": "node --test tests/video-cloudflare-validation.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
     "lamejs": "1.2.1",
     "nabra-tts": "git+https://github.com/Oddadmix/nabra-tts.git#16b5281ce61993df3526740990cf845a3f3036f4",
     "onnxruntime-web": "1.30.0"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "argon2": "0.45.2",
+    "nodemailer": "7.0.10",
+    "pg": "8.16.3"
   }
 }
