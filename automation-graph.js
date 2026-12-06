@@ -1,20 +1,52 @@
+const NODE_TYPES = new Set(["trigger", "idea", "script", "visuals", "voice", "render", "review", "youtube"]);
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+const MAX_NODES = 100;
+const MAX_EDGES = 300;
+const MAX_WORKFLOW_BYTES = 60 * 1024;
+
 export function validateWorkflow(workflow) {
   const errors = [];
-  const nodes = Array.isArray(workflow?.nodes) ? workflow.nodes : [];
-  const edges = Array.isArray(workflow?.edges) ? workflow.edges : [];
+  if (!workflow || typeof workflow !== "object" || Array.isArray(workflow)) {
+    return { valid: false, errors: ["بيانات سير العمل غير صالحة."], nodeCount: 0, edgeCount: 0 };
+  }
+  const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
+  const edges = Array.isArray(workflow.edges) ? workflow.edges : [];
+  if (!Array.isArray(workflow.nodes)) errors.push("قائمة العقد غير صالحة.");
+  if (!Array.isArray(workflow.edges)) errors.push("قائمة الاتصالات غير صالحة.");
+  if (nodes.length < 1 || nodes.length > MAX_NODES) errors.push("يجب أن يحتوي المسار على عقدة واحدة إلى 100 عقدة.");
+  if (edges.length > MAX_EDGES) errors.push("عدد الاتصالات أكبر من 300 اتصال.");
   const ids = new Set();
   for (const node of nodes) {
-    if (!node || typeof node.id !== "string" || !node.id) errors.push("يوجد عنصر بمعرّف غير صالح.");
-    else if (ids.has(node.id)) errors.push("يوجد معرّف عقدة مكرر.");
-    else ids.add(node.id);
+    if (!node || typeof node !== "object" || Array.isArray(node) ||
+        typeof node.id !== "string" || !ID_PATTERN.test(node.id)) {
+      errors.push("يوجد عنصر بمعرّف غير صالح.");
+      continue;
+    }
+    if (ids.has(node.id)) errors.push("يوجد معرّف عقدة مكرر.");
+    ids.add(node.id);
+    if (!NODE_TYPES.has(node.type)) errors.push("يوجد نوع عقدة غير مدعوم.");
+    if (typeof node.title !== "string" || !node.title.trim() || node.title.length > 80) {
+      errors.push("اسم إحدى العقد غير صالح.");
+    }
+    if (node.notes !== undefined && (typeof node.notes !== "string" || node.notes.length > 1200)) {
+      errors.push("تعليمات إحدى العقد غير صالحة.");
+    }
+    if (!Number.isFinite(Number(node.x)) || !Number.isFinite(Number(node.y)) ||
+        Math.abs(Number(node.x)) > 10000 || Math.abs(Number(node.y)) > 10000) {
+      errors.push("موضع إحدى العقد غير صالح.");
+    }
+    if (node.config !== undefined && (!node.config || typeof node.config !== "object" || Array.isArray(node.config))) {
+      errors.push("إعدادات إحدى العقد غير صالحة.");
+    }
   }
-  if (nodes.length === 0) errors.push("أضف عقدة واحدة على الأقل.");
-  if (nodes.length && !nodes.some(node => node.type === "trigger")) errors.push("أضف عقدة المُشغّل لتحديد بداية المسار.");
-  const incoming = new Map(nodes.map(node => [node.id, 0]));
-  const adjacency = new Map(nodes.map(node => [node.id, []]));
+  const triggers = nodes.filter(node => node?.type === "trigger");
+  if (triggers.length !== 1) errors.push("يجب أن يحتوي المسار على مُشغّل واحد فقط.");
+  const adjacency = new Map([...ids].map(id => [id, []]));
+  const incoming = new Map([...ids].map(id => [id, 0]));
   const edgeKeys = new Set();
   for (const edge of edges) {
-    if (!ids.has(edge?.from) || !ids.has(edge?.to)) {
+    if (!edge || typeof edge.from !== "string" || typeof edge.to !== "string" ||
+        !ids.has(edge.from) || !ids.has(edge.to)) {
       errors.push("يوجد اتصال يشير إلى عقدة غير موجودة.");
       continue;
     }
@@ -28,8 +60,8 @@ export function validateWorkflow(workflow) {
       continue;
     }
     edgeKeys.add(key);
-    incoming.set(edge.to, incoming.get(edge.to) + 1);
     adjacency.get(edge.from).push(edge.to);
+    incoming.set(edge.to, incoming.get(edge.to) + 1);
   }
   const queue = [...incoming.entries()].filter(([, count]) => count === 0).map(([id]) => id);
   let visited = 0;
@@ -41,14 +73,20 @@ export function validateWorkflow(workflow) {
       if (incoming.get(next) === 0) queue.push(next);
     }
   }
-  if (visited !== nodes.length) errors.push("يوجد مسار دائري؛ اجعل التدفق في اتجاه واحد دون حلقات.");
-  const trigger = nodes.find(node => node.type === "trigger");
-  if (trigger && edges.length && !edges.some(edge => edge.from === trigger.id)) {
+  if (visited !== ids.size) errors.push("يوجد مسار دائري؛ اجعل التدفق في اتجاه واحد دون حلقات.");
+  const trigger = triggers[0];
+  if (trigger && edges.length && !edges.some(edge => edge?.from === trigger.id)) {
     errors.push("عقدة المُشغّل غير متصلة بأي خطوة تالية.");
   }
-  return { valid: errors.length === 0, errors, nodeCount: nodes.length, edgeCount: edges.length };
+  try {
+    if (new TextEncoder().encode(JSON.stringify(workflow)).byteLength > MAX_WORKFLOW_BYTES) {
+      errors.push("حجم سير العمل أكبر من 60 كيلوبايت.");
+    }
+  } catch {
+    errors.push("تعذر قراءة بيانات سير العمل.");
+  }
+  return { valid: errors.length === 0, errors: [...new Set(errors)], nodeCount: nodes.length, edgeCount: edges.length };
 }
-
 
 export function compileLocalPreviewPlan(input) {
   const validation = validateWorkflow(input);
