@@ -185,4 +185,9 @@ test("requires a valid run id in upload metadata; server-side review proof is ch
   const uploadRoute = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
   assert.match(uploadRoute, /SELECT approved_at FROM jon2_automation_run_reviews/);
   assert.match(uploadRoute, /metadata\.reviewApprovedAt = review\.approved_at/);
+  const reviewRoute = readFileSync(resolve(root, "functions/api/automation/reviews.js"), "utf8");
+  const reviewMigration = readFileSync(resolve(root, "migrations/0005_jon2_automation_run_reviews.sql"), "utf8");
+  assert.match(reviewRoute, /requireOwner\(request, env, true\)/);
+  assert.match(reviewRoute, /INSERT INTO jon2_automation_run_reviews/);
+  assert.match(reviewMigration, /PRIMARY KEY \(owner_id, run_id\)/);
 });
