@@ -21,6 +21,12 @@ This is a safety foundation only. It does not render media, store jobs, call an 
 7. **YouTube:** official Google OAuth with minimum upload scope; encrypt refresh tokens server-side; upload private/unlisted first; store YouTube video ID and job state.
 8. **Scheduling:** only after upload and approval flows are proven. Every publish approval is tied to the exact video hash and metadata; any edit invalidates it.
 
+## Local scene narration in Video Studio
+
+The draft branch exposes the existing in-browser Jon2 TTS engine to Video Studio. A creator can synthesize each storyboard scene's narration locally, in order, and concatenate compatible mono PCM16 WAV segments into one WAV file with short pauses between scenes. The resulting audio remains in browser memory and can be previewed or downloaded; it is not uploaded to D1 or object storage. Saved storyboard JSON and prompt packs are restored when the owner reloads a saved project.
+
+This is narration assembly, not MP4 rendering. Scene images are still prompts only; no image generation, licensed asset acquisition, video encoding, or YouTube publishing is activated. The next production stage requires a private asset store and an FFmpeg-capable background render worker; Cloudflare Pages request handlers are not used as long-running media renderers.
+
 ## Required infrastructure before end-to-end activation
 
 - Authenticated user identity and per-user project authorization.
