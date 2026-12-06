@@ -798,7 +798,19 @@ $("approveReviewBtn").addEventListener("click", () => {
   } catch (error) { setStatus(error.message); }
 });
 $("generateVoiceBtn").addEventListener("click", generateLocalNarration);
-$("connectYoutubeBtn").addEventListener("click", () => { window.location.href = "/api/youtube/connect"; });
+$("connectYoutubeBtn").addEventListener("click", () => {
+  const popup = window.open("about:blank", "_blank");
+  if (popup) {
+    popup.opener = null;
+    popup.location.href = "/api/youtube/connect";
+  } else {
+    window.location.href = "/api/youtube/connect";
+  }
+});
+$("refreshYoutubeStatusBtn").addEventListener("click", checkYoutubeConnection);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkYoutubeConnection();
+});
 $("disconnectYoutubeBtn").addEventListener("click", async () => {
   if (!confirm("هل تريد فصل قناة YouTube؟ سيحذف Jon2 الرمز المشفر ويحاول إلغاء الإذن من Google.")) return;
   try {
