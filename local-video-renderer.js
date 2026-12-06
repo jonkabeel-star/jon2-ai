@@ -1,7 +1,7 @@
 import { createRenderPlan, fitImage, chooseRecordingMimeType } from "./local-video-renderer-core.js";
 
 const $ = id => document.getElementById(id);
-const state = { files: [], busy: false, downloadUrl: null };
+const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null };
 const canvas = $("preview");
 const context = canvas.getContext("2d", { alpha: false });
 const setStatus = message => { $("status").textContent = message; };
@@ -33,6 +33,97 @@ function sceneCaptions() {
 
 function sceneCount() {
   return Math.max(state.files.length, sceneCaptions().length);
+}
+
+function clearGeneratedAudio() {
+  state.generatedAudioBlob = null;
+  revoke(state.generatedAudioUrl);
+  state.generatedAudioUrl = null;
+  const player = $("generatedVoicePlayer");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  player.hidden = true;
+}
+
+async function getVoiceRuntimeWindow() {
+  if (state.voiceFrame?.contentWindow &&
+      typeof state.voiceFrame.contentWindow.JON2_TTS_GENERATE_TEXT === "function") {
+    return state.voiceFrame.contentWindow;
+  }
+  if (!state.voiceFrame) {
+    const frame = document.createElement("iframe");
+    frame.title = "Jon2 local Arabic voice runtime";
+    frame.hidden = true;
+    frame.src = "./voice-runtime-bridge.html";
+    const loaded = new Promise((resolve, reject) => {
+      frame.addEventListener("load", resolve, { once: true });
+      frame.addEventListener("error", () => reject(new Error("تعذر فتح جسر محرك الصوت المحلي.")), { once: true });
+    });
+    document.body.append(frame);
+    state.voiceFrame = frame;
+    await loaded;
+  }
+  const frame = state.voiceFrame;
+  return await new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      try {
+        const runtime = frame.contentWindow;
+        if (typeof runtime?.JON2_TTS_GENERATE_TEXT === "function") {
+          resolve(runtime);
+          return;
+        }
+      } catch {
+        reject(new Error("تعذر الوصول الآمن إلى محرك الصوت المحلي."));
+        return;
+      }
+      if (Date.now() - started > 30000) {
+        reject(new Error("انتهت مهلة تجهيز واجهة محرك الصوت. أعد تحميل الصفحة وحاول مرة أخرى."));
+        return;
+      }
+      setTimeout(check, 200);
+    };
+    check();
+  });
+}
+
+async function generateLocalNarration() {
+  if (state.voiceBusy || state.busy) return;
+  const scenes = sceneCaptions();
+  if (!scenes.length) {
+    setStatus("اكتب المشاهد أولًا قبل توليد التعليق الصوتي.");
+    return;
+  }
+  const narration = scenes.join("\n");
+  if (narration.length > 4000) {
+    setStatus("نص التعليق يتجاوز حد محرك الصوت المحلي البالغ 4000 حرف. قسّمه إلى مقاطع أقصر.");
+    return;
+  }
+  state.voiceBusy = true;
+  $("generateVoiceBtn").disabled = true;
+  clearGeneratedAudio();
+  setStatus("جارٍ تجهيز محرك الصوت العربي المحلي. قد يستغرق تحميل النموذج بعض الوقت في أول مرة...");
+  try {
+    const runtime = await getVoiceRuntimeWindow();
+    const result = await runtime.JON2_TTS_GENERATE_TEXT(narration);
+    if (!result?.wav || typeof result.wav.arrayBuffer !== "function" || result.wav.size <= 44) {
+      throw new Error("لم يُنتج محرك الصوت ملف WAV صالحًا.");
+    }
+    state.generatedAudioBlob = result.wav;
+    state.generatedAudioUrl = URL.createObjectURL(result.wav);
+    const player = $("generatedVoicePlayer");
+    player.src = state.generatedAudioUrl;
+    player.hidden = false;
+    player.load();
+    setStatus("تم توليد التعليق الصوتي محليًا. استمع إليه وراجع مدته قبل تركيب الفيديو.");
+  } catch (error) {
+    clearGeneratedAudio();
+    setStatus(error.message || "تعذر توليد التعليق الصوتي المحلي.");
+  } finally {
+    state.voiceBusy = false;
+    updateControls();
+  }
 }
 
 function drawProgress(sceneIndex, total) {
@@ -168,6 +259,7 @@ function updateControls() {
   const ready = sceneCount() > 0 && !state.busy;
   $("renderBtn").disabled = !ready;
   $("previewBtn").disabled = !ready;
+  $("generateVoiceBtn").disabled = !ready || state.voiceBusy;
 }
 
 async function addImages(fileList) {
@@ -228,7 +320,7 @@ async function renderVideo() {
     return;
   }
 
-  const selectedAudio = $("audio").files[0];
+  const selectedAudio = state.generatedAudioBlob || $("audio").files[0];
   if (selectedAudio && !AudioContextClass) {
     setStatus("المتصفح لا يدعم معالجة الصوت؛ يمكنك المتابعة بفيديو صامت أو استخدام متصفح أحدث.");
     return;
@@ -348,13 +440,16 @@ async function renderVideo() {
 $("images").addEventListener("change", event => addImages(event.target.files));
 $("size").addEventListener("change", previewFirst);
 $("sceneText").addEventListener("input", () => {
+  if (state.generatedAudioBlob) clearGeneratedAudio();
   updateControls();
   previewFirst();
 });
 $("title").addEventListener("input", previewFirst);
 $("previewBtn").addEventListener("click", previewFirst);
 $("renderBtn").addEventListener("click", renderVideo);
+$("generateVoiceBtn").addEventListener("click", generateLocalNarration);
 $("audio").addEventListener("change", event => {
+  if (event.target.files[0]) clearGeneratedAudio();
   setStatus(event.target.files[0]
     ? "تم اختيار ملف الصوت: " + event.target.files[0].name
     : "لم يتم اختيار ملف صوت.");
