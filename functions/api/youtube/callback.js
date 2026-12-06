@@ -4,7 +4,7 @@ import {
 } from "./_shared.js";
 
 function finish(request, result) {
-  const target = new URL("/automation-studio.html", request.url);
+  const target = new URL("/local-video-renderer.html", request.url);
   target.searchParams.set("youtube", result);
   return new Response(null, {
     status: 303,
