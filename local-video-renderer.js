@@ -153,6 +153,17 @@ async function uploadYoutubeResumable(uploadUrl, file, onProgress) {
   const chunkSize = 8 * 1024 * 1024;
   let offset = 0;
   let retries = 0;
+  try {
+    const initialStatus = await xhrQueryUploadStatus(uploadUrl, file.size);
+    const completed = parseUploadedVideo(initialStatus);
+    if (completed) return completed;
+    if (initialStatus.status === 404 || initialStatus.status === 410) throw new Error("انتهت صلاحية جلسة الرفع؛ ابدأ جلسة جديدة.");
+    const serverOffset = nextUploadedByte(initialStatus.range);
+    if (initialStatus.status === 308 && serverOffset !== null) offset = serverOffset;
+  } catch (error) {
+    if (error.message.includes("انتهت صلاحية")) throw error;
+  }
+  if (onProgress) onProgress(offset, file.size);
   while (offset < file.size && retries < 6) {
     const start = offset;
     const end = Math.min(start + chunkSize, file.size) - 1;
@@ -275,6 +286,7 @@ function applyWorkflowHandoff() {
       throw new Error("بيانات المشاهد المستلمة غير صالحة.");
     }
     $("title").value = typeof handoff.title === "string" ? handoff.title.slice(0, 100) : "فيديو من Jon2";
+    $("youtubeTitle").value = $("title").value;
     const storedRun = handoff.run || JSON.parse(localStorage.getItem(LOCAL_RUN_KEY) || "null");
     if (storedRun?.version === 1 && Array.isArray(storedRun.steps)) {
       state.localRun = storedRun;
@@ -811,7 +823,10 @@ $("audio").addEventListener("change", event => {
 });
 try {
   const savedRun = JSON.parse(localStorage.getItem(LOCAL_RUN_KEY) || "null");
-  if (savedRun?.version === 1 && Array.isArray(savedRun.steps)) state.localRun = savedRun;
+  if (savedRun?.version === 1 && Array.isArray(savedRun.steps)) {
+    state.localRun = savedRun;
+    if (savedRun.workflowName) $("youtubeTitle").value = savedRun.workflowName.slice(0, 100);
+  }
 } catch { /* Ignore a malformed local run ledger. */ }
 applyWorkflowHandoff();
 updateControls();
