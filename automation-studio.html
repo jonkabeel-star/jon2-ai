@@ -50,31 +50,28 @@
     <section class="ai-builder panel" aria-labelledby="aiBuilderTitle">
       <div class="ai-builder-heading">
         <div class="ai-avatar">J2</div>
-        <div><span class="ai-kicker">JON2 AI WORKFLOW BUILDER</span><h2 id="aiBuilderTitle">اكتب ما تريد… وخلّي Jon2 يرتّب سير العمل</h2><p>صف النتيجة التي تريدها بلغتك، وسيحوّلها المنشئ إلى خطوات مترابطة على لوحة العمل.</p></div>
+        <div><span class="ai-kicker">JON2 AI WORKFLOW BUILDER</span><h2 id="aiBuilderTitle">ماذا تريد أن تصنع اليوم؟</h2><p>اكتب طلبك هنا. كل أدوات صناعة الفيديو تبدأ من هذه المحادثة.</p></div>
       </div>
       <div class="ai-chat" id="aiChat" aria-live="polite">
         <div class="ai-message assistant"><b>Jon2</b><span>أهلًا! اشرح لي الفيديو أو الأتمتة التي تريد بناءها. سأجهّز لك مخططًا قابلًا للتعديل قبل أي تشغيل.</span></div>
       </div>
       <div class="ai-prompt-wrap">
         <textarea id="aiPrompt" rows="3" maxlength="3000" placeholder="مثال: أنشئ فيديو عربي عن الفضاء مدته 3 دقائق، اكتب السيناريو وجهّز المشاهد والصوت وراجعه ثم جهّزه ليوتيوب…"></textarea>
-        <button class="button primary ai-build-button" id="aiBuildButton" type="button">✦ ابنِ سير العمل</button>
+        <button class="button primary ai-build-button" id="aiBuildButton" type="button">إرسال</button>
       </div>
       <div class="ai-suggestions"><span>جرّب:</span><button type="button" data-prompt="أنشئ فيديو تعليميًا بالعربية عن الفضاء مدته 3 دقائق، مع سيناريو ومشاهد وتعليق صوتي وترجمة ومراجعة قبل يوتيوب">فيديو تعليمي</button><button type="button" data-prompt="أنشئ فيديو قصيرًا يوميًا عن معلومة علمية، من الفكرة حتى المراجعة">فيديو قصير يومي</button><button type="button" data-prompt="حوّل مقالًا إلى فيديو عربي مع تلخيص وسيناريو ومشاهد وصوت ومراجعة">حوّل مقالًا إلى فيديو</button></div>
       <p class="ai-builder-note"><span>حدود المساعد الحالية:</span> ينشئ مخططًا أوليًا بقواعد محلية، ويدعم تعديلات متتابعة محددة مثل «ضيف ترجمة»، «احذف الصوت»، «أضف تجهيز YouTube»، «غيّر المدة إلى 3 دقائق» أو «اكتب باللهجة المصرية». لم يتم توصيله بعد بنموذج Jon2 الأصلي أو استدلال حر، ولا يشغّل الخدمات الخارجية تلقائيًا.</p>
     </section>
 
-    <section class="studio-dashboard" aria-label="أدوات صناعة الفيديو">
-<div class="studio-section-heading"><div><span class="ai-kicker">VIDEO CREATION WORKSPACE</span><h2>استوديو الإنتاج</h2><p>كل مراحل الفيديو في مكان واحد، بترتيب واضح من الفكرة حتى الملف النهائي.</p></div></div>
-<div class="studio-tools">
-<article class="studio-tool studio-script"><div class="studio-tool-top"><span class="studio-tool-icon">✎</span><span class="studio-tool-state">محرر السيناريو</span></div><h3>كتابة السيناريو</h3><p>الفكرة، البحث، المقدمة، المشاهد، الحوار، والخاتمة في مسار واحد.</p><button class="button primary studio-stage-button" data-stage="script" type="button">ابدأ السيناريو</button></article>
-<article class="studio-tool studio-image"><div class="studio-tool-top"><span class="studio-tool-icon">▧</span><span class="studio-tool-state">تجهيز بصري</span></div><h3>الصور والمشاهد</h3><p>تقسيم القصة إلى لقطات وكتابة وصف بصري لكل مشهد مع الحفاظ على اتساق الشخصيات.</p><button class="button ghost studio-stage-button" data-stage="visuals" type="button">إعداد المشاهد</button></article>
-<article class="studio-tool studio-voice"><div class="studio-tool-top"><span class="studio-tool-icon">♫</span><span class="studio-tool-state">الصوت والتعليق</span></div><h3>استوديو الصوت</h3><p>تجهيز نص الراوي والصوت العربي، ثم إضافته إلى الفيديو عند توفر ملف صوتي.</p><button class="button ghost studio-stage-button" data-stage="voice" type="button">إعداد الصوت</button></article>
-<article class="studio-tool studio-render"><div class="studio-tool-top"><span class="studio-tool-icon">▶</span><span class="studio-tool-state">تركيب وتصدير</span></div><h3>تركيب الفيديو</h3><p>جمع المشاهد والنصوص والصوت والترجمة وإخراج فيديو محلي.</p><a class="button ghost" href="./local-video-renderer.html">فتح محرر الفيديو</a></article>
-<article class="studio-tool studio-publish"><div class="studio-tool-top"><span class="studio-tool-icon">▷</span><span class="studio-tool-state">مرحلة النشر</span></div><h3>مراجعة وYouTube</h3><p>مراجعة المحتوى والحقوق أولًا، ثم تجهيز بيانات النشر بعد ربط القناة.</p><button class="button ghost studio-stage-button" data-stage="review" type="button">إعداد المراجعة</button></article>
-</div>
-<p class="studio-disclosure">تنبيه: أدوات كتابة السيناريو وتخطيط المشاهد هنا تُنشئ إعدادات ومحتوى داخل المشروع، وليست مولّد صور أو نموذج كتابة ذكي متصلًا حتى الآن. إنشاء الصور بالذكاء الاصطناعي والنشر المباشر يحتاجان محركات وربطًا فعليًا قبل تفعيلهما.</p>
-</section>
-<details class="workflow-details"><summary><span><b>مخطط سير العمل التفصيلي</b><small>افتحه فقط إذا أردت تعديل العقد والاتصالات يدويًا</small></span><span>＋</span></summary>
+    <section class="quick-tools" aria-label="أدوات المساعد">
+      <span>أدواتك</span>
+      <button type="button" data-tool-prompt="اكتب سيناريو فيديو كاملًا">✎ السيناريو</button>
+      <button type="button" data-tool-prompt="جهّز وصف الصور والمشاهد لكل لقطة">▧ الصور والمشاهد</button>
+      <button type="button" data-tool-prompt="جهّز التعليق الصوتي باللهجة المناسبة">♫ الصوت</button>
+      <button type="button" data-tool-prompt="جهّز الفيديو للتركيب والتصدير">▶ الفيديو</button>
+      <button type="button" data-tool-prompt="راجع الفيديو وجهّز بيانات نشر YouTube">▷ مراجعة ونشر</button>
+    </section>
+    <details class="workflow-details"><summary><span><b>إعدادات متقدمة</b><small>لمن يحتاج التحكم اليدوي فقط</small></span><span>＋</span></summary>
 <section class="workspace">
       <aside class="panel library">
         <details class="library-details">
