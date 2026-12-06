@@ -217,7 +217,8 @@ function importJson(file) {
       if (parsed?.version !== 1 || !Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) throw new Error("invalid");
       const check = validateWorkflow(parsed);
       if (!check.valid) throw new Error(check.errors.join(" "));
-      workflow.id = null;\n      workflow.name = String(parsed.name || "سير عمل مستورد");
+      workflow.id = null;
+      workflow.name = String(parsed.name || "سير عمل مستورد");
       workflow.description = String(parsed.description || "");
       workflow.nodes = parsed.nodes.map(node => ({ ...node, x: Number(node.x) || 20, y: Number(node.y) || 20 }));
       workflow.edges = parsed.edges.map(edge => ({ from: edge.from, to: edge.to }));
