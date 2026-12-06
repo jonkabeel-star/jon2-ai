@@ -365,7 +365,7 @@ function applyWorkflowEdit(prompt) {
     const script = workflow.nodes.find(node => node.type === "script");
     if (script) { script.config = { ...(script.config || {}), language: "ar", dialect: "فصحى" }; script.notes += "؛ اكتب بالعربية الفصحى"; changed = true; }
   }
-  const duration = text.match(/(\\d{1,3})\\s*(دقيق|ثاني)/);
+  const duration = text.match(/(\d{1,3})\s*(دقيق|ثاني)/);
   if (duration) {
     const render = workflow.nodes.find(node => node.type === "render");
     if (render) { render.config = { ...(render.config || {}), targetDuration: Number(duration[1]), durationUnit: duration[2].startsWith("ثاني") ? "seconds" : "minutes" }; changed = true; }
