@@ -35,9 +35,16 @@ test("requires rendered video before human review approval", () => {
   assert.equal(run.status, "awaiting_external_setup");
 });
 
-test("never allows a YouTube upload transition", () => {
+test("blocks YouTube until review approval and accepts only a real video ID after approval", () => {
   const run = createLocalRun(createSampleWorkflow(), "run-test-0004");
-  assert.throws(() => transitionLocalRun(run, "youtube", "completed", "uploaded"), /OAuth/);
+  assert.throws(() => transitionLocalRun(run, "youtube", "completed", "dQw4w9WgXcQ"), /مراجعة بشرية/);
+  transitionLocalRun(run, "voice", "skipped", "صامت");
+  transitionLocalRun(run, "render", "completed", "تم");
+  transitionLocalRun(run, "review", "completed", "تمت المشاهدة");
+  assert.throws(() => transitionLocalRun(run, "youtube", "completed", "not-a-valid-id"), /معرّف فيديو صالح/);
+  transitionLocalRun(run, "youtube", "completed", "dQw4w9WgXcQ");
+  assert.equal(run.youtube.videoId, "dQw4w9WgXcQ");
+  assert.equal(run.status, "completed");
 });
 
 test("rejects unsupported idea-generation nodes instead of pretending to generate", () => {
