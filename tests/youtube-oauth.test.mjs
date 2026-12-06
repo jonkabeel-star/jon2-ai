@@ -133,6 +133,9 @@ test("migration stores only hashed OAuth state and encrypted refresh tokens", ()
   assert.match(sql, /upload_url_ciphertext TEXT/);
   assert.match(sql, /access_token_ciphertext TEXT/);
   assert.match(sql, /run_id TEXT NOT NULL/);
+  assert.match(sql, /upload_url_ciphertext TEXT/);
+  assert.match(sql, /access_token_ciphertext TEXT/);
+  assert.match(sql, /run_id TEXT NOT NULL/);
   assert.doesNotMatch(sql, /refresh_token TEXT NOT NULL/);
 });
 
@@ -149,17 +152,22 @@ test("OAuth connect and upload routes are owner-protected", () => {
   assert.match(status, /requireOwner\(request, env\)/);
   assert.match(disconnect, /requireOwner\(request, env, true\)/);
   assert.match(disconnect, /oauth2\.googleapis\.com\/revoke/);
+  assert.match(chunk, /requireOwner\(request, env, true\)/);
+  assert.match(uploadStatus, /requireOwner\(request, env, true\)/);
 });
 
 test("keeps OAuth tokens and Google upload URLs encrypted on the server", () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const uploadRoute = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
+  const chunkRoute = readFileSync(resolve(root, "functions/api/youtube/upload-chunk.js"), "utf8");
   const renderer = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
   assert.match(uploadRoute, /Authorization: "Bearer " \+ token\.access_token/);
-  assert.match(uploadRoute, /uploadUrl,/);
+  assert.match(uploadRoute, /encryptedUrl\.ciphertext/);
+  assert.match(uploadRoute, /encryptedAccessToken\.ciphertext/);
   assert.doesNotMatch(uploadRoute, /json\(200,\s*\{[^}]*access_token/s);
-  assert.doesNotMatch(renderer, /access_token/);
-  assert.match(renderer, /state\.uploadSessionUrl/);
+  assert.match(chunkRoute, /Authorization: "Bearer " \+ accessToken/);
+  assert.doesNotMatch(renderer, /access_token|uploadUrl/);
+  assert.match(renderer, /state\.uploadSessionId/);
 });
 
 test("requires an explicit local human review record for every upload session", () => {
