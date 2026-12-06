@@ -46,6 +46,11 @@ function renderRunPanel() {
     : state.localRun.approval?.approved
       ? "تم اعتماد الفيديو بعد المراجعة. يلزم ربط القناة ثم الضغط على زر الرفع يدويًا."
       : "YouTube محجوب حتى اكتمال مراجعة الفيديو وموافقة المالك.";
+  if (uploadedId && /^[A-Za-z0-9_-]{11}$/.test(uploadedId)) {
+    $("youtubeVideoLink").href = "https://www.youtube.com/watch?v=" + uploadedId;
+    $("youtubeVideoLink").textContent = "فتح الفيديو المرفوع على YouTube";
+    $("youtubeVideoLink").hidden = false;
+  }
   updateYoutubeControls();
 }
 
