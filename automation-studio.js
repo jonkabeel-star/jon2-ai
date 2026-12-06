@@ -313,80 +313,143 @@ function removeStage(type) {
   relayoutWorkflow();
   return true;
 }
+function normalizeArabic(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[،؛؟!.,:()[\]{}"'`]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function firstMatch(text, patterns) {
+  for (const [pattern, value] of patterns) if (pattern.test(text)) return value;
+  return "";
+}
+function parseVideoRequest(raw) {
+  const text = normalizeArabic(raw);
+  const durationMatch = text.match(/(\d{1,3})\s*(دقيقه|دقايق|دقائق|ثانيه|ثواني|ساعه|ساعات)/);
+  const duration = durationMatch ? Number(durationMatch[1]) : 0;
+  const unit = durationMatch ? durationMatch[2] : "";
+  const topicMatch = text.match(/(?:عن|حول|بخصوص|موضوعه|موضوع الفيديو)\s+(.+?)(?=\s+(?:مدته|لمده|مده|باللهجه|بالفصحي|للاطفال|للطلاب|للجمهور|على يوتيوب|لليوتيوب|باسلوب|بشكل|عمودي|افقي)|$)/);
+  const audience = firstMatch(text, [
+    [/للاطفال|للاطفال الصغار|للصغار/, "أطفال"],
+    [/للطلاب|للطلبة|للمدرسه|للتعليم/, "طلاب"],
+    [/للمبتدئين/, "مبتدئون"],
+    [/للمحترفين/, "محترفون"],
+    [/للعائلات/, "عائلات"]
+  ]);
+  const dialect = firstMatch(text, [
+    [/مصري|بالعاميه المصريه|باللهجه المصريه|عاميه/, "ar-EG"],
+    [/فصحي|بالعربيه الفصحي|عربي فصيح/, "ar"],
+    [/خليجي/, "ar-Gulf"],
+    [/شامي|سوري|لبناني/, "ar-Shami"]
+  ]);
+  const style = firstMatch(text, [
+    [/وثائقي|وثائقيه/, "documentary"],
+    [/تعليمي|شرح|تعليميه/, "educational"],
+    [/كوميدي|كوميديا|مضحك/, "comedy"],
+    [/قصصي|قصه|حكايه/, "story"],
+    [/تسويقي|اعلاني|اعلان/, "marketing"],
+    [/اخباري|اخبار/, "news"],
+    [/سينمائي|سينمائيه/, "cinematic"]
+  ]);
+  const format = firstMatch(text, [
+    [/عمودي|راسي|shorts|ريلز|reels|تيك توك/, "vertical"],
+    [/افقي|يوتيوب طويل|فيديو طويل/, "horizontal"]
+  ]);
+  const platform = /يوتيوب|youtube/.test(text) ? "youtube" : /تيك توك|tiktok/.test(text) ? "tiktok" : /انستجرام|انستغرام|instagram|ريلز|reels/.test(text) ? "instagram" : "";
+  const wants = {
+    research: /بحث|مصادر|مراجع|تحقق من المعلومات|ابحث/.test(text),
+    script: /سيناريو|سكريبت|نص|قصه|حوار|اكتب/.test(text),
+    visuals: /صور|مشاهد|لقطات|صور متحركه|بصري/.test(text),
+    voice: /صوت|تعليق|راوي|موسيقي|موسيقى/.test(text),
+    subtitles: /ترجمه|ترجمه|كابشن|ترجمه مكتوبه|subtitles/.test(text),
+    publish: /انشر|نشر|ارفع|رفع|يوتيوب|youtube/.test(text)
+  };
+  const remove = /احذف|شيل|الغ|بدون|من غير|لا اريد|مش عايز|مش عاوز|remove|delete/.test(text);
+  const topic = topicMatch ? topicMatch[1].trim().slice(0, 180) : "";
+  return {
+    raw: String(raw).slice(0, 4000),
+    normalized: text.slice(0, 4000),
+    topic,
+    duration: duration ? { value: duration, unit: /ثاني/.test(unit) ? "seconds" : /ساع/.test(unit) ? "hours" : "minutes" } : null,
+    audience, dialect, style, format, platform, wants, remove
+  };
+}
+function makeWorkflowStages(brief) {
+  const stages = [
+    ["trigger", "بدء المشروع", "مشروع جديد — لن يبدأ أي نشر دون مراجعتك"],
+    ...(brief.wants.research ? [["idea", "البحث والتحقق", "جمع معلومات ومراجع موثوقة قبل كتابة المحتوى"]] : [["idea", "الفكرة والجمهور", "تحديد الفكرة والهدف والجمهور من وصفك"]]),
+    ["script", "كتابة السيناريو", "إعداد مقدمة وتسلسل مشاهد وحوار وخاتمة وفق موجز المشروع"],
+    ["visuals", "الصور والمشاهد", "إعداد وصف بصري ولقطات متسقة لكل مشهد"],
+    ["voice", "الصوت والتعليق", "تجهيز نص الراوي وخيارات الصوت والموسيقى المرخصة"],
+    ["render", "تركيب الفيديو", "ترتيب المشاهد والصوت والترجمة وفق المدة والتنسيق المطلوبين"],
+    ["review", "المراجعة والاعتماد", "مراجعة الجودة والحقوق والمحتوى قبل النشر"],
+    ...(brief.wants.publish ? [["youtube", "تجهيز النشر", "إعداد بيانات المنصة — الرفع يحتاج ربط الحساب وموافقة صريحة"]] : [])
+  ];
+  return stages.map(([type, title, notes], index) => ({
+    id: makeId(), type, title, notes,
+    config: {
+      ...(type === "trigger" ? { mode: "manual" } : {}),
+      ...(type === "review" ? { required: true } : {}),
+      ...(type === "youtube" ? { enabled: false, privacy: "private" } : {}),
+      ...(type === "script" || type === "visuals" || type === "voice" || type === "render" ? { brief } : {}),
+      ...(type === "render" && brief.duration ? { targetDuration: brief.duration.value, durationUnit: brief.duration.unit } : {}),
+      ...(type === "render" && brief.format ? { format: brief.format } : {}),
+      ...(type === "render" && brief.wants.subtitles ? { subtitles: true } : {}),
+      ...(type === "script" && brief.dialect ? { language: brief.dialect, dialect: brief.dialect === "ar-EG" ? "مصري" : brief.dialect === "ar" ? "فصحى" : brief.dialect } : {}),
+      ...(type === "script" && brief.style ? { style: brief.style } : {}),
+      ...(type === "script" && brief.audience ? { audience: brief.audience } : {})
+    },
+    x: 50 + (index % 3) * 250, y: 45 + Math.floor(index / 3) * 155
+  }));
+}
 function applyWorkflowEdit(prompt) {
-  const text = prompt.toLowerCase();
-  const remove = /احذف|شيل|الغِ|إلغاء|من غير|بدون|remove|delete|without/.test(text);
+  const brief = parseVideoRequest(prompt);
+  const text = brief.normalized;
+  const remove = brief.remove;
   let changed = false;
-  if (/ترجم|ترجمة|كابشن|subtit|caption/.test(text)) {
+  if (/ترجمه|كابشن|subtitles/.test(text)) {
     const render = workflow.nodes.find(node => node.type === "render");
-    if (render && !remove) {
-      render.config = { ...(render.config || {}), subtitles: true };
-      render.notes = "تركيب المشاهد والصوت مع إنشاء ترجمة متزامنة";
-      changed = true;
-    } else if (render && remove) {
-      render.config = { ...(render.config || {}), subtitles: false };
-      render.notes = "تركيب المشاهد والصوت دون ترجمة";
-      changed = true;
-    }
+    if (render) { render.config = { ...(render.config || {}), subtitles: !remove }; changed = true; }
   }
-  if (/بحث|مصادر|research/.test(text)) {
+  if (/بحث|مصادر|مراجع/.test(text)) {
     const idea = workflow.nodes.find(node => node.type === "idea");
-    if (idea && !remove) {
-      idea.title = "البحث والمصادر";
-      idea.notes = "ابحث عن معلومات موثوقة، وقارن المصادر، وسجّل المراجع قبل كتابة السيناريو";
-      changed = true;
-    } else if (idea && remove) {
-      idea.title = "الفكرة وتحديد الجمهور";
-      idea.notes = "حدد فكرة الفيديو والجمهور والهدف";
-      changed = true;
+    if (idea) { idea.title = remove ? "الفكرة والجمهور" : "البحث والتحقق"; idea.notes = remove ? "تحديد الفكرة والجمهور" : "جمع معلومات ومراجع موثوقة قبل كتابة المحتوى"; changed = true; }
+  }
+  const stagePatterns = [
+    ["voice", /صوت|تعليق|راوي|موسيقي|موسيقى/, "الصوت والتعليق", "تجهيز نص الراوي والصوت المناسب", "script"],
+    ["visuals", /صور|مشاهد|لقطات|بصري/, "الصور والمشاهد", "إعداد وصف بصري لكل لقطة", "script"],
+    ["youtube", /يوتيوب|youtube|نشر|انشر|ارفع/, "تجهيز YouTube", "إعداد العنوان والوصف — النشر يتطلب ربط القناة وموافقتك", "review"]
+  ];
+  for (const [type, pattern, title, notes, after] of stagePatterns) if (pattern.test(text)) {
+    if (remove) changed = removeStage(type) || changed;
+    else changed = insertStage(type, title, notes, after) || changed;
+  }
+  const script = workflow.nodes.find(node => node.type === "script");
+  if (script && brief.dialect) { script.config = { ...(script.config || {}), language: brief.dialect, dialect: brief.dialect }; changed = true; }
+  if (script && brief.audience) { script.config = { ...(script.config || {}), audience: brief.audience }; changed = true; }
+  if (script && brief.style) { script.config = { ...(script.config || {}), style: brief.style }; changed = true; }
+  const render = workflow.nodes.find(node => node.type === "render");
+  if (render && brief.duration) { render.config = { ...(render.config || {}), targetDuration: brief.duration.value, durationUnit: brief.duration.unit }; changed = true; }
+  if (render && brief.format) { render.config = { ...(render.config || {}), format: brief.format }; changed = true; }
+  if (brief.topic) {
+    for (const node of workflow.nodes) if (["idea", "script", "visuals"].includes(node.type)) {
+      node.config = { ...(node.config || {}), topic: brief.topic };
     }
+    changed = true;
   }
-  if (/صوت|تعليق|راوي|voice|narrat/.test(text)) {
-    if (remove) changed = removeStage("voice") || changed;
-    else changed = insertStage("voice", "التعليق الصوتي", "جهّز نص الراوي والصوت العربي المناسب", "script") || changed;
-  }
-  if (/يوتيوب|youtube|نشر|انشر|ارفع/.test(text)) {
-    if (remove) changed = removeStage("youtube") || changed;
-    else {
-      changed = insertStage("youtube", "تجهيز YouTube", "جهّز العنوان والوصف؛ الرفع يتطلب ربط القناة وموافقة صريحة", "review") || changed;
-      const review = workflow.nodes.find(node => node.type === "review");
-      const youtube = workflow.nodes.find(node => node.type === "youtube");
-      if (review && youtube && !workflow.edges.some(edge => edge.from === review.id && edge.to === youtube.id)) {
-        workflow.edges = workflow.edges.filter(edge => edge.to !== youtube.id);
-        workflow.edges.push({ from: review.id, to: youtube.id });
-        changed = true;
-      }
-    }
-  }
-  if (/اللهجة المصرية|مصري|بالعامية/.test(text)) {
-    const script = workflow.nodes.find(node => node.type === "script");
-    if (script) { script.config = { ...(script.config || {}), language: "ar-EG", dialect: "مصري" }; script.notes += "؛ اكتب باللهجة المصرية الطبيعية"; changed = true; }
-  } else if (/فصحى|العربية الفصحى/.test(text)) {
-    const script = workflow.nodes.find(node => node.type === "script");
-    if (script) { script.config = { ...(script.config || {}), language: "ar", dialect: "فصحى" }; script.notes += "؛ اكتب بالعربية الفصحى"; changed = true; }
-  }
-  const duration = text.match(/(\d{1,3})\s*(دقيق|ثاني)/);
-  if (duration) {
-    const render = workflow.nodes.find(node => node.type === "render");
-    if (render) { render.config = { ...(render.config || {}), targetDuration: Number(duration[1]), durationUnit: duration[2].startsWith("ثاني") ? "seconds" : "minutes" }; changed = true; }
-  }
-  if (!changed) {
-    if (/عدل|غيّر|غير|خلي|اجعل|زود|ضيف|أضف|اضف|احذف|شيل|remove|add/.test(text)) {
-      appendAiMessage("assistant", "فهمت أنك تريد تعديل المخطط الحالي، لكن هذا النوع من التعديل غير مدعوم بعد. لم أغيّر المخطط. جرّب مثلًا: ضيف ترجمة، احذف الصوت، أضف تجهيز YouTube، أو غيّر المدة إلى 3 دقائق.");
-      return true;
-    }
-    return false;
-  }
+  if (!changed) return false;
   workflow.id = null;
-  workflow.name = $("#workflowName").value.trim() || workflow.name;
-  workflow.description = "تم تعديل المخطط بناءً على طلب: " + prompt.slice(0, 140);
-  $("#workflowName").value = workflow.name;
+  workflow.description = "تحديث موجز المشروع بناءً على طلبك: " + prompt.slice(0, 180);
   $("#workflowDescription").value = workflow.description;
-  connectFrom = null;
-  render();
-  validate();
-  setStatus("تم تعديل المخطط محليًا — راجع التغييرات");
-  appendAiMessage("assistant", "عدّلت المخطط الحالي حسب طلبك. راجع العقد والاتصالات قبل الحفظ أو التشغيل. هذا تعديل محلي قائم على أوامر محددة، وليس استدلالًا من نموذج ذكاء اصطناعي.");
+  connectFrom = null; render(); validate();
+  setStatus("تم تحديث إعدادات المشروع محليًا");
+  appendAiMessage("assistant", "حدّثت إعدادات المشروع. التغيير محفوظ كمسودة محلية؛ راجع التفاصيل قبل التشغيل. محرك الفهم الحالي محلي وليس نموذجًا لغويًا متصلًا.");
   return true;
 }
 function buildWorkflowFromPrompt(rawPrompt) {
@@ -394,39 +457,35 @@ function buildWorkflowFromPrompt(rawPrompt) {
   if (!prompt) { $("#aiPrompt").focus(); return; }
   appendAiMessage("user", prompt);
   if (workflow.nodes.length && applyWorkflowEdit(prompt)) { $("#aiPrompt").value = ""; return; }
-  const lower = prompt.toLowerCase();
-  const wantsYoutube = /يوتيوب|youtube|نشر|انشر|ارفع/.test(lower);
-  const wantsVoice = /صوت|تعليق|راوي|voice|narrat/.test(lower);
-  const wantsVisuals = /مشاهد|صور|لقطات|بصري|visual|image/.test(lower);
-  const wantsResearch = /بحث|مصادر|ابحث|research|مصدر/.test(lower);
-  const wantsCaptions = /ترجم|ترجمة|subtit|caption/.test(lower);
-  const duration = prompt.match(/(\d{1,3})\s*(دقيق|ثاني|ساع)/);
-  const stages = [
-    ["trigger", "بدء المشروع", "بدء يدوي — راجع الطلب قبل التنفيذ"],
-    ...(wantsResearch ? [["idea", "بحث وتجميع المعلومات", "اجمع معلومات موثوقة ومصادر مناسبة للموضوع"]] : [["idea", "الفكرة وتحديد الجمهور", "استخرج فكرة الفيديو والجمهور والهدف من طلب المستخدم"]]),
-    ["script", "كتابة السيناريو", "اكتب سيناريو أصليًا بالعربية، مع مقدمة وتسلسل واضح وخاتمة"],
-    ...(wantsVisuals ? [["visuals", "بناء المشاهد", "قسّم السيناريو إلى مشاهد مع وصف بصري لكل مشهد"]] : [["visuals", "التخطيط البصري", "اقترح المشاهد واللقطات المناسبة لكل جزء"]]),
-    ...(wantsVoice ? [["voice", "التعليق الصوتي", "جهّز نص الراوي والصوت العربي المناسب"]] : [["voice", "الصوت", "حدّد أسلوب التعليق الصوتي والموسيقى المرخصة إن توفرت"]]),
-    ["render", "تركيب الفيديو", wantsCaptions ? "رتّب المشاهد والصوت وأنشئ ترجمة متزامنة في الفيديو" : "رتّب المشاهد والصوت والنصوص في فيديو واحد"],
-    ["review", "مراجعة واعتماد بشري", "تحقق من الجودة والحقوق والمحتوى قبل السماح بالنشر"],
-    ...(wantsYoutube ? [["youtube", "تجهيز YouTube", "جهّز العنوان والوصف والصورة المصغرة؛ النشر يحتاج ربط القناة وموافقة صريحة"]] : [])
-  ];
+  const brief = parseVideoRequest(prompt);
+  const stages = makeWorkflowStages(brief);
   workflow.id = null;
-  workflow.name = prompt.length > 64 ? prompt.slice(0, 61) + "…" : prompt;
-  workflow.description = "مخطط مولّد من وصف المستخدم — " + (duration ? "المدة المطلوبة: " + duration[0] : "المدة لم تحدد");
-  workflow.nodes = stages.map(([type, title, notes], index) => ({
-    id: makeId(), type, title, notes: type === "idea" || type === "script" ? notes + "؛ الطلب الأصلي: " + prompt : notes,
-    config: type === "trigger" ? { mode: "manual" } : type === "review" ? { required: true } : type === "youtube" ? { enabled: false, privacy: "private" } : {},
-    x: 50 + (index % 3) * 250, y: 45 + Math.floor(index / 3) * 155
-  }));
+  workflow.name = brief.topic ? "فيديو عن " + brief.topic.slice(0, 48) : prompt.length > 64 ? prompt.slice(0, 61) + "…" : prompt;
+  workflow.description = [
+    brief.topic ? "الموضوع: " + brief.topic : "الموضوع: يحتاج تحديدًا",
+    brief.duration ? "المدة: " + brief.duration.value + " " + (brief.duration.unit === "seconds" ? "ثانية" : brief.duration.unit === "hours" ? "ساعة" : "دقيقة") : "",
+    brief.audience ? "الجمهور: " + brief.audience : "",
+    brief.dialect ? "اللغة: " + (brief.dialect === "ar-EG" ? "المصرية" : brief.dialect === "ar" ? "الفصحى" : brief.dialect) : "",
+    brief.style ? "الأسلوب: " + brief.style : "",
+    brief.format ? "التنسيق: " + (brief.format === "vertical" ? "عمودي" : "أفقي") : "",
+    brief.platform ? "المنصة: " + brief.platform : ""
+  ].filter(Boolean).join(" — ");
+  workflow.nodes = stages;
   workflow.edges = workflow.nodes.slice(1).map((node, index) => ({ from: workflow.nodes[index].id, to: node.id }));
   $("#workflowName").value = workflow.name;
   $("#workflowDescription").value = workflow.description;
   selectedId = null; connectFrom = null;
-  render();
-  validate();
-  setStatus("تم بناء مخطط مبدئي من وصفك — راجعه وعدّله");
-  appendAiMessage("assistant", "جهّزت مخططًا مبدئيًا من " + workflow.nodes.length + " خطوات مترابطة على اللوحة. أقدر أطبّق بعض التعديلات المحددة على نفس المخطط. هذا منشئ محلي بقواعد محددة، وليس نموذج Jon2 أو تنفيذًا تلقائيًا.");
+  render(); validate();
+  setStatus("تم استخراج موجز المشروع وبناء مسودة محلية");
+  const details = [
+    brief.topic ? "الموضوع " + brief.topic : "الموضوع لم يُحدد بوضوح",
+    brief.duration ? "المدة " + brief.duration.value + " " + brief.duration.unit : "المدة غير محددة",
+    brief.audience ? "الجمهور " + brief.audience : "",
+    brief.dialect ? "اللهجة " + brief.dialect : "",
+    brief.style ? "الأسلوب " + brief.style : "",
+    brief.format ? "التنسيق " + brief.format : ""
+  ].filter(Boolean).join("، ");
+  appendAiMessage("assistant", "استخرجت موجزًا للمشروع: " + details + ". جهّزت مسودة مراحل مترابطة. هذه مرحلة فهم محلي منظمة؛ لا تُنشئ بعد سيناريو نهائيًا أو صورًا مولدة، ولا تتصل بنموذج Jon2 الأصلي.");
   $("#aiPrompt").value = "";
 }
 $("#aiBuildButton").addEventListener("click", () => buildWorkflowFromPrompt($("#aiPrompt").value));
