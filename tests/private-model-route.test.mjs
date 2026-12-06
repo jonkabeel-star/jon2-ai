@@ -62,5 +62,5 @@ test("Safari UI authenticates before private bundle fetch",()=>{
 test("documentation states Preview-only configuration and verification limits",()=>{
  assert.ok(docs.includes("JON2_OWNER_PASSWORD"));assert.ok(docs.includes("JON2_SESSION_SECRET"));
  assert.ok(docs.includes("not been tested"));assert.ok(docs.includes("No production deployment"));
- assert.ok(docs.includes("JON2_MEMORY"));assert.ok(docs.includes("no D1 migration"));
+ assert.ok(docs.includes("JON2_MEMORY"));assert.ok(docs.includes("require a D1 migration"));
 });
