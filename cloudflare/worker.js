@@ -313,6 +313,9 @@ export default {
     }
 
     if (method === "POST" && path === "/api/chat") {
+      if (!request.headers.get("Origin") || origin === "") {
+        return json({ error: "browser_origin_required" }, 403, origin);
+      }
       return await chatWithCloudflareAI(request, env, origin);
     }
 
