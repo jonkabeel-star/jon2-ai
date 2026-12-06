@@ -29,10 +29,12 @@
     <h3>رفع الفيديو بعد الاعتماد</h3>
     <p id="youtubeConnectionStatus" class="muted">جارٍ التحقق من اتصال قناة YouTube...</p>
     <div class="actions">
-      <button id="connectYoutubeBtn" class="secondary" type="button">ربط قناة YouTube</button>
+      <button id="connectYoutubeBtn" class="secondary" type="button">ربط قناة YouTube في تبويب جديد</button>
+      <button id="refreshYoutubeStatusBtn" class="secondary" type="button">تحديث حالة الاتصال</button>
       <button id="disconnectYoutubeBtn" class="secondary" type="button" hidden>فصل القناة</button>
     </div>
     <label>ملف الفيديو النهائي <input id="youtubeVideoFile" type="file" accept="video/*"></label>
+    <p class="muted">يفتح ربط Google في تبويب منفصل للحفاظ على ملف الفيديو الحالي في هذه الصفحة. إذا عدت من تبويب Google، حدّث حالة الاتصال ثم ارفع الملف.</p>
     <p class="muted">سيستخدم النظام الفيديو الناتج في هذه الصفحة إن كان لا يزال في الذاكرة؛ وإلا اختر الملف الذي حفظته.</p>
     <label>عنوان YouTube <input id="youtubeTitle" maxlength="100" value="فيديو من Jon2"></label>
     <label>الوصف <textarea id="youtubeDescription" rows="3" maxlength="5000"></textarea></label>
