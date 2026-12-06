@@ -26,6 +26,8 @@ on:
   pull_request:
     paths:
       - "migrations/**"
+      - "local-video-renderer.*"
+      - "local-video-renderer-core.js"
       - "automation-studio.*"
       - "automation-graph.js"
       - "ai_engine/**"
