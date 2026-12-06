@@ -33,8 +33,8 @@
     <section class="intro compact-intro">
       <div>
         <div class="eyebrow"><span></span> JON2 AUTOMATION</div>
-        <h1>مساعدك لبناء <em>سير العمل</em></h1>
-        <p>اكتب فكرتك في المساعد، وسيظهر ترتيب الخطوات في مساحة العمل.</p>
+        <h1>استوديو Jon2 <em>لصناعة الفيديو</em></h1>
+        <p>ابدأ من المساعد، ثم انتقل إلى أدوات كتابة القصة والمشاهد والصوت وتجهيز الفيديو.</p>
       </div>
       <details class="workflow-meta">
         <summary>إعدادات المشروع</summary>
@@ -63,7 +63,19 @@
       <p class="ai-builder-note"><span>حدود المساعد الحالية:</span> ينشئ مخططًا أوليًا بقواعد محلية، ويدعم تعديلات متتابعة محددة مثل «ضيف ترجمة»، «احذف الصوت»، «أضف تجهيز YouTube»، «غيّر المدة إلى 3 دقائق» أو «اكتب باللهجة المصرية». لم يتم توصيله بعد بنموذج Jon2 الأصلي أو استدلال حر، ولا يشغّل الخدمات الخارجية تلقائيًا.</p>
     </section>
 
-    <section class="workspace">
+    <section class="studio-dashboard" aria-label="أدوات صناعة الفيديو">
+<div class="studio-section-heading"><div><span class="ai-kicker">VIDEO CREATION WORKSPACE</span><h2>استوديو الإنتاج</h2><p>كل مراحل الفيديو في مكان واحد، بترتيب واضح من الفكرة حتى الملف النهائي.</p></div></div>
+<div class="studio-tools">
+<article class="studio-tool studio-script"><div class="studio-tool-top"><span class="studio-tool-icon">✎</span><span class="studio-tool-state">محرر السيناريو</span></div><h3>كتابة السيناريو</h3><p>الفكرة، البحث، المقدمة، المشاهد، الحوار، والخاتمة في مسار واحد.</p><button class="button primary studio-stage-button" data-stage="script" type="button">ابدأ السيناريو</button></article>
+<article class="studio-tool studio-image"><div class="studio-tool-top"><span class="studio-tool-icon">▧</span><span class="studio-tool-state">تجهيز بصري</span></div><h3>الصور والمشاهد</h3><p>تقسيم القصة إلى لقطات وكتابة وصف بصري لكل مشهد مع الحفاظ على اتساق الشخصيات.</p><button class="button ghost studio-stage-button" data-stage="visuals" type="button">إعداد المشاهد</button></article>
+<article class="studio-tool studio-voice"><div class="studio-tool-top"><span class="studio-tool-icon">♫</span><span class="studio-tool-state">الصوت والتعليق</span></div><h3>استوديو الصوت</h3><p>تجهيز نص الراوي والصوت العربي، ثم إضافته إلى الفيديو عند توفر ملف صوتي.</p><button class="button ghost studio-stage-button" data-stage="voice" type="button">إعداد الصوت</button></article>
+<article class="studio-tool studio-render"><div class="studio-tool-top"><span class="studio-tool-icon">▶</span><span class="studio-tool-state">تركيب وتصدير</span></div><h3>تركيب الفيديو</h3><p>جمع المشاهد والنصوص والصوت والترجمة وإخراج فيديو محلي.</p><a class="button ghost" href="./local-video-renderer.html">فتح محرر الفيديو</a></article>
+<article class="studio-tool studio-publish"><div class="studio-tool-top"><span class="studio-tool-icon">▷</span><span class="studio-tool-state">مرحلة النشر</span></div><h3>مراجعة وYouTube</h3><p>مراجعة المحتوى والحقوق أولًا، ثم تجهيز بيانات النشر بعد ربط القناة.</p><button class="button ghost studio-stage-button" data-stage="review" type="button">إعداد المراجعة</button></article>
+</div>
+<p class="studio-disclosure">تنبيه: أدوات كتابة السيناريو وتخطيط المشاهد هنا تُنشئ إعدادات ومحتوى داخل المشروع، وليست مولّد صور أو نموذج كتابة ذكي متصلًا حتى الآن. إنشاء الصور بالذكاء الاصطناعي والنشر المباشر يحتاجان محركات وربطًا فعليًا قبل تفعيلهما.</p>
+</section>
+<details class="workflow-details"><summary><span><b>مخطط سير العمل التفصيلي</b><small>افتحه فقط إذا أردت تعديل العقد والاتصالات يدويًا</small></span><span>＋</span></summary>
+<section class="workspace">
       <aside class="panel library">
         <details class="library-details">
           <summary><span><b>إضافة خطوة يدويًا</b><small>اختياري — افتح لإضافة عقدة</small></span><span class="count" id="nodeCount">0</span></summary>
@@ -132,6 +144,7 @@
         </form>
       </aside>
     </section>
+    </details>
 
     <details class="more-status">
       <summary>التفاصيل والفحوصات</summary>
