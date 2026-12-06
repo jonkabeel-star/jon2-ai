@@ -48,3 +48,89 @@ export function validateWorkflow(workflow) {
   }
   return { valid: errors.length === 0, errors, nodeCount: nodes.length, edgeCount: edges.length };
 }
+
+
+export function compileLocalPreviewPlan(input) {
+  const validation = validateWorkflow(input);
+  if (!validation.valid) {
+    throw new Error(validation.errors.join(" "));
+  }
+  const nodes = input.nodes;
+  const edges = input.edges;
+  const triggers = nodes.filter(node => node.type === "trigger");
+  if (triggers.length !== 1) {
+    throw new Error("يجب أن يحتوي المسار على مُشغّل واحد فقط.");
+  }
+
+  const adjacency = new Map(nodes.map(node => [node.id, []]));
+  const indegree = new Map(nodes.map(node => [node.id, 0]));
+  for (const edge of edges) {
+    adjacency.get(edge.from).push(edge.to);
+    indegree.set(edge.to, indegree.get(edge.to) + 1);
+  }
+
+  const triggerId = triggers[0].id;
+  const reachable = new Set([triggerId]);
+  const pending = [triggerId];
+  while (pending.length) {
+    const current = pending.shift();
+    for (const next of adjacency.get(current) || []) {
+      if (!reachable.has(next)) {
+        reachable.add(next);
+        pending.push(next);
+      }
+    }
+  }
+  if (reachable.size !== nodes.length) {
+    throw new Error("توجد عقد غير متصلة بمسار يبدأ من المُشغّل.");
+  }
+
+  const youtubeNodes = nodes.filter(node => node.type === "youtube");
+  const reviewNodes = nodes.filter(node => node.type === "review");
+  for (const youtube of youtubeNodes) {
+    const seen = new Set([triggerId]);
+    const stack = [triggerId];
+    while (stack.length) {
+      const current = stack.pop();
+      if (current === youtube.id) {
+        throw new Error("يوجد مسار يصل إلى YouTube دون المرور بمراجعة واعتماد بشرية.");
+      }
+      for (const next of adjacency.get(current) || []) {
+        if (reviewNodes.some(review => review.id === next) || seen.has(next)) continue;
+        seen.add(next);
+        stack.push(next);
+      }
+    }
+  }
+
+  const queue = nodes.filter(node => indegree.get(node.id) === 0).map(node => node.id);
+  const ordered = [];
+  while (queue.length) {
+    const id = queue.shift();
+    ordered.push(id);
+    for (const next of adjacency.get(id) || []) {
+      indegree.set(next, indegree.get(next) - 1);
+      if (indegree.get(next) === 0) queue.push(next);
+    }
+  }
+
+  return {
+    workflowId: input.id || null,
+    workflowName: input.name || "سير عمل بدون اسم",
+    status: "preview_only",
+    executionEnabled: false,
+    orderedSteps: ordered.map((id, index) => {
+      const node = nodes.find(item => item.id === id);
+      return { order: index + 1, nodeId: node.id, type: node.type, title: node.title };
+    }),
+    safeguards: {
+      humanApprovalRequired: youtubeNodes.length > 0,
+      reviewGateSatisfied: youtubeNodes.length === 0 || reviewNodes.length > 0,
+      externalServicesCalled: false,
+      youtubeUploadEnabled: false
+    },
+    warnings: [
+      "هذه معاينة محلية لترتيب الخطوات فقط؛ لا يتم تشغيل أي عقدة أو استدعاء خدمة خارجية."
+    ]
+  };
+}
