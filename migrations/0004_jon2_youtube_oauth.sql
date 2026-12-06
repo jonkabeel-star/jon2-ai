@@ -17,3 +17,25 @@ CREATE TABLE IF NOT EXISTS jon2_youtube_connections (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS jon2_youtube_upload_sessions (
+  session_id TEXT PRIMARY KEY NOT NULL,
+  owner_id TEXT NOT NULL,
+  upload_url_iv TEXT,
+  upload_url_ciphertext TEXT,
+  access_token_iv TEXT,
+  access_token_ciphertext TEXT,
+  access_token_expires_at TEXT,
+  file_size INTEGER NOT NULL,
+  mime_type TEXT NOT NULL,
+  privacy_status TEXT NOT NULL,
+  publish_at TEXT,
+  status TEXT NOT NULL CHECK (status IN ('uploading', 'completed', 'expired')),
+  video_id TEXT,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_jon2_youtube_upload_sessions_owner_updated
+  ON jon2_youtube_upload_sessions(owner_id, updated_at DESC);
