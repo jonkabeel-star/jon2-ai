@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff } from "../automation-graph.js";
@@ -118,4 +121,15 @@ test("rejects missing, malformed, or oversized local render scenes", () => {
   assert.throws(() => createLocalRendererHandoff({ nodes: [{ ...node("script"), config: { scenes: [""] } }] }), /من 1 إلى 60/);
   assert.throws(() => createLocalRendererHandoff({ nodes: [{ ...node("script"), config: { scenes: ["x".repeat(1201)] } }] }), /1200 حرف/);
   assert.throws(() => createLocalRendererHandoff({ nodes: [{ ...node("script"), config: { scenes: Array(61).fill("مشهد") } }] }), /من 1 إلى 60/);
+});
+
+test("Automation Studio hands off scenes to the renderer using the shared local key", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const studioHtml = readFileSync(resolve(root, "automation-studio.html"), "utf8");
+  const studioJs = readFileSync(resolve(root, "automation-studio.js"), "utf8");
+  const rendererJs = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
+  assert.match(studioHtml, /id="renderFromWorkflowButton"/);
+  assert.match(studioJs, /jon2_local_renderer_handoff_v1/);
+  assert.match(rendererJs, /jon2_local_renderer_handoff_v1/);
+  assert.match(rendererJs, /applyWorkflowHandoff\(\);\s*updateControls\(\);/);
 });
