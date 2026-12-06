@@ -8,7 +8,7 @@
     "test:voice": "node --test tests/voice-studio-static.test.mjs tests/audio-quality.test.mjs tests/text-normalization.test.mjs",
     "smoke:voice": "node scripts/smoke-nabra.mjs",
     "test:video-cloudflare": "node --test tests/video-cloudflare-validation.test.mjs",
-    "test:automation": "node --experimental-default-type=module --test tests/automation-graph.test.mjs tests/automation-storage.test.mjs",
+    "test:automation": "node --experimental-default-type=module --test tests/automation-graph.test.mjs tests/automation-storage.test.mjs tests/automation-runner.test.mjs",
     "test:local-renderer": "node --experimental-default-type=module --test tests/local-video-renderer.test.mjs"
   },
   "devDependencies": {
