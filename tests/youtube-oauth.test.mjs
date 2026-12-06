@@ -69,6 +69,8 @@ test("normalizes valid video metadata with private default privacy", () => {
   assert.equal(metadata.fileSize, 1024);
   assert.equal(buildVideoResource(metadata).status.privacyStatus, "private");
   assert.equal(buildVideoResource(metadata).snippet.categoryId, "22");
+  assert.equal(buildVideoResource(metadata).status.selfDeclaredMadeForKids, false);
+  assert.equal(buildVideoResource(metadata).status.containsSyntheticMedia, false);
 });
 
 test("rejects invalid metadata and requires separate approval for public uploads", () => {
