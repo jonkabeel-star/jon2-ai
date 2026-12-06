@@ -114,3 +114,14 @@ test("OAuth connect and upload routes are owner-protected", () => {
   assert.match(upload, /requireOwner\(request, env, true\)/);
   assert.match(status, /requireOwner\(request, env\)/);
 });
+
+test("keeps OAuth access tokens server-side and only returns the resumable session URI", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const uploadRoute = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
+  const renderer = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
+  assert.match(uploadRoute, /Authorization: "Bearer " \+ token\.access_token/);
+  assert.match(uploadRoute, /uploadUrl,/);
+  assert.doesNotMatch(uploadRoute, /json\(200,\s*\{[^}]*access_token/s);
+  assert.doesNotMatch(renderer, /access_token/);
+  assert.match(renderer, /state\.uploadSessionUrl/);
+});
