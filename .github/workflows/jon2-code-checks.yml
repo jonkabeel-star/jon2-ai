@@ -23,6 +23,9 @@ on:
       - ".github/workflows/jon2-checkpoint-verify.yml"
   pull_request:
     paths:
+      - "migrations/**"
+      - "automation-studio.*"
+      - "automation-graph.js"
       - "ai_engine/**"
       - "server/**"
       - "cloudflare/**"
