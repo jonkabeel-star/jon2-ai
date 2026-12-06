@@ -212,7 +212,7 @@ async function renderVideo() {
   if ($("audio").files[0]) {
     try {
       audioContext = new AudioContextClass();
-      audioBuffer = await audioContext.decodeAudioData(await $("audio").files[0].arrayBuffer());
+      audioBuffer = await audioContext.decodeAudioData(await selectedAudio.arrayBuffer());
       if (audioBuffer.duration + 0.5 < plan.durationSeconds) {
         await audioContext.close();
         setStatus("مدة ملف الصوت أقصر من مدة الفيديو المخططة.");
