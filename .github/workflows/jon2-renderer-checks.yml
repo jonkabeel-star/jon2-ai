@@ -23,6 +23,9 @@ on:
       - "automation-studio.html"
       - "automation-studio.js"
       - "automation-graph.js"
+      - "automation-runner-core.js"
+      - "tests/automation-runner.test.mjs"
+      - "package.json"
       - "tests/automation-graph.test.mjs"
       - "voice-runtime-bridge.html"
       - "local-video-renderer.html"
@@ -45,7 +48,7 @@ jobs:
         with:
           node-version: "22"
       - name: Check workflow and renderer module syntax
-        run: node --experimental-default-type=module --check automation-studio.js && node --experimental-default-type=module --check automation-graph.js && node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
+        run: node --experimental-default-type=module --check automation-studio.js && node --experimental-default-type=module --check automation-graph.js && node --experimental-default-type=module --check automation-runner-core.js && node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
       - name: Test workflow graph and handoff integration
         run: npm run test:automation
       - name: Test renderer and HTML integration
