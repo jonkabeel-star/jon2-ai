@@ -606,6 +606,7 @@ html, body, #assistant, #assistant * {
     <article class="tool"><div class="tool-icon">🎬</div><h3 data-t="videoTitle">توليد الفيديو</h3><p data-t="videoDesc">اصنع مشاهد وقصص فيديو من أفكارك.</p><span class="tag" data-t="soon">قريبًا</span></article>
     <article class="tool"><div class="tool-icon">🎙️</div><h3 data-t="audioTitle">الصوت والتعليق</h3><p data-t="audioDesc">أدوات صوتية ومساعدة في التعليق الصوتي.</p><span class="tag" data-t="soon">قريبًا</span></article>
     <article class="tool"><div class="tool-icon">📖</div><h3 data-t="storyTitle">كتابة القصص</h3><p data-t="storyDesc">طوّر أفكارك إلى قصص وسيناريوهات.</p><span class="tag" data-t="soon">قريبًا</span></article>
+    <a class="tool" href="./automation-studio.html"><div class="tool-icon">⚙️</div><h3>أتمتة صناعة الفيديو</h3><p>صمّم مسارات عمل مرئية لإنشاء الفيديو ومراجعته وتجهيزه للنشر.</p><span class="tag">Automation Studio</span></a>
   </div>
 </section>
 
@@ -1661,8 +1662,18 @@ function restoreJon2Model() {
       status.textContent = localText("تم تشغيل نسخة Jon2 المحفوظة تلقائيًا على هذا الجهاز.","The saved Jon2 model was restored automatically on this device.");
       return true;
     } catch (error) {
-      status.textContent = localText("تعذّر تشغيل الحزمة المحفوظة: ","Could not start the saved bundle: ") +
-        (error?.message || String(error)) + localText(" — لن يُطلب منك اختيار ملف."," — no file selection will be requested.");
+      const detail = error?.message || String(error);
+      if (detail.includes("HTTP 503")) {
+        status.textContent = localText(
+          "العقل الأصلي غير متاح حاليًا: إعداد جلسة المالك غير مكتمل في بيئة Preview (HTTP 503). لن يُطلب منك اختيار ملف.",
+          "The original model is unavailable: owner-session settings are incomplete in the Preview environment (HTTP 503). No file selection will be requested."
+        );
+        const form = $("jon2OwnerLogin");
+        if (form) { form.hidden = true; form.style.display = "none"; }
+      } else {
+        status.textContent = localText("تعذّر تشغيل الحزمة المحفوظة: ","Could not start the saved bundle: ") +
+          detail + localText(" — لن يُطلب منك اختيار ملف."," — no file selection will be requested.");
+      }
       console.warn("Jon2 saved model restore failed.",error);
       return false;
     }

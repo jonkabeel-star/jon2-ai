@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<title>Jon2 — المُصيّر المحلي للفيديو</title>
+<link rel="stylesheet" href="./local-video-renderer.css">
+</head>
+<body>
+<header class="topbar"><a href="./automation-studio.html">← العودة إلى Automation Studio</a><strong>JON2 <span>LOCAL RENDERER</span></strong></header>
+<main class="shell">
+<section class="intro">
+<p class="eyebrow">OFFLINE VIDEO RENDERING</p>
+<h1>حوّل صورك وصوتك إلى <em>فيديو حقيقي</em></h1>
+<p>يتم تركيب الفيديو داخل المتصفح على جهازك. لا يتم رفع الصور أو الصوت إلى خادم، ولا يتم استدعاء خدمة خارجية.</p>
+</section>
+<section class="panel" id="workflowRunPanel" hidden>
+  <h2>سجل التشغيل المحلي</h2>
+  <p id="workflowRunName" class="muted"></p>
+  <p id="workflowRunStatus" role="status" aria-live="polite"></p>
+  <ol id="workflowRunSteps" class="run-steps"></ol>
+  <button id="skipVoiceBtn" class="secondary" type="button" hidden>تخطي التعليق الصوتي والمتابعة بصمت</button>
+  <video id="renderedVideoReview" controls playsinline hidden></video>
+  <p id="reviewPlaybackStatus" class="muted">بعد تركيب الفيديو، شاهده بالكامل هنا لتفعيل زر الاعتماد.</p>
+  <button id="approveReviewBtn" type="button" disabled>اعتماد الفيديو بعد مشاهدته بالكامل</button>
+  <p id="youtubeGateStatus" class="muted">YouTube: محجوب حتى استكمال OAuth والرفع الرسمي. لن يتم النشر تلقائيًا.</p>
+  <div id="youtubeUploadPanel" class="youtube-upload-panel">
+    <h3>رفع الفيديو بعد الاعتماد</h3>
+    <p id="youtubeConnectionStatus" class="muted">جارٍ التحقق من اتصال قناة YouTube...</p>
+    <div class="actions">
+      <button id="connectYoutubeBtn" class="secondary" type="button">ربط قناة YouTube في تبويب جديد</button>
+      <button id="refreshYoutubeStatusBtn" class="secondary" type="button">تحديث حالة الاتصال</button>
+      <button id="disconnectYoutubeBtn" class="secondary" type="button" hidden>فصل القناة</button>
+    </div>
+    <label>ملف الفيديو النهائي <input id="youtubeVideoFile" type="file" accept="video/*"></label>
+    <p class="muted">يفتح ربط Google في تبويب منفصل للحفاظ على ملف الفيديو الحالي في هذه الصفحة. إذا عدت من تبويب Google، حدّث حالة الاتصال ثم ارفع الملف.</p>
+    <p class="muted">سيستخدم النظام الفيديو الناتج في هذه الصفحة إن كان لا يزال في الذاكرة؛ وإلا اختر الملف الذي حفظته.</p>
+    <label>عنوان YouTube <input id="youtubeTitle" maxlength="100" value="فيديو من Jon2"></label>
+    <label>الوصف <textarea id="youtubeDescription" rows="3" maxlength="5000"></textarea></label>
+    <label>الوسوم — افصل بينها بفواصل <input id="youtubeTags" maxlength="600" placeholder="قصة عربية, Jon2"></label>
+    <label>الخصوصية
+      <select id="youtubePrivacy">
+        <option value="private">خاص — Private</option>
+        <option value="unlisted">غير مدرج — Unlisted</option>
+        <option value="public">عام — Public</option>
+      </select>
+    </label>
+    <label>موعد النشر
+      <select id="youtubePublishMode">
+        <option value="now">رفع الآن</option>
+        <option value="scheduled">جدولة النشر لاحقًا</option>
+      </select>
+    </label>
+    <label id="youtubePublishAtWrap" hidden>تاريخ ووقت النشر المحلي
+      <input id="youtubePublishAt" type="datetime-local">
+    </label>
+    <p class="muted">الجدولة تستخدم ميزة YouTube الرسمية: يظل الفيديو خاصًا حتى الموعد المحدد. يجب أن يكون الموعد بعد 15 دقيقة على الأقل.</p>
+    <label>هل الفيديو مخصص للأطفال؟
+      <select id="youtubeMadeForKids" required><option value="">حدد الإجابة</option><option value="false">لا</option><option value="true">نعم</option></select>
+    </label>
+    <label>هل يتضمن الفيديو محتوى اصطناعيًا واقعيًا أو مشاهد واقعية لم تحدث؟
+      <select id="youtubeSyntheticMedia" required><option value="">حدد الإجابة</option><option value="false">لا</option><option value="true">نعم</option></select>
+    </label>
+    <p class="muted">اختر «نعم» إذا جعل الفيديو شخصًا حقيقيًا يقول أو يفعل شيئًا لم يحدث، أو عدّل حدثًا/مكانًا حقيقيًا، أو أنشأ مشهدًا واقعيًا يبدو أنه حدث فعلًا.</p>
+    <button id="uploadYoutubeBtn" type="button" disabled>رفع الفيديو إلى YouTube</button>
+    <progress id="youtubeUploadProgress" max="100" value="0"></progress>
+    <p id="youtubeUploadStatus" role="status" aria-live="polite" class="muted"></p>
+    <a id="youtubeVideoLink" hidden target="_blank" rel="noopener noreferrer">فتح الفيديو على YouTube</a>
+  </div>
+</section>
+<section class="panel">
+<h2>1. جهّز المشاهد</h2>
+<p class="muted">اكتب مشهدًا في كل سطر، وأضف صورًا اختيارية بالترتيب. يمكنك الجمع بين النص والصور، بحد أقصى 60 مشهدًا.</p>
+<label class="script-field">نص المشاهد — سطر لكل مشهد<textarea id="sceneText" rows="5" maxlength="12000" placeholder="المشهد الأول: بداية الحكاية...\nالمشهد الثاني: تظهر المفاجأة...\nالمشهد الثالث: الخاتمة."></textarea></label>
+<label class="file-picker">إضافة صور اختيارية <input id="images" type="file" accept="image/*" multiple></label>
+<div id="imageList" class="image-list"><p class="muted">لم تتم إضافة صور بعد.</p></div>
+</section>
+<section class="panel">
+<h2>2. إعدادات الفيديو</h2>
+<div class="fields">
+<label>عنوان الفيديو<input id="title" maxlength="100" value="فيديو من Jon2"></label>
+<label>مدة كل مشهد بالثواني<input id="seconds" type="number" min="2" max="30" value="5"></label>
+<label>ملف صوت خارجي اختياري<input id="audio" type="file" accept="audio/*"></label>
+<label>مقاس الفيديو<select id="size"><option value="1280x720">HD — 1280×720</option><option value="1920x1080">Full HD — 1920×1080</option></select></label>
+</div>
+<div class="voice-tools"><button id="generateVoiceBtn" class="secondary" type="button">توليد تعليق صوتي محلي للمشاهد</button><audio id="generatedVoicePlayer" controls hidden></audio></div>
+<p class="muted">يمكنك توليد التعليق بمحرك Jon2/Nabra المحلي على الجهاز، أو اختيار ملف صوت. راجع طول الصوت مقارنة بمدة الفيديو قبل التركيب.</p>
+</section>
+<section class="panel">
+<h2>3. المعاينة والتنفيذ</h2>
+<canvas id="preview" width="1280" height="720" aria-label="معاينة الفيديو"></canvas>
+<div class="actions"><button id="previewBtn" class="secondary" disabled>تحديث المعاينة</button><button id="renderBtn" disabled>ابدأ تركيب الفيديو</button></div>
+<progress id="progress" max="100" value="0"></progress>
+<p id="status" role="status" aria-live="polite">أضف صورة أو اكتب مشهدًا واحدًا على الأقل للبدء.</p>
+<a id="download" hidden>تحميل ملف الفيديو</a>
+</section>
+<section class="notice">
+<strong>حدود هذه المرحلة بوضوح</strong>
+<ul>
+<li>هذا مُصيّر محلي فعلي: يركّب الصور والنصوص والصوت التي تقدمها. المشاهد النصية بطاقات مرئية وليست صورًا مولّدة بالذكاء الاصطناعي. لا ينشئ هذا الإصدار صورًا تلقائيًا. توليد التعليق الصوتي المحلي متاح بزر مستقل باستخدام محرك Nabra الموجود بالمشروع.</li>
+<li>الناتج يكون WebM أو MP4 حسب دعم المتصفح. تحقق من امتداد الملف قبل استخدامه.</li>
+<li>لا يتم النشر تلقائيًا. يمكن بدء الرفع يدويًا بعد إعداد OAuth وتطبيق ترحيل قاعدة البيانات واعتماد المراجعة البشرية.</li>
+<li>اترك الصفحة مفتوحة حتى يكتمل التسجيل، ولا تقفل الهاتف أثناء التركيب.</li>
+</ul>
+</section>
+</main>
+<script type="module" src="./local-video-renderer.js"></script>
+</body>
+</html>

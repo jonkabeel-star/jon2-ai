@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jon2 Local Voice Runtime</title></head>
+<body>
+  <textarea id="voiceStandaloneText" aria-label="نص التعليق الصوتي"></textarea>
+  <button id="jon2TtsLoad" type="button">تحميل محرك الصوت</button>
+  <button id="jon2TtsGenerate" type="button">توليد الصوت</button>
+  <button id="jon2TtsPlay" type="button">تشغيل</button>
+  <button id="jon2TtsStop" type="button">إيقاف</button>
+  <button id="jon2TtsWav" type="button">WAV</button>
+  <button id="jon2TtsMp3" type="button">MP3</button>
+  <audio id="jon2TtsAudio" controls></audio>
+  <p id="jon2TtsStatus" role="status"></p>
+  <progress id="jon2TtsProgress"></progress>
+  <script type="module" src="./voice-engine.js"></script>
+</body>
+</html>

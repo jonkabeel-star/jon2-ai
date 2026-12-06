@@ -1,0 +1,52 @@
+name: Jon2 Local Arabic Voice Runtime Checks
+
+on:
+  pull_request:
+    paths:
+      - "voice-runtime-bridge.html"
+      - "voice-engine.js"
+      - "local-video-renderer.js"
+      - "local-video-renderer.html"
+      - "scripts/build-nabra-voice.mjs"
+      - "scripts/patch-nabra-rawi.mjs"
+      - "scripts/smoke-nabra.mjs"
+      - "voice/audio-quality.js"
+      - "voice/text-normalization.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/jon2-voice-runtime-checks.yml"
+  push:
+    branches: ["**"]
+    paths:
+      - "voice-runtime-bridge.html"
+      - "voice-engine.js"
+      - "local-video-renderer.js"
+      - "scripts/build-nabra-voice.mjs"
+      - "scripts/patch-nabra-rawi.mjs"
+      - "scripts/smoke-nabra.mjs"
+      - "voice/audio-quality.js"
+      - "voice/text-normalization.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/jon2-voice-runtime-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  local-arabic-tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned voice build dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build local Nabra and ONNX WASM assets
+        run: npm run build:voice
+      - name: Run voice engine static and audio quality tests
+        run: npm run test:voice
+      - name: Generate real Arabic PCM and verify WAV output
+        run: npm run smoke:voice

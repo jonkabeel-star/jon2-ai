@@ -1,0 +1,65 @@
+name: Jon2 Local Renderer Checks
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "automation-studio.html"
+      - "automation-studio.js"
+      - "automation-graph.js"
+      - "automation-runner-core.js"
+      - "tests/automation-runner.test.mjs"
+      - "functions/api/youtube/**"
+      - "migrations/0004_jon2_youtube_oauth.sql"
+      - "migrations/0005_jon2_automation_run_reviews.sql"
+      - "functions/api/automation/reviews.js"
+      - "tests/youtube-oauth.test.mjs"
+      - "package.json"
+      - "tests/automation-graph.test.mjs"
+      - "voice-runtime-bridge.html"
+      - "local-video-renderer.html"
+      - "local-video-renderer.js"
+      - "local-video-renderer-core.js"
+      - "local-video-renderer.css"
+      - "tests/local-video-renderer.test.mjs"
+      - ".github/workflows/jon2-renderer-checks.yml"
+  pull_request:
+    paths:
+      - "automation-studio.html"
+      - "automation-studio.js"
+      - "automation-graph.js"
+      - "automation-runner-core.js"
+      - "tests/automation-runner.test.mjs"
+      - "functions/api/youtube/**"
+      - "migrations/0004_jon2_youtube_oauth.sql"
+      - "tests/youtube-oauth.test.mjs"
+      - "package.json"
+      - "tests/automation-graph.test.mjs"
+      - "voice-runtime-bridge.html"
+      - "local-video-renderer.html"
+      - "local-video-renderer.js"
+      - "local-video-renderer-core.js"
+      - "local-video-renderer.css"
+      - "tests/local-video-renderer.test.mjs"
+      - ".github/workflows/jon2-renderer-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  renderer-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check workflow, renderer and YouTube module syntax
+        run: node --experimental-default-type=module --check automation-studio.js && node --experimental-default-type=module --check automation-graph.js && node --experimental-default-type=module --check automation-runner-core.js && node --experimental-default-type=module --check functions/api/automation/reviews.js && node --experimental-default-type=module --check functions/api/youtube/_shared.js && node --experimental-default-type=module --check functions/api/youtube/connect.js && node --experimental-default-type=module --check functions/api/youtube/callback.js && node --experimental-default-type=module --check functions/api/youtube/status.js && node --experimental-default-type=module --check functions/api/youtube/disconnect.js && node --experimental-default-type=module --check functions/api/youtube/upload-session.js && node --experimental-default-type=module --check functions/api/youtube/upload-chunk.js && node --experimental-default-type=module --check functions/api/youtube/upload-status.js && node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
+      - name: Test workflow graph and handoff integration
+        run: npm run test:automation
+      - name: Test renderer and HTML integration
+        run: npm run test:local-renderer
+      - name: Test YouTube OAuth and upload safety
+        run: npm run test:youtube

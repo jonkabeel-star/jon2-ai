@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="Jon2 Automation Studio — محرر مرئي لأتمتة صناعة الفيديو ونشره.">
+  <title>Jon2 Automation Studio</title>
+  <link rel="stylesheet" href="./automation-studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="العودة إلى Jon2">
+      <span class="brand-mark">J2</span><span><b>JON2</b><small> AUTOMATION STUDIO</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="local-state" id="saveState">مسودة محلية</span>
+      <button class="button ghost" id="importButton" type="button">استيراد</button>
+      <button class="button ghost" id="exportButton" type="button">تصدير JSON</button>
+      <button class="button primary" id="saveButton" type="button">حفظ محلي</button>
+      <button class="button primary" id="cloudSaveButton" type="button">حفظ على الحساب</button>
+      <a class="button ghost" href="./local-video-renderer.html">تركيب فيديو محلي</a>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span></span> محرر الأتمتة المرئي</div>
+        <h1>حوّل فكرتك إلى <em>سير عمل تلقائي</em></h1>
+        <p>ابنِ خطوات صناعة الفيديو بصريًا، ثم استخدم المُصيّر المحلي لتركيب صورك وصوتك في ملف فيديو حقيقي داخل المتصفح. تشغيل بقية عقد الذكاء الاصطناعي والنشر السحابي ما زال مرحلة منفصلة.</p>
+      </div>
+      <div class="workflow-meta">
+        <label for="workflowName">اسم سير العمل</label>
+        <input id="workflowName" maxlength="90" value="فيديو يومي تلقائي">
+        <label for="workflowDescription">الوصف</label>
+        <input id="workflowDescription" maxlength="180" value="إنشاء فيديو ومراجعته ثم تجهيزه للنشر">
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel library">
+        <div class="panel-heading"><div><b>العُقد</b><small>اضغط لإضافة خطوة</small></div><span class="count" id="nodeCount">0</span></div>
+        <div class="node-library" id="nodeLibrary">
+          <button class="library-node" data-type="trigger"><span class="node-icon">◷</span><span><b>المُشغّل</b><small>موعد أو تشغيل يدوي</small></span><i>+</i></button>
+          <button class="library-node" data-type="idea"><span class="node-icon">✦</span><span><b>توليد فكرة</b><small>موضوع الفيديو والجمهور</small></span><i>+</i></button>
+          <button class="library-node" data-type="script"><span class="node-icon">✎</span><span><b>كتابة السيناريو</b><small>مقدمة ومشاهد ونهاية</small></span><i>+</i></button>
+          <button class="library-node" data-type="visuals"><span class="node-icon">▧</span><span><b>تجهيز المشاهد</b><small>صور ومطالبات بصرية</small></span><i>+</i></button>
+          <button class="library-node" data-type="voice"><span class="node-icon">♫</span><span><b>التعليق الصوتي</b><small>صوت وسرد</small></span><i>+</i></button>
+          <button class="library-node" data-type="render"><span class="node-icon">▶</span><span><b>تركيب الفيديو</b><small>مشاهد وصوت وترجمة</small></span><i>+</i></button>
+          <button class="library-node" data-type="review"><span class="node-icon">✓</span><span><b>مراجعة واعتماد</b><small>بوابة موافقة بشرية</small></span><i>+</i></button>
+          <button class="library-node" data-type="youtube"><span class="node-icon">▷</span><span><b>YouTube</b><small>رفع يدوي وجدولة YouTube مرة واحدة بعد OAuth</small></span><i>+</i></button>
+        </div>
+        <div class="library-note">يمكنك إضافة أكثر من عقدة من النوع نفسه. لا يتم استدعاء خدمات خارجية في هذه المرحلة.</div>
+      </aside>
+
+      <section class="canvas-panel">
+        <div class="canvas-toolbar">
+          <div><b>مساحة العمل</b><small id="canvasHint">أضف عقدة ثم حدّدها لربطها بعقدة أخرى</small></div>
+          <div class="canvas-actions">
+            <button class="button small ghost" id="loadExampleButton" type="button">تحميل نموذج جاهز</button>
+            <button class="button small ghost" id="connectButton" type="button">ربط عقدتين</button>
+            <button class="button small ghost" id="validateButton" type="button">فحص المسار</button>
+            <button class="button small ghost" id="previewPlanButton" type="button">معاينة ترتيب الخطوات</button>
+            <button class="button small primary" id="renderFromWorkflowButton" type="button">تشغيل المسار محليًا</button>
+            <button class="button small danger" id="clearButton" type="button">مسح الكل</button>
+          </div>
+        </div>
+        <div class="canvas-viewport" id="canvasViewport">
+          <svg class="edges" id="edgeLayer" aria-hidden="true"></svg>
+          <div class="empty-canvas" id="emptyCanvas"><span>＋</span><b>ابدأ ببناء سير العمل</b><small>اختر أول عقدة من القائمة على اليمين</small></div>
+          <div id="nodeLayer" class="node-layer"></div>
+        </div>
+        <div class="canvas-footer"><span>اسحب العقد لتحريكها</span><span id="edgeCount">0 اتصال</span></div>
+        <div class="canvas-toolbar cloud-workflows"><label for="savedWorkflows">المسارات المحفوظة على الحساب</label><select id="savedWorkflows"><option value="">تحميل قائمة المسارات</option></select><button class="button small ghost" id="refreshWorkflows" type="button">تحديث</button><button class="button small ghost" id="loadWorkflow" type="button">تحميل المحدد</button><button class="button small danger" id="archiveWorkflow" type="button">أرشفة المحدد</button></div>
+      </section>
+
+      <aside class="panel inspector">
+        <div class="panel-heading"><div><b>إعدادات العقدة</b><small>حدد عقدة لتعديلها</small></div><span class="gear">⚙</span></div>
+        <div id="inspectorEmpty" class="inspector-empty">لم يتم تحديد عقدة بعد.<br>اضغط على أي عقدة داخل مساحة العمل.</div>
+        <form id="nodeForm" hidden>
+          <label for="nodeTitle">اسم الخطوة</label>
+          <input id="nodeTitle" maxlength="80" required>
+          <label for="nodeNotes">تعليمات الخطوة</label>
+          <textarea id="nodeNotes" rows="5" maxlength="1200" placeholder="اكتب ما تريد أن تنفذه هذه الخطوة..."></textarea>
+          <label id="nodeScenesLabel" for="nodeScenes" hidden>مشاهد الفيديو — سطر لكل مشهد</label>
+          <textarea id="nodeScenes" rows="6" maxlength="72000" hidden placeholder="المشهد الأول...\nالمشهد الثاني...\nالمشهد الثالث..."></textarea>
+          <label for="nodeConfig">إعدادات إضافية (JSON)</label>
+          <textarea id="nodeConfig" rows="5" spellcheck="false">{}</textarea>
+          <p class="field-hint">في عقدتي السيناريو والمشاهد، اكتب مشهدًا في كل سطر لإرساله مباشرة إلى المُصيّر. الإعدادات المتقدمة تقبل JSON. لا تُدخل كلمات مرور أو مفاتيح سرية.</p>
+          <button class="button primary full" type="submit">حفظ إعدادات العقدة</button>
+          <button class="button danger full" id="deleteNodeButton" type="button">حذف العقدة</button>
+        </form>
+      </aside>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="panel validation-panel">
+        <div class="panel-heading"><div><b>حالة سير العمل</b><small>تحقق بنيوي محلي</small></div><span class="status-dot" id="validationDot"></span></div>
+        <div id="validationResult" class="validation-result">أضف عقدة مُشغّل وعقدًا متصلة، ثم اضغط «فحص المسار».</div>
+      </article>
+      <article class="panel safety-panel">
+        <div class="panel-heading"><div><b>حدود المرحلة الحالية</b><small>بشفافية وبدون تشغيل وهمي</small></div><span class="lock">⌑</span></div>
+        <ul>
+          <li>حفظ واستيراد وتصدير تصميم سير العمل محليًا.</li>
+          <li>ربط العقد والتحقق من الترتيب والدورات.</li>
+          <li>التشغيل المحلي الفعلي يدعم المشاهد المكتوبة، صوت Nabra، تركيب الفيديو، ثم مراجعة بشرية.</li>
+          <li>توليد الأفكار والسيناريو بالذكاء الاصطناعي والتنفيذ الخلفي الدائم لم يُفعّلا بعد.</li>
+          <li>رفع YouTube لن يُفعّل إلا بعد ربط OAuth وموافقة المستخدم.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+  <script type="module" src="./automation-studio.js"></script>
+</body>
+</html>

@@ -36,3 +36,9 @@ test("documentation requires Preview-only secrets and does not claim live verifi
  assert.match(docs,/JON2_OWNER_PASSWORD/);assert.match(docs,/JON2_SESSION_SECRET/);
  assert.match(docs,/have not been configured/);assert.match(docs,/No production deployment/);
 });
+
+
+test("Safari UI clearly diagnoses missing Preview owner-session configuration",()=>{
+ assert.match(page,/owner-session settings are incomplete in the Preview environment \(HTTP 503\)/);
+ assert.match(page,/إعداد جلسة المالك غير مكتمل في بيئة Preview/);
+});
