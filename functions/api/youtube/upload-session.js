@@ -12,9 +12,12 @@ export async function onRequestPost({ request, env }) {
   try {
     const metadata = normalizeUploadMetadata(await readJson(request));
     const connection = await env.JON2_VIDEO_DB.prepare(
-      "SELECT refresh_token_iv, refresh_token_ciphertext FROM jon2_youtube_connections WHERE owner_id = ? LIMIT 1"
+      "SELECT refresh_token_iv, refresh_token_ciphertext, scopes FROM jon2_youtube_connections WHERE owner_id = ? LIMIT 1"
     ).bind(OWNER_ID).first();
     if (!connection) return json(409, { error: "اربط قناة YouTube أولًا." });
+    if (!(connection.scopes || "").split(/\\s+/).includes("https://www.googleapis.com/auth/youtube.upload")) {
+      return json(403, { error: "القناة لم تمنح إذن رفع الفيديو. افصلها ثم أعد ربطها بالموافقة المطلوبة." });
+    }
     const refreshToken = await decryptRefreshToken(connection, env.JON2_SESSION_SECRET);
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
