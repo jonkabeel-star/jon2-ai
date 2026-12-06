@@ -94,7 +94,7 @@ test("builds a bounded local renderer handoff from configured scenes", () => {
     nodes: [
       node("start", "trigger"),
       { ...node("script"), config: { scenes: ["المشهد الأول", "المشهد الثاني"] } },
-      { ...node("visuals"), config: {} }
+      { ...node("visuals", "visuals"), config: {} }
     ]
   };
   const handoff = createLocalRendererHandoff(workflow);
@@ -108,7 +108,7 @@ test("prefers visual scene copy and supports multiline script text", () => {
     name: "قصة",
     nodes: [
       { ...node("script"), config: { script: "سطر أول\nسطر ثانٍ" } },
-      { ...node("visuals"), config: { scenes: ["نسخة المشهد البصري"] } }
+      { ...node("visuals", "visuals"), config: { scenes: ["نسخة المشهد البصري"] } }
     ]
   };
   assert.deepEqual(createLocalRendererHandoff(workflow).scenes, ["نسخة المشهد البصري"]);
