@@ -172,7 +172,7 @@ async function saveCloud() {
     $("#savedWorkflows").value = workflow.id;
   } catch (error) {
     setStatus("لم يتم الحفظ على الحساب");
-    alert(error.message + "\\nاحتفظ بنسخة JSON محلية إذا أردت.");
+    alert(error.message + "\nاحتفظ بنسخة JSON محلية إذا أردت.");
   }
 }
 async function loadCloudWorkflow() {
@@ -194,6 +194,27 @@ async function loadCloudWorkflow() {
     setStatus("تم تحميل المسار من الحساب");
   } catch (error) { alert(error.message); }
 }
+async function archiveCloudWorkflow() {
+  const id = $("#savedWorkflows").value;
+  if (!id) { alert("اختر مسارًا من القائمة أولًا."); return; }
+  if (!confirm("سيتم أرشفة المسار وإخفاؤه من القائمة. هل تريد المتابعة؟")) return;
+  try {
+    const response = await fetch("/api/automation/workflows/" + encodeURIComponent(id), {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: { Accept: "application/json" }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "تعذرت أرشفة المسار");
+    if (workflow.id === id) workflow.id = null;
+    setStatus("تمت أرشفة المسار");
+    await refreshCloudWorkflows();
+  } catch (error) {
+    setStatus("لم تتم الأرشفة");
+    alert(error.message || "تعذر الاتصال بالحساب");
+  }
+}
+
 function saveLocal() {
   workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
   workflow.description = $("#workflowDescription").value.trim();
@@ -262,6 +283,7 @@ $("#saveButton").addEventListener("click", saveLocal);
 $("#cloudSaveButton").addEventListener("click", saveCloud);
 $("#refreshWorkflows").addEventListener("click", refreshCloudWorkflows);
 $("#loadWorkflow").addEventListener("click", loadCloudWorkflow);
+$("#archiveWorkflow").addEventListener("click", archiveCloudWorkflow);
 $("#exportButton").addEventListener("click", downloadJson);
 $("#importButton").addEventListener("click", () => $("#importFile").click());
 $("#importFile").addEventListener("change", event => { if (event.target.files?.[0]) importJson(event.target.files[0]); event.target.value = ""; });
