@@ -1954,7 +1954,9 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
      const videoStream=canvas.captureStream(24);
      audioContext=new (window.AudioContext||window.webkitAudioContext)();
      await audioContext.resume();
-     const audioElement=audio;
+     const audioElement=audio.cloneNode();
+     audioElement.src=audio.src;
+     audioElement.load();
      source=audioContext.createMediaElementSource(audioElement);
      const audioDestination=audioContext.createMediaStreamDestination();
      source.connect(audioDestination);source.connect(audioContext.destination);
@@ -1963,7 +1965,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
      recorder=new MediaRecorder(combined,options);
      recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data);};
      const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('حدث خطأ أثناء تسجيل الفيديو.'));});
-     const audioElement=audio;
      if(audioElement.readyState<1)await new Promise((resolve,reject)=>{audioElement.addEventListener('loadedmetadata',resolve,{once:true});audioElement.addEventListener('error',()=>reject(new Error('تعذر قراءة مدة ملف التعليق الصوتي.')),{once:true});});
      const audioDurationMs=Number.isFinite(audioElement.duration)?audioElement.duration*1000:0;
      const sceneDurationMs=durations.reduce((sum,value)=>sum+value*1000,0);
