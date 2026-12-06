@@ -1,4 +1,5 @@
 import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff, createSampleWorkflow } from "./automation-graph.js";
+import { createLocalRun, LOCAL_RUN_KEY } from "./automation-runner-core.js";
 
 const $ = selector => document.querySelector(selector);
 const TYPE_INFO = {
@@ -329,9 +330,12 @@ $("#renderFromWorkflowButton").addEventListener("click", () => {
   workflow.description = $("#workflowDescription").value.trim();
   try {
     compileLocalPreviewPlan(workflow);
-    const handoff = createLocalRendererHandoff(workflow);
+    const runId = "run-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "-" + (++sequence));
+    const run = createLocalRun(workflow, runId);
+    const handoff = { ...createLocalRendererHandoff(workflow), run };
+    localStorage.setItem(LOCAL_RUN_KEY, JSON.stringify(run));
     localStorage.setItem(LOCAL_RENDERER_HANDOFF_KEY, JSON.stringify(handoff));
-    setStatus("تم تجهيز نص المشاهد محليًا؛ جارٍ فتح المُصيّر");
+    setStatus("بدأ التشغيل المحلي " + run.id + "؛ جارٍ فتح مُصيّر الفيديو");
     window.location.href = "./local-video-renderer.html";
   } catch (error) {
     setStatus("تعذر تجهيز الفيديو من هذا المسار");
