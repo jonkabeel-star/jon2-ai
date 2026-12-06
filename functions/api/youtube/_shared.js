@@ -100,6 +100,9 @@ export function normalizeUploadMetadata(input) {
   if (!Array.isArray(tags) || tags.length > 20 || tags.some(tag => typeof tag !== "string" || !tag.trim() || tag.length > 30)) {
     throw Object.assign(new Error("الوسوم غير صالحة؛ الحد الأقصى 20 وسمًا."), { status: 400 });
   }
+  if (typeof input.selfDeclaredMadeForKids !== "boolean" || typeof input.containsSyntheticMedia !== "boolean") {
+    throw Object.assign(new Error("حدد صراحةً ما إذا كان الفيديو مخصصًا للأطفال وما إذا كان يتضمن محتوى اصطناعيًا واقعيًا."), { status: 400 });
+  }
   if (privacyStatus === "public" && input.publishApproval !== true) {
     throw Object.assign(new Error("النشر العام يتطلب تأكيدًا صريحًا منفصلًا من المالك."), { status: 403 });
   }
@@ -117,7 +120,8 @@ export function normalizeUploadMetadata(input) {
     privacyStatus,
     tags: tags.map(tag => tag.trim()),
     categoryId,
-    selfDeclaredMadeForKids: input.selfDeclaredMadeForKids === true,
+    selfDeclaredMadeForKids: input.selfDeclaredMadeForKids,
+    containsSyntheticMedia: input.containsSyntheticMedia,
     publishApproval: privacyStatus === "public" && input.publishApproval === true
   };
 }
@@ -133,7 +137,8 @@ export function buildVideoResource(metadata) {
     snippet,
     status: {
       privacyStatus: metadata.privacyStatus,
-      selfDeclaredMadeForKids: metadata.selfDeclaredMadeForKids
+      selfDeclaredMadeForKids: metadata.selfDeclaredMadeForKids,
+      containsSyntheticMedia: metadata.containsSyntheticMedia
     }
   };
 }
