@@ -4,9 +4,11 @@ This is an isolated Pages Functions persistence path for the video studio. It do
 
 ## Binding and migration
 
-Create a dedicated D1 database named `jon2-video-projects` and bind it to both Preview and Production of the `jon2-ai` Pages project with the exact variable name `JON2_VIDEO_DB`. Do not reuse `JON2_DB`.
+Reuse the already-existing empty D1 database `jon2-flow-preview-db`; do not create another database and do not repoint `JON2_DB`.
 
-Apply `migrations/0001_jon2_video_projects.sql` to that new database before testing writes.
+Bind that existing database to the `jon2-ai` Pages project with the exact variable name `JON2_VIDEO_DB`. Configure and verify the Preview environment first. Do not add or change the Production binding until Preview owner login and persistence tests pass.
+
+Apply `migrations/0001_jon2_video_projects.sql` to the selected D1 database before testing writes. The migration creates only the `jon2_video_projects` table and its owner/update index. Confirm the target database name before running it.
 
 ## Routes
 
@@ -19,4 +21,4 @@ Every route requires the existing Jon2 owner session. Mutating routes also requi
 
 ## Important capability boundary
 
-This persistence slice fixes the PostgreSQL dependency for the Cloudflare Pages video API only after the dedicated D1 binding and migration are configured. It does not generate scripts or media, render MP4, or upload to YouTube. Prompt packs are explicitly marked `prompt_ready_generation_not_run`.
+This persistence slice provides project persistence only after the Pages binding and migration are configured. It does not generate scripts or media, render MP4, or upload to YouTube. Prompt packs are explicitly marked `prompt_ready_generation_not_run`.
