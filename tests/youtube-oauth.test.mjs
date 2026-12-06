@@ -133,9 +133,8 @@ test("migration stores only hashed OAuth state and encrypted refresh tokens", ()
   assert.match(sql, /upload_url_ciphertext TEXT/);
   assert.match(sql, /access_token_ciphertext TEXT/);
   assert.match(sql, /run_id TEXT NOT NULL/);
-  assert.match(sql, /upload_url_ciphertext TEXT/);
-  assert.match(sql, /access_token_ciphertext TEXT/);
-  assert.match(sql, /run_id TEXT NOT NULL/);
+  assert.match(sql, /jon2_youtube_upload_sessions/);
+  assert.match(sql, /status TEXT NOT NULL CHECK/);
   assert.doesNotMatch(sql, /refresh_token TEXT NOT NULL/);
 });
 
@@ -152,8 +151,12 @@ test("OAuth connect and upload routes are owner-protected", () => {
   assert.match(status, /requireOwner\(request, env\)/);
   assert.match(disconnect, /requireOwner\(request, env, true\)/);
   assert.match(disconnect, /oauth2\.googleapis\.com\/revoke/);
+  assert.match(disconnect, /UPDATE jon2_youtube_upload_sessions SET status = 'expired'/);
   assert.match(chunk, /requireOwner\(request, env, true\)/);
+  assert.match(chunk, /MAX_CHUNK_BYTES/);
+  assert.match(chunk, /Content-Range/);
   assert.match(uploadStatus, /requireOwner\(request, env, true\)/);
+  assert.match(uploadStatus, /bytes \*\//);
 });
 
 test("keeps OAuth tokens and Google upload URLs encrypted on the server", () => {
