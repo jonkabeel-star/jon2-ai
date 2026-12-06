@@ -10,6 +10,8 @@ import {
   oauthAuthorizationUrl, YOUTUBE_UPLOAD_SCOPE
 } from "../functions/api/youtube/_shared.js";
 
+const approvedRun = { runId: "run-test-0001", reviewApproved: true, reviewApprovedAt: "2026-12-06T12:00:00.000Z" };
+
 const env = {
   JON2_YOUTUBE_CLIENT_ID: "1234567890.apps.googleusercontent.com",
   JON2_YOUTUBE_CLIENT_SECRET: "google-client-secret-value",
@@ -55,6 +57,7 @@ test("encrypts refresh tokens with authenticated encryption and rejects wrong ke
 
 test("normalizes valid video metadata with private default privacy", () => {
   const metadata = normalizeUploadMetadata({
+    ...approvedRun,
     title: "قصة عربية",
     description: "وصف",
     mimeType: "video/webm",
@@ -71,10 +74,10 @@ test("normalizes valid video metadata with private default privacy", () => {
 test("rejects invalid metadata and requires separate approval for public uploads", () => {
   assert.throws(() => normalizeUploadMetadata({ title: "", mimeType: "video/mp4", fileSize: 1 }), /عنوان الفيديو/);
   assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "image/png", fileSize: 1 }), /نوع الملف/);
-  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public" }), /تأكيدًا صريحًا/);
-  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "unlisted; DROP TABLE" }), /الخصوصية/);
-  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, tags: Array(21).fill("tag") }), /الوسوم/);
-  assert.equal(normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public", publishApproval: true }).publishApproval, true);
+  assert.throws(() => normalizeUploadMetadata({ ...approvedRun, title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public" }), /تأكيدًا صريحًا/);
+  assert.throws(() => normalizeUploadMetadata({ ...approvedRun, title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "unlisted; DROP TABLE" }), /الخصوصية/);
+  assert.throws(() => normalizeUploadMetadata({ ...approvedRun, title: "ok", mimeType: "video/mp4", fileSize: 1, tags: Array(21).fill("tag") }), /الوسوم/);
+  assert.equal(normalizeUploadMetadata({ ...approvedRun, title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public", publishApproval: true }).publishApproval, true);
 });
 
 test("only accepts the official HTTPS YouTube resumable upload endpoint", () => {
@@ -127,4 +130,9 @@ test("keeps OAuth access tokens server-side and only returns the resumable sessi
   assert.doesNotMatch(uploadRoute, /json\(200,\s*\{[^}]*access_token/s);
   assert.doesNotMatch(renderer, /access_token/);
   assert.match(renderer, /state\.uploadSessionUrl/);
+});
+
+test("requires an explicit local human review record for every upload session", () => {
+  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1 }), /مراجعة بشرية/);
+  assert.throws(() => normalizeUploadMetadata({ ...approvedRun, runId: "bad", title: "ok", mimeType: "video/mp4", fileSize: 1 }), /مراجعة بشرية/);
 });
