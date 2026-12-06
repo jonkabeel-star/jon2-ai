@@ -1,4 +1,4 @@
-import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff } from "./automation-graph.js";
+import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff, createSampleWorkflow } from "./automation-graph.js";
 
 const $ = selector => document.querySelector(selector);
 const TYPE_INFO = {
@@ -290,6 +290,17 @@ $("#deleteNodeButton").addEventListener("click", () => {
   workflow.nodes = workflow.nodes.filter(node => node.id !== selectedId);
   workflow.edges = workflow.edges.filter(edge => edge.from !== selectedId && edge.to !== selectedId);
   selectedId = null; render(); setStatus("تغييرات غير محفوظة");
+});
+$("#loadExampleButton").addEventListener("click", () => {
+  if (workflow.nodes.length && !confirm("سيتم استبدال المسار الحالي بالنموذج الجاهز. هل تريد المتابعة؟")) return;
+  Object.assign(workflow, createSampleWorkflow());
+  $("#workflowName").value = workflow.name;
+  $("#workflowDescription").value = workflow.description;
+  selectedId = null;
+  connectFrom = null;
+  render();
+  validate();
+  setStatus("تم تحميل نموذج القصة العربية. يمكنك تعديل المشاهد أو تجهيز الفيديو مباشرة.");
 });
 $("#connectButton").addEventListener("click", () => {
   if (!selectedId) { alert("حدد العقدة الأولى من مساحة العمل أولًا."); return; }
