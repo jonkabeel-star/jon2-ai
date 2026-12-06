@@ -10,7 +10,7 @@ import {
   oauthAuthorizationUrl, YOUTUBE_UPLOAD_SCOPE
 } from "../functions/api/youtube/_shared.js";
 
-const approvedRun = { runId: "run-test-0001", reviewApproved: true, reviewApprovedAt: "2026-12-06T12:00:00.000Z" };
+const approvedRun = { runId: "run-test-0001", reviewApproved: true, reviewApprovedAt: "2026-12-06T12:00:00.000Z", selfDeclaredMadeForKids: false, containsSyntheticMedia: false };
 
 const env = {
   JON2_YOUTUBE_CLIENT_ID: "1234567890.apps.googleusercontent.com",
@@ -135,4 +135,6 @@ test("keeps OAuth access tokens server-side and only returns the resumable sessi
 test("requires an explicit local human review record for every upload session", () => {
   assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1 }), /مراجعة بشرية/);
   assert.throws(() => normalizeUploadMetadata({ ...approvedRun, runId: "bad", title: "ok", mimeType: "video/mp4", fileSize: 1 }), /مراجعة بشرية/);
+  const { containsSyntheticMedia, ...withoutSyntheticDisclosure } = approvedRun;
+  assert.throws(() => normalizeUploadMetadata({ ...withoutSyntheticDisclosure, title: "ok", mimeType: "video/mp4", fileSize: 1 }), /محتوى اصطناعي/);
 });
