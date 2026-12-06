@@ -1,6 +1,7 @@
 import {
   json, requireOwner, requireVideoDb, readJson, OWNER_ID, hasYoutubeConfig,
-  normalizeUploadMetadata, buildVideoResource, decryptRefreshToken, isAllowedResumableUrl
+  normalizeUploadMetadata, buildVideoResource, decryptRefreshToken,
+  encryptStoredSecret, randomBase64Url, isAllowedResumableUrl, YOUTUBE_UPLOAD_SCOPE
 } from "./_shared.js";
 
 export async function onRequestPost({ request, env }) {
@@ -15,7 +16,7 @@ export async function onRequestPost({ request, env }) {
       "SELECT refresh_token_iv, refresh_token_ciphertext, scopes FROM jon2_youtube_connections WHERE owner_id = ? LIMIT 1"
     ).bind(OWNER_ID).first();
     if (!connection) return json(409, { error: "اربط قناة YouTube أولًا." });
-    if (!(connection.scopes || "").split(/\\s+/).includes("https://www.googleapis.com/auth/youtube.upload")) {
+    if (!(connection.scopes || "").split(/\s+/).includes(YOUTUBE_UPLOAD_SCOPE)) {
       return json(403, { error: "القناة لم تمنح إذن رفع الفيديو. افصلها ثم أعد ربطها بالموافقة المطلوبة." });
     }
     const refreshToken = await decryptRefreshToken(connection, env.JON2_SESSION_SECRET);
@@ -50,11 +51,27 @@ export async function onRequestPost({ request, env }) {
     if (!uploadResponse.ok || !isAllowedResumableUrl(uploadUrl)) {
       return json(502, { error: "رفض YouTube إنشاء جلسة رفع قابلة للاستئناف." });
     }
+    const encryptedUrl = await encryptStoredSecret(uploadUrl, env.JON2_SESSION_SECRET);
+    const encryptedAccessToken = await encryptStoredSecret(token.access_token, env.JON2_SESSION_SECRET);
+    const now = new Date();
+    const sessionId = randomBase64Url(24);
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const accessTokenExpiresAt = new Date(now.getTime() + Math.max(60, Number(token.expires_in) || 3600) * 1000).toISOString();
+    await env.JON2_VIDEO_DB.prepare(
+      "INSERT INTO jon2_youtube_upload_sessions (session_id, owner_id, upload_url_iv, upload_url_ciphertext, access_token_iv, access_token_ciphertext, access_token_expires_at, file_size, mime_type, privacy_status, run_id, review_approved_at, publish_at, status, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?, ?)"
+    ).bind(
+      sessionId, OWNER_ID, encryptedUrl.iv, encryptedUrl.ciphertext,
+      encryptedAccessToken.iv, encryptedAccessToken.ciphertext, accessTokenExpiresAt,
+      metadata.fileSize, metadata.mimeType, metadata.privacyStatus, metadata.runId,
+      metadata.reviewApprovedAt, metadata.publishAt || null, expiresAt, now.toISOString(), now.toISOString()
+    ).run();
     return json(200, {
-      uploadUrl,
+      sessionId,
       fileSize: metadata.fileSize,
       mimeType: metadata.mimeType,
-      privacyStatus: metadata.privacyStatus
+      privacyStatus: metadata.privacyStatus,
+      publishAt: metadata.publishAt || null,
+      expiresAt
     });
   } catch (error) {
     return json(error.status || 503, { error: error.status ? error.message : "تعذر إنشاء جلسة رفع YouTube." });
