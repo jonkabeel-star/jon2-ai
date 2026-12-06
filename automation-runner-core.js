@@ -9,7 +9,7 @@ export function createLocalRun(workflow, runId, timestamp = new Date().toISOStri
   }
   const plan = compileLocalPreviewPlan(workflow);
   const counts = type => workflow.nodes.filter(node => node.type === type).length;
-  for (const type of ["script", "voice", "render", "review"]) {
+  for (const type of ["script", "voice", "render", "review", "youtube"]) {
     if (counts(type) !== 1) throw new Error("التشغيل المحلي يحتاج عقدة واحدة فقط من النوع: " + type + ".");
   }
   for (const type of ["visuals", "youtube"]) {
