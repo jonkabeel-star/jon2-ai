@@ -134,8 +134,8 @@ function validate() {
 function saveLocal() {
   workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
   workflow.description = $("#workflowDescription").value.trim();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(workflow));
-  setStatus("تم حفظ المسودة على هذا الجهاز");
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(workflow)); setStatus("تم حفظ المسودة على هذا الجهاز"); }
+  catch { setStatus("تعذر الحفظ المحلي في هذا المتصفح"); alert("تعذر الوصول إلى التخزين المحلي. صدّر JSON للاحتفاظ بنسخة من المسار."); }
 }
 function downloadJson() {
   workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
@@ -211,5 +211,5 @@ try {
     workflow.nodes = saved.nodes; workflow.edges = saved.edges;
     $("#workflowName").value = workflow.name; $("#workflowDescription").value = workflow.description;
   }
-} catch { localStorage.removeItem(STORAGE_KEY); }
+} catch { /* Ignore unavailable or malformed local storage; the editor remains usable. */ }
 render();
