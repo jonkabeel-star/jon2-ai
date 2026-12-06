@@ -76,6 +76,11 @@ export function transitionLocalRun(run, type, nextState, detail, timestamp = new
   }
   if (type === "youtube" && nextState === "completed") {
     run.youtube = { videoId: String(detail), uploadedAt: timestamp, approval: "human_reviewed" };
+    if (run.output) {
+      run.output.youtubeVideoId = String(detail);
+      run.output.uploadedAt = timestamp;
+      run.output.localOnly = false;
+    }
     detail = "تم رفع الفيديو إلى YouTube بعد موافقة المالك. معرّف الفيديو: " + String(detail);
   }
   if (type === "review" && nextState === "completed") {
