@@ -784,7 +784,7 @@ $("approveReviewBtn").addEventListener("click", () => {
 $("generateVoiceBtn").addEventListener("click", generateLocalNarration);
 $("connectYoutubeBtn").addEventListener("click", () => { window.location.href = "/api/youtube/connect"; });
 $("disconnectYoutubeBtn").addEventListener("click", async () => {
-  if (!confirm("هل تريد فصل قناة YouTube وحذف رمز الربط المشفر من قاعدة البيانات؟")) return;
+  if (!confirm("هل تريد حذف رمز ربط YouTube المشفر من قاعدة Jon2؟ (لن يضمن ذلك إلغاء الإذن من حساب Google نفسه)")) return;
   try {
     const response = await fetch("/api/youtube/disconnect", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
     const data = await response.json().catch(() => ({}));
