@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff } from "../automation-graph.js";
+import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff, createSampleWorkflow } from "../automation-graph.js";
 
 const node = (id, type = "script") => ({ id, type, title: id, notes: "", config: {}, x: 0, y: 0 });
 test("accepts a trigger followed by connected workflow steps", () => {
@@ -129,10 +129,24 @@ test("Automation Studio hands off scenes to the renderer using the shared local 
   const studioJs = readFileSync(resolve(root, "automation-studio.js"), "utf8");
   const rendererJs = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
   assert.match(studioHtml, /id="renderFromWorkflowButton"/);
+  assert.match(studioHtml, /id="loadExampleButton"/);
+  assert.match(studioJs, /createSampleWorkflow/);
   assert.match(studioHtml, /id="nodeScenes"/);
   assert.match(studioJs, /nodeScenesLabel/);
   assert.match(studioJs, /scenes.length > 60/);
   assert.match(studioJs, /jon2_local_renderer_handoff_v1/);
   assert.match(rendererJs, /jon2_local_renderer_handoff_v1/);
   assert.match(rendererJs, /applyWorkflowHandoff\(\);\s*updateControls\(\);/);
+});
+
+test("one-click sample workflow validates and hands off Arabic scenes", () => {
+  const sample = createSampleWorkflow();
+  assert.equal(validateWorkflow(sample).valid, true);
+  const plan = compileLocalPreviewPlan(sample);
+  assert.equal(plan.executionEnabled, false);
+  assert.equal(plan.safeguards.reviewGateSatisfied, true);
+  assert.equal(plan.safeguards.youtubeUploadEnabled, false);
+  const handoff = createLocalRendererHandoff(sample);
+  assert.equal(handoff.scenes.length, 3);
+  assert.ok(handoff.scenes[0].includes("صباح"));
 });
