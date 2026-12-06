@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  hasYoutubeConfig, callbackUri, randomBase64Url, base64Url, fromBase64Url,
+  sha256Base64Url, encryptRefreshToken, decryptRefreshToken,
+  normalizeUploadMetadata, buildVideoResource, isAllowedResumableUrl,
+  oauthAuthorizationUrl, YOUTUBE_UPLOAD_SCOPE
+} from "../functions/api/youtube/_shared.js";
+
+const env = {
+  JON2_YOUTUBE_CLIENT_ID: "1234567890.apps.googleusercontent.com",
+  JON2_YOUTUBE_CLIENT_SECRET: "google-client-secret-value",
+  JON2_SESSION_SECRET: "s".repeat(48)
+};
+
+test("requires OAuth client credentials and the existing session master secret", () => {
+  assert.equal(hasYoutubeConfig(env), true);
+  assert.equal(hasYoutubeConfig({ ...env, JON2_SESSION_SECRET: "short" }), false);
+  assert.equal(hasYoutubeConfig({ ...env, JON2_YOUTUBE_CLIENT_SECRET: "" }), false);
+});
+
+test("creates a same-origin fixed OAuth callback URL", () => {
+  assert.equal(callbackUri(new Request("https://preview.example/api/youtube/connect")), "https://preview.example/api/youtube/callback");
+});
+
+test("base64url helpers round-trip and produce URL-safe state", () => {
+  const bytes = new Uint8Array([0, 1, 2, 253, 254, 255]);
+  assert.deepEqual([...fromBase64Url(base64Url(bytes))], [...bytes]);
+  const state = randomBase64Url(32);
+  assert.match(state, /^[A-Za-z0-9_-]{43}$/);
+});
+
+test("hashes OAuth state deterministically", async () => {
+  const first = await sha256Base64Url("state-example");
+  assert.equal(first, await sha256Base64Url("state-example"));
+  assert.notEqual(first, await sha256Base64Url("different-state"));
+});
+
+test("encrypts refresh tokens with authenticated encryption and rejects wrong keys", async () => {
+  const token = "1//refresh-token-secret-value";
+  const encrypted = await encryptRefreshToken(token, env.JON2_SESSION_SECRET);
+  assert.notEqual(encrypted.ciphertext, token);
+  assert.equal(await decryptRefreshToken({
+    refresh_token_iv: encrypted.iv,
+    refresh_token_ciphertext: encrypted.ciphertext
+  }, env.JON2_SESSION_SECRET), token);
+  await assert.rejects(() => decryptRefreshToken({
+    refresh_token_iv: encrypted.iv,
+    refresh_token_ciphertext: encrypted.ciphertext
+  }, "x".repeat(48)));
+});
+
+test("normalizes valid video metadata with private default privacy", () => {
+  const metadata = normalizeUploadMetadata({
+    title: "قصة عربية",
+    description: "وصف",
+    mimeType: "video/webm",
+    fileSize: 1024,
+    tags: ["قصة", "Jon2"],
+    categoryId: "22"
+  });
+  assert.equal(metadata.privacyStatus, "private");
+  assert.equal(metadata.fileSize, 1024);
+  assert.equal(buildVideoResource(metadata).status.privacyStatus, "private");
+  assert.equal(buildVideoResource(metadata).snippet.categoryId, "22");
+});
+
+test("rejects invalid metadata and requires separate approval for public uploads", () => {
+  assert.throws(() => normalizeUploadMetadata({ title: "", mimeType: "video/mp4", fileSize: 1 }), /عنوان الفيديو/);
+  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "image/png", fileSize: 1 }), /نوع الملف/);
+  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public" }), /تأكيدًا صريحًا/);
+  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "unlisted; DROP TABLE" }), /الخصوصية/);
+  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, tags: Array(21).fill("tag") }), /الوسوم/);
+  assert.equal(normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public", publishApproval: true }).publishApproval, true);
+});
+
+test("only accepts the official HTTPS YouTube resumable upload endpoint", () => {
+  assert.equal(isAllowedResumableUrl("https://www.googleapis.com/upload/youtube/v3/videos?upload_id=abc"), true);
+  assert.equal(isAllowedResumableUrl("https://evil.example/upload/youtube/v3/videos?upload_id=abc"), false);
+  assert.equal(isAllowedResumableUrl("http://www.googleapis.com/upload/youtube/v3/videos?upload_id=abc"), false);
+  assert.equal(isAllowedResumableUrl("https://www.googleapis.com/upload/drive/v3/files?upload_id=abc"), false);
+});
+
+test("OAuth request uses offline access, state, PKCE and the minimum upload scope", () => {
+  const url = new URL(oauthAuthorizationUrl(env, new Request("https://preview.example/api/youtube/connect"), "state", "challenge"));
+  assert.equal(url.origin, "https://accounts.google.com");
+  assert.equal(url.searchParams.get("access_type"), "offline");
+  assert.equal(url.searchParams.get("state"), "state");
+  assert.equal(url.searchParams.get("code_challenge"), "challenge");
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.get("scope"), YOUTUBE_UPLOAD_SCOPE);
+});
