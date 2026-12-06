@@ -40,7 +40,7 @@ export function validateWorkflow(workflow) {
     }
   }
   const triggers = nodes.filter(node => node?.type === "trigger");
-  if (triggers.length !== 1) errors.push("يجب أن يحتوي المسار على مُشغّل واحد فقط.");
+  if (triggers.length !== 1) errors.push("يجب أن يحتوي المسار على عقدة المُشغّل مرة واحدة فقط.");
   const adjacency = new Map([...ids].map(id => [id, []]));
   const incoming = new Map([...ids].map(id => [id, 0]));
   const edgeKeys = new Set();
