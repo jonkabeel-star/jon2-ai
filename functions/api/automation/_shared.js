@@ -139,9 +139,25 @@ export function compileWorkflowPlan(input) {
     }
     return false;
   };
-  const missingReviewGate = youtubeNodes.some(youtube =>
-    !reviewNodes.some(review => canReach(review.id, youtube.id))
-  );
+  const missingReviewGate = youtubeNodes.some(youtube => {
+    const hasReviewPath = reviewNodes.some(review =>
+      canReach(triggerId, review.id) && canReach(review.id, youtube.id)
+    );
+    const seenWithoutReview = new Set([triggerId]);
+    const stackWithoutReview = [triggerId];
+    while (stackWithoutReview.length) {
+      const current = stackWithoutReview.pop();
+      if (current === youtube.id) return true;
+      for (const next of adjacency.get(current) || []) {
+        if (reviewNodes.some(review => review.id === next)) continue;
+        if (!seenWithoutReview.has(next)) {
+          seenWithoutReview.add(next);
+          stackWithoutReview.push(next);
+        }
+      }
+    }
+    return !hasReviewPath;
+  });
   return {
     workflowId: workflow.id,
     workflowName: workflow.name,
