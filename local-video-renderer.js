@@ -203,13 +203,18 @@ async function renderVideo() {
   }
 
   const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
-  if (!globalThis.MediaRecorder || !canvas.captureStream || !AudioContextClass) {
-    setStatus("المتصفح لا يوفر أدوات التسجيل المطلوبة. جرّب Safari محدثًا.");
+  if (!globalThis.MediaRecorder || !canvas.captureStream) {
+    setStatus("المتصفح لا يوفر أدوات تسجيل الفيديو المطلوبة. جرّب Safari محدثًا.");
     return;
   }
 
+  const selectedAudio = $("audio").files[0];
+  if (selectedAudio && !AudioContextClass) {
+    setStatus("المتصفح لا يدعم معالجة الصوت؛ يمكنك المتابعة بفيديو صامت أو استخدام متصفح أحدث.");
+    return;
+  }
   let audioContext, source, audioBuffer;
-  if ($("audio").files[0]) {
+  if (selectedAudio) {
     try {
       audioContext = new AudioContextClass();
       audioBuffer = await audioContext.decodeAudioData(await selectedAudio.arrayBuffer());
