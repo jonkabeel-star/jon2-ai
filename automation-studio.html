@@ -17,7 +17,8 @@
       <span class="local-state" id="saveState">مسودة محلية</span>
       <button class="button ghost" id="importButton" type="button">استيراد</button>
       <button class="button ghost" id="exportButton" type="button">تصدير JSON</button>
-      <button class="button primary" id="saveButton" type="button">حفظ المسودة</button>
+      <button class="button primary" id="saveButton" type="button">حفظ محلي</button>
+      <button class="button primary" id="cloudSaveButton" type="button">حفظ على الحساب</button>
       <input id="importFile" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
@@ -68,6 +69,7 @@
           <div id="nodeLayer" class="node-layer"></div>
         </div>
         <div class="canvas-footer"><span>اسحب العقد لتحريكها</span><span id="edgeCount">0 اتصال</span></div>
+        <div class="canvas-toolbar cloud-workflows"><label for="savedWorkflows">المسارات المحفوظة على الحساب</label><select id="savedWorkflows"><option value="">تحميل قائمة المسارات</option></select><button class="button small ghost" id="refreshWorkflows" type="button">تحديث</button><button class="button small ghost" id="loadWorkflow" type="button">تحميل المحدد</button></div>
       </section>
 
       <aside class="panel inspector">
