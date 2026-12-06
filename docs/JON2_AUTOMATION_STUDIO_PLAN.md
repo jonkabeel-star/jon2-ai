@@ -8,7 +8,9 @@
 - Offline preview computes a topological execution plan but never runs nodes or calls external services.
 - A local handoff reads configured `scenes` from the script/visuals node, validates them, and transfers them through same-origin local storage to the browser renderer. It requires explicit user action and performs no upload.
 - The renderer can invoke the existing local Nabra voice engine through a minimal hidden bridge page. Voice generation starts only after the user clicks the narration button; generated WAV is kept in browser memory and can be previewed before recording.
-- A guarded local run ledger records each supported step, requires the user to generate or explicitly skip narration, records browser render completion, and requires the user to watch the output to its end before explicitly approving the review step. The YouTube node remains blocked.
+- A guarded local run ledger records each supported step, requires the user to generate or explicitly skip narration, records browser render completion, and requires near-complete playback before explicitly approving the review step.
+- Added owner-protected YouTube OAuth authorization-code flow with PKCE/state, offline access, a minimal `youtube.upload` scope, and encrypted refresh-token storage using AES-GCM with a key derived from the existing `JON2_SESSION_SECRET`.
+- Added an owner-only resumable-upload session endpoint. The access token remains on the server; the browser receives only the short-lived resumable session URI and uploads the user-approved video directly to Google in bounded chunks. Private is the default privacy setting; public upload requires a separate confirmation.
 - Browser-local renderer records real MP4/WebM media from user-selected images and optional audio. It also supports text-only scene cards and captions; it does not generate AI images or video. Optional narration uses the existing local Nabra TTS runtime.
 
 ## Phase 2: durable workflow storage (API and migration implemented; Preview not yet configured/verified)
