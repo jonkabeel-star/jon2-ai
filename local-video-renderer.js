@@ -229,6 +229,9 @@ async function uploadReviewedVideo() {
   const metadata = {
     title: $("youtubeTitle").value.trim(),
     description: $("youtubeDescription").value,
+    runId: state.localRun.id,
+    reviewApproved: state.localRun.approval.approved === true,
+    reviewApprovedAt: state.localRun.approval.approvedAt,
     tags: $("youtubeTags").value.split(",").map(tag => tag.trim()).filter(Boolean),
     privacyStatus,
     publishApproval,
