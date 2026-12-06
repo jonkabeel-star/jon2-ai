@@ -284,7 +284,7 @@ function buildWorkflowFromPrompt(rawPrompt) {
   const wantsVisuals = /مشاهد|صور|لقطات|بصري|visual|image/.test(lower);
   const wantsResearch = /بحث|مصادر|ابحث|research|مصدر/.test(lower);
   const wantsCaptions = /ترجم|ترجمة|subtit|caption/.test(lower);
-  const duration = prompt.match(/(\\d{1,3})\\s*(دقيق|ثاني|ساع)/);
+  const duration = prompt.match(/(\d{1,3})\s*(دقيق|ثاني|ساع)/);
   const stages = [
     ["trigger", "بدء المشروع", "بدء يدوي — راجع الطلب قبل التنفيذ"],
     ...(wantsResearch ? [["idea", "بحث وتجميع المعلومات", "اجمع معلومات موثوقة ومصادر مناسبة للموضوع"]] : [["idea", "الفكرة وتحديد الجمهور", "استخرج فكرة الفيديو والجمهور والهدف من طلب المستخدم"]]),
