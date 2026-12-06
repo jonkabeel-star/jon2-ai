@@ -79,3 +79,24 @@ test("rejects disconnected nodes in execution preview", () => {
   disconnected.nodes.push({ id: "orphan", type: "voice", title: "صوت", notes: "", config: {}, x: 500, y: 10 });
   assert.throws(() => compileWorkflowPlan(disconnected), /غير متصلة/);
 });
+
+test("rejects a YouTube route that bypasses the human review gate", () => {
+  const branched = {
+    name: "فرع يتجاوز الموافقة",
+    nodes: [
+      { id: "start", type: "trigger", title: "تشغيل", notes: "", config: {}, x: 0, y: 0 },
+      { id: "review", type: "review", title: "مراجعة", notes: "", config: {}, x: 100, y: 0 },
+      { id: "direct", type: "script", title: "مسار مباشر", notes: "", config: {}, x: 200, y: 0 },
+      { id: "yt", type: "youtube", title: "YouTube", notes: "", config: {}, x: 300, y: 0 }
+    ],
+    edges: [
+      { from: "start", to: "review" },
+      { from: "review", to: "yt" },
+      { from: "start", to: "direct" },
+      { from: "direct", to: "yt" }
+    ]
+  };
+  const plan = compileWorkflowPlan(branched);
+  assert.equal(plan.safeguards.reviewGateSatisfied, false);
+  assert.ok(plan.warnings.some(message => message.includes("مراجعة")));
+});
