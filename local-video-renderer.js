@@ -359,4 +359,5 @@ $("audio").addEventListener("change", event => {
     ? "تم اختيار ملف الصوت: " + event.target.files[0].name
     : "لم يتم اختيار ملف صوت.");
 });
+applyWorkflowHandoff();
 updateControls();
