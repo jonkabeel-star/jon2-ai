@@ -49,7 +49,8 @@ test("renderer page provides every required script and scene input control", () 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const html = readFileSync(resolve(root, "local-video-renderer.html"), "utf8");
   const script = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
-  for (const id of ["sceneText", "images", "imageList", "title", "seconds", "audio", "size", "preview", "previewBtn", "renderBtn", "progress", "status", "download"]) {
+  const bridge = readFileSync(resolve(root, "voice-runtime-bridge.html"), "utf8");
+  for (const id of ["sceneText", "images", "imageList", "title", "seconds", "audio", "size", "preview", "previewBtn", "renderBtn", "progress", "status", "download", "generateVoiceBtn", "generatedVoicePlayer"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "Missing HTML control: " + id);
     assert.ok(script.includes('$("' + id + '")'), "Renderer does not reference control: " + id);
   }
