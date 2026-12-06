@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSampleWorkflow } from "../automation-graph.js";
+import { createLocalRun, transitionLocalRun } from "../automation-runner-core.js";
+
+test("creates a local run with honest node states and blocked publishing", () => {
+  const run = createLocalRun(createSampleWorkflow(), "run-test-0001", "2026-12-06T12:00:00.000Z");
+  assert.equal(run.status, "in_progress");
+  assert.equal(run.safeguards.networkUpload, false);
+  assert.equal(run.safeguards.youtubeUpload, false);
+  assert.equal(run.steps.find(step => step.type === "trigger").state, "completed");
+  assert.equal(run.steps.find(step => step.type === "script").state, "completed");
+  assert.equal(run.steps.find(step => step.type === "voice").state, "pending");
+  assert.equal(run.steps.find(step => step.type === "review").state, "blocked");
+  assert.equal(run.steps.find(step => step.type === "youtube").state, "blocked");
+});
+
+test("requires explicit voice completion or skip before rendering", () => {
+  const run = createLocalRun(createSampleWorkflow(), "run-test-0002");
+  assert.throws(() => transitionLocalRun(run, "render", "completed", "done"), /ولّد التعليق الصوتي/);
+  transitionLocalRun(run, "voice", "skipped", "تم التخطي بطلب المستخدم");
+  transitionLocalRun(run, "render", "completed", "تم إنتاج ملف فيديو محلي");
+  assert.equal(run.steps.find(step => step.type === "render").state, "completed");
+});
+
+test("requires rendered video before human review approval", () => {
+  const run = createLocalRun(createSampleWorkflow(), "run-test-0003");
+  assert.throws(() => transitionLocalRun(run, "review", "completed", "approved"), /قبل اكتمال تركيبه/);
+  transitionLocalRun(run, "voice", "skipped", "صامت");
+  transitionLocalRun(run, "render", "completed", "تم");
+  transitionLocalRun(run, "review", "completed", "تمت مشاهدة الفيديو واعتماده", "2026-12-06T12:10:00.000Z");
+  assert.equal(run.approval.approved, true);
+  assert.equal(run.approval.method, "explicit_local_user_action");
+  assert.equal(run.steps.find(step => step.type === "youtube").state, "blocked");
+  assert.equal(run.status, "awaiting_external_setup");
+});
+
+test("never allows a YouTube upload transition", () => {
+  const run = createLocalRun(createSampleWorkflow(), "run-test-0004");
+  assert.throws(() => transitionLocalRun(run, "youtube", "completed", "uploaded"), /OAuth/);
+});
+
+test("rejects unsupported idea-generation nodes instead of pretending to generate", () => {
+  const workflow = createSampleWorkflow();
+  workflow.nodes.push({ id: "idea", type: "idea", title: "فكرة", notes: "", config: {}, x: 0, y: 500 });
+  workflow.edges.push({ from: "youtube", to: "idea" });
+  assert.throws(() => createLocalRun(workflow, "run-test-0005"), /مولّد ذكاء اصطناعي/);
+});
