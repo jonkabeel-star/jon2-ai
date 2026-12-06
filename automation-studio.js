@@ -540,3 +540,20 @@ try {
   }
 } catch { /* Ignore unavailable or malformed local storage; the editor remains usable. */ }
 render();
+
+
+document.querySelectorAll(".studio-stage-button").forEach(button => button.addEventListener("click", () => {
+  const type = button.dataset.stage;
+  if (!TYPE_INFO[type]) return;
+  const existing = workflow.nodes.find(node => node.type === type);
+  if (existing) {
+    selectedId = existing.id;
+    render();
+  } else {
+    addNode(type);
+  }
+  const details = document.querySelector(".workflow-details");
+  if (details) details.open = true;
+  document.querySelector(".workflow-details")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  setStatus("تم فتح خطوة " + TYPE_INFO[type][0] + " — أضف المحتوى وراجع الإعدادات");
+}));
