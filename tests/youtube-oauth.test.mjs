@@ -82,6 +82,29 @@ test("rejects invalid metadata and requires separate approval for public uploads
   assert.equal(normalizeUploadMetadata({ ...approvedRun, title: "ok", mimeType: "video/mp4", fileSize: 1, privacyStatus: "public", publishApproval: true }).publishApproval, true);
 });
 
+test("supports explicit future private-first YouTube publication scheduling", () => {
+  const publishAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const metadata = normalizeUploadMetadata({
+    ...approvedRun,
+    title: "موعد نشر",
+    mimeType: "video/mp4",
+    fileSize: 2048,
+    privacyStatus: "private",
+    publishAt,
+    scheduleApproval: true
+  });
+  assert.equal(metadata.publishAt, publishAt);
+  assert.equal(buildVideoResource(metadata).status.publishAt, publishAt);
+  assert.throws(() => normalizeUploadMetadata({
+    ...approvedRun, title: "موعد غير صالح", mimeType: "video/mp4", fileSize: 1,
+    privacyStatus: "public", publishAt, scheduleApproval: true
+  }), /الجدولة تتطلب/);
+  assert.throws(() => normalizeUploadMetadata({
+    ...approvedRun, title: "موعد قريب", mimeType: "video/mp4", fileSize: 1,
+    privacyStatus: "private", publishAt: new Date(Date.now() + 60 * 1000).toISOString(), scheduleApproval: true
+  }), /الجدولة تتطلب/);
+});
+
 test("only accepts the official HTTPS YouTube resumable upload endpoint", () => {
   assert.equal(isAllowedResumableUrl("https://www.googleapis.com/upload/youtube/v3/videos?upload_id=abc"), true);
   assert.equal(isAllowedResumableUrl("https://evil.example/upload/youtube/v3/videos?upload_id=abc"), false);
