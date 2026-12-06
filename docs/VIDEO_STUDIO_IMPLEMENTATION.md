@@ -35,6 +35,8 @@ This is a lightweight slideshow assembly path, not a full editor: it does not ge
 
 The local renderer now adds a short crossfade between still images and burns each scene's narration text into the frame as Arabic right-to-left captions. It waits for the narration file metadata and extends the video duration when the audio is longer than the planned scene timeline. A separate SRT export is available with one caption cue per scene, timed to that scene's planned duration. This is scene-level captioning, not word-level speech alignment; the subtitle timing can differ from spoken phrase timing and must be reviewed.
 
+The local slideshow renderer also applies a subtle Ken Burns-style zoom/pan to each still image and can mix an optional user-selected local music track beneath narration at a reduced gain, with short fade-in/fade-out automation. Music is not uploaded or stored. These effects are browser-side and remain subject to mobile performance and codec support.
+
 ## Required infrastructure before end-to-end activation
 
 - Authenticated user identity and per-user project authorization.
