@@ -92,6 +92,14 @@ function renderInspector() {
   if (!node) return;
   $("#nodeTitle").value = node.title;
   $("#nodeNotes").value = node.notes;
+  const sceneEditorVisible = node.type === "script" || node.type === "visuals";
+  $("#nodeScenesLabel").hidden = !sceneEditorVisible;
+  $("#nodeScenes").hidden = !sceneEditorVisible;
+  const configuredScenes = Array.isArray(node.config?.scenes)
+    ? node.config.scenes
+    : typeof node.config?.script === "string" ? node.config.script.split(/\\r?\\n/)
+    : typeof node.config?.text === "string" ? node.config.text.split(/\\r?\\n/) : [];
+  $("#nodeScenes").value = configuredScenes.join("\\n");
   $("#nodeConfig").value = JSON.stringify(node.config || {}, null, 2);
 }
 function startDrag(event, node, element) {
@@ -264,6 +272,15 @@ $("#nodeForm").addEventListener("submit", event => {
   try { config = JSON.parse($("#nodeConfig").value || "{}"); }
   catch { alert("إعدادات JSON غير صحيحة."); return; }
   if (!config || Array.isArray(config) || typeof config !== "object") { alert("يجب أن تكون الإعدادات كائن JSON."); return; }
+  if (node.type === "script" || node.type === "visuals") {
+    const scenes = $("#nodeScenes").value.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    if (scenes.length > 60 || scenes.some(scene => scene.length > 1200)) {
+      alert("الحد الأقصى 60 مشهدًا، وبحد أقصى 1200 حرف لكل مشهد.");
+      return;
+    }
+    if (scenes.length) config.scenes = scenes;
+    else delete config.scenes;
+  }
   node.title = $("#nodeTitle").value.trim() || TYPE_INFO[node.type][0];
   node.notes = $("#nodeNotes").value.trim(); node.config = config;
   render(); setStatus("تغييرات غير محفوظة");
