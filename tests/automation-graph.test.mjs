@@ -129,6 +129,9 @@ test("Automation Studio hands off scenes to the renderer using the shared local 
   const studioJs = readFileSync(resolve(root, "automation-studio.js"), "utf8");
   const rendererJs = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
   assert.match(studioHtml, /id="renderFromWorkflowButton"/);
+  assert.match(studioHtml, /id="nodeScenes"/);
+  assert.match(studioJs, /nodeScenesLabel/);
+  assert.match(studioJs, /scenes.length > 60/);
   assert.match(studioJs, /jon2_local_renderer_handoff_v1/);
   assert.match(rendererJs, /jon2_local_renderer_handoff_v1/);
   assert.match(rendererJs, /applyWorkflowHandoff\(\);\s*updateControls\(\);/);
