@@ -216,6 +216,7 @@ async function archiveCloudWorkflow() {
 }
 
 function saveLocal() {
+  workflow.id = null;
   workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
   workflow.description = $("#workflowDescription").value.trim();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(workflow)); setStatus("تم حفظ المسودة على هذا الجهاز"); }
