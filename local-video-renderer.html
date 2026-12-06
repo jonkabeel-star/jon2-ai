@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<title>Jon2 — المُصيّر المحلي للفيديو</title>
+<link rel="stylesheet" href="./local-video-renderer.css">
+</head>
+<body>
+<header class="topbar"><a href="./automation-studio.html">← العودة إلى Automation Studio</a><strong>JON2 <span>LOCAL RENDERER</span></strong></header>
+<main class="shell">
+<section class="intro">
+<p class="eyebrow">OFFLINE VIDEO RENDERING</p>
+<h1>حوّل صورك وصوتك إلى <em>فيديو حقيقي</em></h1>
+<p>يتم تركيب الفيديو داخل المتصفح على جهازك. لا يتم رفع الصور أو الصوت إلى خادم، ولا يتم استدعاء خدمة خارجية.</p>
+</section>
+<section class="panel">
+<h2>1. أضف الصور بالترتيب</h2>
+<p class="muted">اختر من صورة واحدة إلى 60 صورة. ترتيب الاختيار هو ترتيب المشاهد.</p>
+<label class="file-picker">اختيار الصور <input id="images" type="file" accept="image/*" multiple></label>
+<div id="imageList" class="image-list"><p class="muted">لم تتم إضافة صور بعد.</p></div>
+</section>
+<section class="panel">
+<h2>2. إعدادات الفيديو</h2>
+<div class="fields">
+<label>عنوان الفيديو<input id="title" maxlength="100" value="فيديو من Jon2"></label>
+<label>مدة كل صورة بالثواني<input id="seconds" type="number" min="2" max="30" value="5"></label>
+<label>ملف صوت اختياري<input id="audio" type="file" accept="audio/*"></label>
+<label>مقاس الفيديو<select id="size"><option value="1280x720">HD — 1280×720</option><option value="1920x1080">Full HD — 1920×1080</option></select></label>
+</div>
+<p class="muted">عند إضافة صوت، يجب أن تكون مدته كافية لتغطية المشاهد. من دون صوت، سيُنشأ فيديو صامت.</p>
+</section>
+<section class="panel">
+<h2>3. المعاينة والتنفيذ</h2>
+<canvas id="preview" width="1280" height="720" aria-label="معاينة الفيديو"></canvas>
+<div class="actions"><button id="previewBtn" class="secondary" disabled>تحديث المعاينة</button><button id="renderBtn" disabled>ابدأ تركيب الفيديو</button></div>
+<progress id="progress" max="100" value="0"></progress>
+<p id="status" role="status" aria-live="polite">أضف صورة واحدة على الأقل للبدء.</p>
+<a id="download" hidden>تحميل ملف الفيديو</a>
+</section>
+<section class="notice">
+<strong>حدود هذه المرحلة بوضوح</strong>
+<ul>
+<li>هذا مُصيّر محلي فعلي، لكنه يركّب الصور والصوت اللذين تختارهما أنت؛ لا ينشئ صورًا أو تعليقًا صوتيًا بالذكاء الاصطناعي.</li>
+<li>الناتج يكون WebM أو MP4 حسب دعم المتصفح. تحقق من امتداد الملف قبل استخدامه.</li>
+<li>لا يتم النشر على YouTube تلقائيًا. يلزم لاحقًا تنفيذ OAuth ومراجعة بشرية صريحة قبل الرفع.</li>
+<li>اترك الصفحة مفتوحة حتى يكتمل التسجيل، ولا تقفل الهاتف أثناء التركيب.</li>
+</ul>
+</section>
+</main>
+<script type="module" src="./local-video-renderer.js"></script>
+</body>
+</html>
