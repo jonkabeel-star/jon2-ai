@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRenderPlan, fitImage, chooseRecordingMimeType } from "../local-video-renderer-core.js";
+
+test("creates a bounded local render plan without network upload", () => {
+  const plan = createRenderPlan({ imageCount: 3, secondsPerImage: 5, width: 1280, height: 720, title: "رحلة" });
+  assert.equal(plan.durationSeconds, 15);
+  assert.equal(plan.output, "browser_recording");
+  assert.equal(plan.networkUpload, false);
+});
+
+test("rejects empty, oversized and invalid duration projects", () => {
+  assert.throws(() => createRenderPlan({ imageCount: 0, secondsPerImage: 5, width: 1280, height: 720 }), /60 صورة/);
+  assert.throws(() => createRenderPlan({ imageCount: 61, secondsPerImage: 5, width: 1280, height: 720 }), /60 صورة/);
+  assert.throws(() => createRenderPlan({ imageCount: 2, secondsPerImage: 1, width: 1280, height: 720 }), /ثانيتين/);
+});
+
+test("accepts only supported output dimensions", () => {
+  assert.throws(() => createRenderPlan({ imageCount: 1, secondsPerImage: 5, width: 640, height: 480 }), /مقاس الفيديو/);
+});
+
+test("computes centered cover crop for landscape and portrait images", () => {
+  const landscape = fitImage(1920, 1080, 1280, 720);
+  assert.equal(landscape.sx, 0);
+  assert.equal(landscape.sy, 0);
+  const portrait = fitImage(800, 1200, 1280, 720);
+  assert.ok(portrait.sy > 0);
+  assert.ok(portrait.sh < 1200);
+  assert.throws(() => fitImage(0, 100, 1280, 720), /أبعاد الصورة/);
+});
+
+test("selects the first browser-supported recording format", () => {
+  assert.equal(chooseRecordingMimeType(type => type === "video/webm"), "video/webm");
+  assert.equal(chooseRecordingMimeType(type => type === "video/mp4"), "video/mp4");
+  assert.throws(() => chooseRecordingMimeType(() => false), /لا يدعم تسجيل الفيديو/);
+});
