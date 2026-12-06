@@ -678,7 +678,12 @@ html, body, #assistant, #assistant * {
    <label>عنوان القصة<input id="studioStoryTitle" maxlength="180" placeholder="عنوان مقترح للفيديو"></label>
    <label>السيناريو<textarea id="studioScript" maxlength="12000" placeholder="يُضاف هنا نص الراوي والحوار بعد إعداد القصة..."></textarea></label>
    <label>وصف أسلوب الصور<textarea id="studioVisualStyle" maxlength="1500" placeholder="مثال: رسوم ثلاثية الأبعاد، ألوان دافئة، شخصيات ثابتة الشكل..."></textarea></label>
-  </div><div class="creator-help">جهّز النص ووصف المشاهد هنا. ربط مولّد السيناريو والصور الفعلي يحتاج خدمة إنتاج متصلة؛ هذه الخانة لا تدّعي أنها ولّدت محتوى.</div></section>
+  </div><div class="creator-help">جهّز النص ووصف المشاهد هنا. ربط مولّد السيناريو والصور الفعلي يحتاج خدمة إنتاج متصلة؛ هذه الخانة لا تدّعي أنها ولّدت محتوى.</div>
+   <label style="display:block;margin-top:14px">مخطط المشاهد بصيغة JSON<textarea id="studioStoryboardJson" maxlength="30000" rows="9" dir="ltr" spellcheck="false" placeholder='{"scenes":[{"durationSeconds":30,"visualDescription":"وصف المشهد بصريًا","narration":"نص الراوي","shotType":"wide","cameraMovement":"static","dialogue":[]}],"visualStyle":"أسلوب بصري موحد"}'></textarea></label>
+   <div class="creator-actions"><button class="creator-btn primary" id="studioSaveStoryboard">حفظ مخطط المشاهد</button></div>
+   <div class="creator-status info" id="studioStoryboardStatus" role="status" aria-live="polite">يمكن حفظ مخطط المشاهد داخل مشروعك بعد حفظ المسودة على حسابك. لا يتم توليد صور هنا.</div>
+   <label style="display:block;margin-top:12px">حزمة أوصاف الصور الجاهزة<textarea id="studioPromptPack" rows="7" readonly dir="ltr" placeholder="ستظهر أوصاف الصور بعد حفظ مخطط صحيح..."></textarea></label>
+  </section>
   <section class="creator-card"><h2>٣. الصوت والتعليق</h2><div class="creator-form">
    <label>نوع الصوت<select id="studioVoice"><option>راوي مصري</option><option>راوي فصحى</option><option>صوت طفولي</option><option>بدون تعليق صوتي</option></select></label>
    <label>نبرة الأداء<select id="studioTone"><option>ودود وهادئ</option><option>حماسي</option><option>قصصي ومشوق</option><option>تعليمي واضح</option></select></label>
@@ -1781,7 +1786,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  });
 
  // Local draft remains available; account sync is an explicit authenticated action.
- const studioIds=['studioProjectName','studioIdea','studioGenre','studioAudience','studioDuration','studioLanguage','studioStoryTitle','studioScript','studioVisualStyle','studioVoice','studioTone','studioVoiceText','studioYTTitle','studioYTDescription','studioYTTags','studioYTPrivacy'];
+ const studioIds=['studioProjectName','studioIdea','studioGenre','studioAudience','studioDuration','studioLanguage','studioStoryTitle','studioScript','studioVisualStyle','studioStoryboardJson','studioVoice','studioTone','studioVoiceText','studioYTTitle','studioYTDescription','studioYTTags','studioYTPrivacy'];
  const studioKey='jon2_creator_project_draft_v1';
  const serverProjectKey='jon2_creator_server_project_id_v1';
  const draftStatus=document.getElementById('studioDraftStatus');
@@ -1837,6 +1842,24 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(result.project?.id){try{localStorage.setItem(serverProjectKey,result.project.id);}catch(e){}}
    if(draftStatus){draftStatus.textContent='تم حفظ مسودة الفيديو في قاعدة مشاريع الفيديو الخاصة. لم يتم توليد فيديو أو رفعه.';draftStatus.classList.add('ok');}
  }
+ async function saveStudioStoryboard(){
+   const status=document.getElementById('studioStoryboardStatus');
+   const output=document.getElementById('studioPromptPack');
+   const raw=document.getElementById('studioStoryboardJson')?.value||'';
+   let input;
+   try{input=JSON.parse(raw);}catch(e){throw new Error('صيغة JSON غير صحيحة. راجع الأقواس والفواصل.');}
+   if(Array.isArray(input))input={scenes:input};
+   if(!input||typeof input!=='object'||!Array.isArray(input.scenes))throw new Error('يجب أن يحتوي المخطط على مصفوفة scenes.');
+   if(!input.visualStyle)input.visualStyle=document.getElementById('studioVisualStyle')?.value||'';
+   await saveStudioToAccount();
+   let projectId='';
+   try{projectId=localStorage.getItem(serverProjectKey)||'';}catch(e){}
+   if(!projectId)throw new Error('لم يتم الحصول على معرّف المشروع المحفوظ.');
+   const result=await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/storyboard',{method:'POST',body:JSON.stringify(input)});
+   const prompts=Array.isArray(result.project?.promptPack)?result.project.promptPack:[];
+   if(output)output.value=prompts.map(item=>'المشهد '+item.sceneNumber+'\\n'+item.prompt+'\\nالحالة: '+item.status).join('\\n\\n');
+   if(status){status.textContent='تم حفظ '+prompts.length+' مشهدًا ومخطط أوصاف الصور داخل المشروع. التوليد الفعلي للصور لم يُشغّل.';status.classList.add('ok');}
+ }
  async function loadLatestStudioFromAccount(){
    const list=await studioApi('/api/video/projects',{method:'GET'});
    const latest=Array.isArray(list.projects)?list.projects[0]:null;
@@ -1857,6 +1880,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(draftStatus){draftStatus.textContent='تم تحميل أحدث مشروع فيديو محفوظ على حسابك.';draftStatus.classList.add('ok');}
  }
  try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');fillStudioDraft(saved);if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
+ document.getElementById('studioSaveStoryboard')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveStoryboard');const status=document.getElementById('studioStoryboardStatus');button.disabled=true;try{await saveStudioStoryboard();}catch(error){if(status)status.textContent=error.message||'تعذر حفظ مخطط المشاهد.';}finally{button.disabled=false;}});
  document.getElementById('studioSaveDraft')?.addEventListener('click',saveStudioDraft);
  document.getElementById('studioSaveServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveServerDraft');button.disabled=true;try{await saveStudioToAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر حفظ المشروع على الحساب.';}finally{button.disabled=false;}});
  document.getElementById('studioLoadServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioLoadServerDraft');button.disabled=true;try{await loadLatestStudioFromAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر تحميل المشاريع.';}finally{button.disabled=false;}});
