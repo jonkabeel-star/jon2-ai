@@ -27,10 +27,11 @@
 <div class="fields">
 <label>عنوان الفيديو<input id="title" maxlength="100" value="فيديو من Jon2"></label>
 <label>مدة كل مشهد بالثواني<input id="seconds" type="number" min="2" max="30" value="5"></label>
-<label>ملف صوت اختياري<input id="audio" type="file" accept="audio/*"></label>
+<label>ملف صوت خارجي اختياري<input id="audio" type="file" accept="audio/*"></label>
 <label>مقاس الفيديو<select id="size"><option value="1280x720">HD — 1280×720</option><option value="1920x1080">Full HD — 1920×1080</option></select></label>
 </div>
-<p class="muted">عند إضافة صوت، يجب أن تكون مدته كافية لتغطية المشاهد. من دون صوت، سيُنشأ فيديو صامت.</p>
+<div class="voice-tools"><button id="generateVoiceBtn" class="secondary" type="button">توليد تعليق صوتي محلي للمشاهد</button><audio id="generatedVoicePlayer" controls hidden></audio></div>
+<p class="muted">يمكنك توليد التعليق بمحرك Jon2/Nabra المحلي على الجهاز، أو اختيار ملف صوت. راجع طول الصوت مقارنة بمدة الفيديو قبل التركيب.</p>
 </section>
 <section class="panel">
 <h2>3. المعاينة والتنفيذ</h2>
@@ -43,7 +44,7 @@
 <section class="notice">
 <strong>حدود هذه المرحلة بوضوح</strong>
 <ul>
-<li>هذا مُصيّر محلي فعلي: يركّب الصور والنصوص والصوت التي تقدمها. المشاهد النصية بطاقات مرئية وليست صورًا مولّدة بالذكاء الاصطناعي. لا ينشئ هذا الإصدار صورًا أو تعليقًا صوتيًا تلقائيًا.</li>
+<li>هذا مُصيّر محلي فعلي: يركّب الصور والنصوص والصوت التي تقدمها. المشاهد النصية بطاقات مرئية وليست صورًا مولّدة بالذكاء الاصطناعي. لا ينشئ هذا الإصدار صورًا تلقائيًا. توليد التعليق الصوتي المحلي متاح بزر مستقل باستخدام محرك Nabra الموجود بالمشروع.</li>
 <li>الناتج يكون WebM أو MP4 حسب دعم المتصفح. تحقق من امتداد الملف قبل استخدامه.</li>
 <li>لا يتم النشر على YouTube تلقائيًا. يلزم لاحقًا تنفيذ OAuth ومراجعة بشرية صريحة قبل الرفع.</li>
 <li>اترك الصفحة مفتوحة حتى يكتمل التسجيل، ولا تقفل الهاتف أثناء التركيب.</li>
