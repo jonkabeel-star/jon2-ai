@@ -25,6 +25,31 @@
   <p id="reviewPlaybackStatus" class="muted">بعد تركيب الفيديو، شاهده بالكامل هنا لتفعيل زر الاعتماد.</p>
   <button id="approveReviewBtn" type="button" disabled>اعتماد الفيديو بعد مشاهدته بالكامل</button>
   <p id="youtubeGateStatus" class="muted">YouTube: محجوب حتى استكمال OAuth والرفع الرسمي. لن يتم النشر تلقائيًا.</p>
+  <div id="youtubeUploadPanel" class="youtube-upload-panel">
+    <h3>رفع الفيديو بعد الاعتماد</h3>
+    <p id="youtubeConnectionStatus" class="muted">جارٍ التحقق من اتصال قناة YouTube...</p>
+    <div class="actions">
+      <button id="connectYoutubeBtn" class="secondary" type="button">ربط قناة YouTube</button>
+      <button id="disconnectYoutubeBtn" class="secondary" type="button" hidden>فصل القناة</button>
+    </div>
+    <label>ملف الفيديو النهائي <input id="youtubeVideoFile" type="file" accept="video/*"></label>
+    <p class="muted">سيستخدم النظام الفيديو الناتج في هذه الصفحة إن كان لا يزال في الذاكرة؛ وإلا اختر الملف الذي حفظته.</p>
+    <label>عنوان YouTube <input id="youtubeTitle" maxlength="100" value="فيديو من Jon2"></label>
+    <label>الوصف <textarea id="youtubeDescription" rows="3" maxlength="5000"></textarea></label>
+    <label>الوسوم — افصل بينها بفواصل <input id="youtubeTags" maxlength="600" placeholder="قصة عربية, Jon2"></label>
+    <label>الخصوصية
+      <select id="youtubePrivacy">
+        <option value="private">خاص — Private</option>
+        <option value="unlisted">غير مدرج — Unlisted</option>
+        <option value="public">عام — Public</option>
+      </select>
+    </label>
+    <label class="checkline"><input id="youtubeMadeForKids" type="checkbox"> الفيديو مخصص للأطفال</label>
+    <button id="uploadYoutubeBtn" type="button" disabled>رفع الفيديو إلى YouTube</button>
+    <progress id="youtubeUploadProgress" max="100" value="0"></progress>
+    <p id="youtubeUploadStatus" role="status" aria-live="polite" class="muted"></p>
+    <a id="youtubeVideoLink" hidden target="_blank" rel="noopener noreferrer">فتح الفيديو على YouTube</a>
+  </div>
 </section>
 <section class="panel">
 <h2>1. جهّز المشاهد</h2>
