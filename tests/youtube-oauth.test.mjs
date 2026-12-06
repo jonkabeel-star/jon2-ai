@@ -152,7 +152,7 @@ test("OAuth connect and upload routes are owner-protected", () => {
   assert.match(disconnect, /requireOwner\(request, env, true\)/);
   assert.match(disconnect, /oauth2\.googleapis\.com\/revoke/);
   assert.match(disconnect, /UPDATE jon2_youtube_upload_sessions SET status = 'expired'/);
-  assert.match(chunk, /requireOwner\(request, env, true\)/);
+  assert.match(chunk, /requireOwnerBinaryWrite\(request, env\)/);
   assert.match(chunk, /MAX_CHUNK_BYTES/);
   assert.match(chunk, /Content-Range/);
   assert.match(uploadStatus, /requireOwner\(request, env, true\)/);
