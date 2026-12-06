@@ -703,6 +703,9 @@ html, body, #assistant, #assistant * {
    <label>ملف الصوت<input id="studioAudio" type="file" accept="audio/*"></label>
    <label>الفيديو النهائي<input id="studioVideo" type="file" accept="video/*"></label>
    <label>الصورة المصغرة<input id="studioThumb" type="file" accept="image/*"></label>
+   <label class="creator-label" for="studioBackgroundMusic">موسيقى خلفية اختيارية (ملف محلي)</label>
+   <input id="studioBackgroundMusic" type="file" accept="audio/*">
+   <div class="creator-help">يمكن إضافة موسيقى من جهازك؛ يتم خفض مستواها تلقائيًا حتى يظل التعليق الصوتي أوضح.</div>
    <div class="creator-actions"><button class="creator-btn primary" type="button" id="studioRenderLocalVideo">تركيب فيديو محلي من المشاهد</button></div>
    <div class="creator-status info" id="studioRenderStatus" role="status" aria-live="polite">اختر صورة لكل مشهد، وأنشئ تعليق المشاهد أولًا. التركيب يتم على جهازك ولا يرفع الملفات.</div>
    <video id="studioRenderedPreview" controls playsinline style="display:none;width:100%;margin-top:12px"></video>
@@ -1970,7 +1973,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    const plannedSceneMs=durations.reduce((sum,value)=>sum+value*1000,0);
    if(plannedSceneMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
    button.disabled=true;
-   let canvasStream=null,audioContext=null,recorder=null,raf=0,source=null;
+   let canvasStream=null,audioContext=null,recorder=null,raf=0,source=null,musicSource=null,musicGain=null;
    const imageUrls=[],chunks=[];
    try{
      if(status)status.textContent='جارٍ تجهيز صور المشاهد…';
@@ -1999,6 +2002,19 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
      const audioDurationMs=Number.isFinite(audioElement.duration)?audioElement.duration*1000:0;
      const sceneDurationMs=durations.reduce((sum,value)=>sum+value*1000,0);
      const totalMs=Math.max(sceneDurationMs,audioDurationMs);
+     const musicFile=document.getElementById('studioBackgroundMusic')?.files?.[0]||null;
+     if(musicFile){
+       if(!musicFile.type.startsWith('audio/'))throw new Error('ملف الموسيقى الخلفية يجب أن يكون ملفًا صوتيًا.');
+       const musicBytes=await musicFile.arrayBuffer();
+       const musicBuffer=await audioContext.decodeAudioData(musicBytes.slice(0));
+       musicSource=audioContext.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;
+       musicGain=audioContext.createGain();musicGain.gain.setValueAtTime(0,audioContext.currentTime);
+       musicGain.gain.linearRampToValueAtTime(0.12,audioContext.currentTime+Math.min(1.5,totalMs/2000));
+       const fadeOutAt=audioContext.currentTime+Math.max(0,totalMs/1000-1.5);
+       musicGain.gain.setValueAtTime(0.12,fadeOutAt);
+       musicGain.gain.linearRampToValueAtTime(0,fadeOutAt+1.5);
+       musicSource.connect(musicGain);musicGain.connect(audioDestination);musicSource.start();
+     }
      if(totalMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
      const transitionMs=650;
      const startedAt=performance.now();
@@ -2065,6 +2081,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    }finally{
      if(raf)cancelAnimationFrame(raf);
      if(recorder&&recorder.state==='recording')recorder.stop();
+     if(musicSource){try{musicSource.stop();musicSource.disconnect();}catch(e){}}
      if(source){try{source.disconnect();}catch(e){}}
      if(audioContext){try{await audioContext.close();}catch(e){}}
      imageUrls.forEach(url=>URL.revokeObjectURL(url));
