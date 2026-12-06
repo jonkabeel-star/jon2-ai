@@ -1,5 +1,5 @@
 import {
-  json, requireOwner, requireVideoDb, OWNER_ID, getUploadSession,
+  json, requireOwnerBinaryWrite, requireVideoDb, OWNER_ID, getUploadSession,
   getUploadUrl, getUploadAccessToken, completeUploadSession, expireUploadSession
 } from "./_shared.js";
 
@@ -7,7 +7,7 @@ const MAX_CHUNK_BYTES = 8 * 1024 * 1024;
 const CHUNK_ALIGNMENT = 256 * 1024;
 
 export async function onRequestPut({ request, env }) {
-  const denied = await requireOwner(request, env, true);
+  const denied = await requireOwnerBinaryWrite(request, env);
   if (denied) return denied;
   const unavailable = requireVideoDb(env);
   if (unavailable) return unavailable;
