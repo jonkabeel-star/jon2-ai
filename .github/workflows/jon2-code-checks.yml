@@ -11,6 +11,8 @@ on:
       - "migrations/**"
       - "automation-studio.*"
       - "automation-graph.js"
+      - "local-video-renderer.*"
+      - "local-video-renderer-core.js"
       - "docs/**"
       - "render.yaml"
       - "wrangler.toml"
@@ -71,6 +73,10 @@ jobs:
         run: node --experimental-default-type=module --check automation-studio.js && node --experimental-default-type=module --check automation-graph.js
       - name: Test Automation Studio graph validation
         run: npm run test:automation
+      - name: Check local renderer JavaScript syntax
+        run: node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
+      - name: Test offline local video renderer planning
+        run: npm run test:local-renderer
       - name: Test Safari native runtime parity
         run: node --test tests/test_safari_runtime.mjs
       - name: Test Safari transformer generation edge cases
