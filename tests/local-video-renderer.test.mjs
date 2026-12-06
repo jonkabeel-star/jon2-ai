@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRenderPlan, fitImage, chooseRecordingMimeType } from "../local-video-renderer-core.js";
@@ -40,4 +43,15 @@ test("selects the first browser-supported recording format", () => {
   assert.equal(chooseRecordingMimeType(type => type === "video/webm"), "video/webm");
   assert.equal(chooseRecordingMimeType(type => type === "video/mp4"), "video/mp4");
   assert.throws(() => chooseRecordingMimeType(() => false), /لا يدعم تسجيل الفيديو/);
+});
+
+test("renderer page provides every required script and scene input control", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const html = readFileSync(resolve(root, "local-video-renderer.html"), "utf8");
+  const script = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
+  for (const id of ["sceneText", "images", "title", "seconds", "audio", "size", "preview", "previewBtn", "renderBtn", "progress", "status", "download"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "Missing HTML control: " + id);
+    if (id !== "sceneText" && id !== "images") assert.ok(script.includes('$("#' + id + '")') || script.includes('$("' + id + '")'), "Renderer does not reference control: " + id);
+  }
+  assert.match(html, /local-video-renderer\.js/);
 });
