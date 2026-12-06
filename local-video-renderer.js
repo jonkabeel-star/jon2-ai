@@ -332,7 +332,12 @@ async function renderVideo() {
       audioBuffer = await audioContext.decodeAudioData(await selectedAudio.arrayBuffer());
       if (audioBuffer.duration + 0.5 < plan.durationSeconds) {
         await audioContext.close();
-        setStatus("مدة ملف الصوت أقصر من مدة الفيديو المخططة.");
+        setStatus("مدة الصوت أقصر من الفيديو. قلّل مدة المشهد أو أضف مشاهد/صوتًا أطول.");
+        return;
+      }
+      if (audioBuffer.duration > plan.durationSeconds + 1.0) {
+        await audioContext.close();
+        setStatus("مدة الصوت أطول من الفيديو. زِد مدة المشهد أو قسّم التعليق إلى مشاهد أكثر حتى لا يُقص آخره.");
         return;
       }
       if (audioContext.state === "suspended") await audioContext.resume();
