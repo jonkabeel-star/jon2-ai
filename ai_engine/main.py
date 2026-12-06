@@ -12,6 +12,7 @@ from chat_engine import generate_reply, load_runtime, model_is_ready
 from knowledge_engine import looks_like_fact_question
 from knowledge_search import search_knowledge, answer_from_sources
 import chat_memory
+from local_language_engine import engine_configured, engine_status, generate_local_reply
 from compute.routes import router as compute_router
 from model_profiles import PROFILES, describe_profile, list_profiles
 from answer_quality import validate_generated_answer
@@ -96,7 +97,7 @@ def home():
     return {
         "project": "Jon2 AI",
         "status": "api_online",
-        "model": "Jon2 Original Transformer",
+        "model": "Jon2 language engine",
         "memory": "SQLite persistent conversation memory",
         "health": "/api/health",
         "docs": "/docs",
@@ -124,8 +125,24 @@ def _quality_review_passed() -> bool:
     return os.getenv("JON2_QUALITY_REVIEW_PASSED", "false").strip().lower() == "true"
 
 
+def _selected_engine() -> str:
+    selected = os.getenv("JON2_LANGUAGE_ENGINE", "jon2_original").strip().lower()
+    return selected if selected in {"jon2_original", "local_openai_compatible"} else "jon2_original"
+
+
+def _local_engine_release_ready() -> bool:
+    return (
+        engine_configured()
+        and os.getenv("JON2_LOCAL_LLM_INFERENCE_TESTED", "false").lower() == "true"
+        and os.getenv("JON2_LOCAL_LLM_QUALITY_REVIEW_PASSED", "false").lower() == "true"
+        and os.getenv("JON2_LOCAL_LLM_RELEASE_APPROVED", "false").lower() == "true"
+    )
+
+
 def _public_release_ready() -> bool:
-    """Single fail-closed gate shared by health and every chat route."""
+    """Fail closed independently for the original and optional local engines."""
+    if _selected_engine() == "local_openai_compatible":
+        return _local_engine_release_ready()
     return (
         _chat_release_approved()
         and _checkpoint_configured()
@@ -142,23 +159,43 @@ def liveness():
 
 @app.get("/api/health")
 def health():
-    loaded = model_is_ready()
+    selected_engine = _selected_engine()
+    loaded = model_is_ready() if selected_engine == "jon2_original" else None
     checkpoint_available = _checkpoint_configured()
-    release_approved = _chat_release_approved()
-    inference_tested = _inference_tested()
-    quality_review_passed = _quality_review_passed()
-    chat_enabled = (
-        release_approved and loaded and checkpoint_available
-        and inference_tested and quality_review_passed
+    local_status = engine_status() if selected_engine == "local_openai_compatible" else None
+    release_approved = (
+        os.getenv("JON2_LOCAL_LLM_RELEASE_APPROVED", "false").lower() == "true"
+        if selected_engine == "local_openai_compatible"
+        else _chat_release_approved()
     )
-    model_status = (
-        "checkpoint_missing" if not checkpoint_available
-        else "checkpoint_available" if not loaded
-        else "inference_not_tested" if not inference_tested
-        else "human_quality_review_pending" if not quality_review_passed
-        else "release_blocked" if not release_approved
-        else "ready"
+    inference_tested = (
+        os.getenv("JON2_LOCAL_LLM_INFERENCE_TESTED", "false").lower() == "true"
+        if selected_engine == "local_openai_compatible"
+        else _inference_tested()
     )
+    quality_review_passed = (
+        os.getenv("JON2_LOCAL_LLM_QUALITY_REVIEW_PASSED", "false").lower() == "true"
+        if selected_engine == "local_openai_compatible"
+        else _quality_review_passed()
+    )
+    chat_enabled = _public_release_ready()
+    if selected_engine == "local_openai_compatible":
+        model_status = (
+            "local_engine_not_configured" if not engine_configured()
+            else "inference_not_tested" if not inference_tested
+            else "human_quality_review_pending" if not quality_review_passed
+            else "release_blocked" if not release_approved
+            else "ready"
+        )
+    else:
+        model_status = (
+            "checkpoint_missing" if not checkpoint_available
+            else "checkpoint_available" if not loaded
+            else "inference_not_tested" if not inference_tested
+            else "human_quality_review_pending" if not quality_review_passed
+            else "release_blocked" if not release_approved
+            else "ready"
+        )
     checkpoint_path = os.getenv(
         "JON2_CHECKPOINT",
         os.path.join(os.path.dirname(__file__), "checkpoints", "jon2-small.pt"),
@@ -169,9 +206,11 @@ def health():
         "project": "Jon2 AI",
         "status": "online",
         "api_version": app.version,
-        "model": "Jon2 Original Transformer",
+        "model": "Jon2 Original Transformer" if selected_engine == "jon2_original" else os.getenv("JON2_LOCAL_LLM_MODEL", "local model"),
         "model_loaded": loaded,
-        "model_type": "jon2_original",
+        "model_type": selected_engine,
+        "selected_language_engine": selected_engine,
+        "local_engine": local_status,
         "inference_tested": inference_tested,
         "quality_review_passed": quality_review_passed,
         "checkpoint_configured": checkpoint_available,
@@ -182,7 +221,7 @@ def health():
         "chat_ready": chat_enabled,
         "release_approved": release_approved,
         "model_status": model_status,
-        "chat_requires_model_checkpoint": True,
+        "chat_requires_model_checkpoint": selected_engine == "jon2_original",
         "conversation_memory": "sqlite",
         "knowledge_retrieval": "multi_source_searxng_wikipedia_gdelt_crossref_openalex_europepmc",
         "search_server_configured": bool(os.getenv("JON2_SEARXNG_URL", "").strip()),
@@ -205,7 +244,7 @@ def runtime_v1_health():
         "status": "ready" if model_ready else "online",
         "api_ready": len(os.getenv("JON2_RUNTIME_TOKEN", "")) >= 32,
         "model_ready": model_ready,
-        "model_type": "jon2_original",
+        "model_type": snapshot["model_type"],
         "inference_tested": bool(snapshot["inference_tested"]),
         "quality_review_passed": bool(snapshot["quality_review_passed"]),
         "model_status": snapshot["model_status"],
@@ -411,8 +450,12 @@ def chat(request: ChatRequest):
                     for item in retrieved["results"][:2]
                 )
 
-        # The original Jon2 checkpoint is the only source of the generated answer.
-        reply = generate_reply(message, history, memories, knowledge_context=knowledge_context)
+        # The selected engine generates the answer; Jon2 still owns identity,
+        # conversation memory, retrieval, release gates, and quality checks.
+        if _selected_engine() == "local_openai_compatible":
+            reply = generate_local_reply(message, history, memories, knowledge_context)
+        else:
+            reply = generate_reply(message, history, memories, knowledge_context=knowledge_context)
         if not isinstance(reply, str) or not reply.strip():
             raise RuntimeError("empty original-model output")
         # Reject obviously corrupted, non-Arabic, or looping generations before
@@ -429,7 +472,7 @@ def chat(request: ChatRequest):
             "reply": reply,
             "memory_used": bool(memories),
             "session_id": request.session_id,
-            "response_mode": "jon2_original_model_with_source_retrieval",
+            "response_mode": f"{_selected_engine()}_with_jon2_memory_and_source_retrieval",
             "knowledge_sources": knowledge_sources,
         }
     except Exception as error:
