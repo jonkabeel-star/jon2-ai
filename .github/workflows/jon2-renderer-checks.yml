@@ -1,0 +1,37 @@
+name: Jon2 Local Renderer Checks
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "local-video-renderer.html"
+      - "local-video-renderer.js"
+      - "local-video-renderer-core.js"
+      - "local-video-renderer.css"
+      - "tests/local-video-renderer.test.mjs"
+      - ".github/workflows/jon2-renderer-checks.yml"
+  pull_request:
+    paths:
+      - "local-video-renderer.html"
+      - "local-video-renderer.js"
+      - "local-video-renderer-core.js"
+      - "local-video-renderer.css"
+      - "tests/local-video-renderer.test.mjs"
+      - ".github/workflows/jon2-renderer-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  renderer-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check renderer module syntax
+        run: node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
+      - name: Test render plan and HTML integration
+        run: node --experimental-default-type=module --test tests/local-video-renderer.test.mjs
