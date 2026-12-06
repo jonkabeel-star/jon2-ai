@@ -27,6 +27,9 @@ export async function onRequestPost({ request, env }) {
       "DELETE FROM jon2_youtube_connections WHERE owner_id = ?"
     ).bind(OWNER_ID).run();
     await env.JON2_VIDEO_DB.prepare(
+      "UPDATE jon2_youtube_upload_sessions SET status = 'expired', upload_url_iv = NULL, upload_url_ciphertext = NULL, access_token_iv = NULL, access_token_ciphertext = NULL, access_token_expires_at = NULL, updated_at = ? WHERE owner_id = ? AND status = 'uploading'"
+    ).bind(new Date().toISOString(), OWNER_ID).run();
+    await env.JON2_VIDEO_DB.prepare(
       "DELETE FROM jon2_youtube_oauth_states WHERE owner_id = ?"
     ).bind(OWNER_ID).run();
     return json(200, { disconnected: true, googleGrantRevoked });
