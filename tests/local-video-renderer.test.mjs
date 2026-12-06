@@ -5,17 +5,24 @@ import { createRenderPlan, fitImage, chooseRecordingMimeType } from "../local-vi
 test("creates a bounded local render plan without network upload", () => {
   const plan = createRenderPlan({ sceneCount: 3, secondsPerScene: 5, width: 1280, height: 720, title: "رحلة" });
   assert.equal(plan.durationSeconds, 15);
+  assert.equal(plan.sceneCount, 3);
   assert.equal(plan.output, "browser_recording");
   assert.equal(plan.networkUpload, false);
 });
 
 test("rejects empty, oversized and invalid duration projects", () => {
-  assert.throws(() => createRenderPlan({ sceneCount: 0, secondsPerScene: 5, width: 1280, height: 720 }), /60 صورة/);
-  assert.throws(() => createRenderPlan({ sceneCount: 61, secondsPerScene: 5, width: 1280, height: 720 }), /60 صورة/);
+  assert.throws(() => createRenderPlan({ sceneCount: 0, secondsPerScene: 5, width: 1280, height: 720 }), /60 مشهدًا/);
+  assert.throws(() => createRenderPlan({ sceneCount: 61, secondsPerScene: 5, width: 1280, height: 720 }), /60 مشهدًا/);
   assert.throws(() => createRenderPlan({ sceneCount: 2, secondsPerScene: 1, width: 1280, height: 720 }), /ثانيتين/);
 });
 
-test("supports text-only and mixed image-caption scene plans", () => {\n  const textOnly = createRenderPlan({ sceneCount: 4, secondsPerScene: 4, width: 1280, height: 720 });\n  assert.equal(textOnly.durationSeconds, 16);\n  assert.equal(textOnly.sceneCount, 4);\n});\n\ntest("accepts only supported output dimensions", () => {
+test("supports text-only and mixed image-caption scene plans", () => {
+  const textOnly = createRenderPlan({ sceneCount: 4, secondsPerScene: 4, width: 1280, height: 720 });
+  assert.equal(textOnly.durationSeconds, 16);
+  assert.equal(textOnly.sceneCount, 4);
+});
+
+test("accepts only supported output dimensions", () => {
   assert.throws(() => createRenderPlan({ sceneCount: 1, secondsPerScene: 5, width: 640, height: 480 }), /مقاس الفيديو/);
 });
 
