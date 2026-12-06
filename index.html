@@ -1908,10 +1908,10 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
        sampleRate=part.sampleRate;parts.push(part);
      }
      const merged=combinePcm16Wavs(parts,sampleRate);
-     if(studioNarrationUrl)URL.revokeObjectURL(studioNarrationUrl);
-     studioNarrationUrl=URL.createObjectURL(merged);
-     if(audio){audio.src=studioNarrationUrl;audio.load();}
-     if(download){download.href=studioNarrationUrl;download.hidden=false;}
+     if(studioSceneNarrationUrl)URL.revokeObjectURL(studioSceneNarrationUrl);
+     studioSceneNarrationUrl=URL.createObjectURL(merged);
+     if(audio){audio.src=studioSceneNarrationUrl;audio.load();}
+     if(download){download.href=studioSceneNarrationUrl;download.hidden=false;}
      if(status)status.textContent='اكتمل دمج '+parts.length+' مقطعًا صوتيًا بالترتيب في WAV واحد. الملف محلي على جهازك.';
    }finally{button.disabled=false;}
  }
@@ -1947,9 +1947,12 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
      studioGenre:payload.genre||'',
      studioAudience:payload.audience||'',
      studioDuration:String(payload.durationSeconds||180),
-     studioLanguage:payload.language||'ar-EG'
+     studioLanguage:payload.language||'ar-EG',
+     studioStoryboardJson:payload.storyboard?JSON.stringify(payload.storyboard,null,2):''
    };
    fillStudioDraft(mapped);
+   if(payload.storyboard)renderSceneTimeline(payload.storyboard);
+   const promptOutput=document.getElementById('studioPromptPack');if(promptOutput&&Array.isArray(payload.promptPack))promptOutput.value=payload.promptPack.map(item=>'المشهد '+item.sceneNumber+'\\n'+item.prompt+'\\nالحالة: '+item.status).join('\\n\\n');
    try{localStorage.setItem(serverProjectKey,latest.id);localStorage.setItem(studioKey,JSON.stringify(collectStudioDraft()));}catch(e){}
    if(draftStatus){draftStatus.textContent='تم تحميل أحدث مشروع فيديو محفوظ على حسابك.';draftStatus.classList.add('ok');}
  }
@@ -1957,6 +1960,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  document.getElementById('studioBuildSceneNarration')?.addEventListener('click',async()=>{const status=document.getElementById('studioSceneNarrationStatus');try{await generateSceneNarration();}catch(error){if(status)status.textContent=error.message||'تعذر توليد صوت المشاهد.';}});
  document.getElementById('studioSaveStoryboard')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveStoryboard');const status=document.getElementById('studioStoryboardStatus');button.disabled=true;try{await saveStudioStoryboard();}catch(error){if(status)status.textContent=error.message||'تعذر حفظ مخطط المشاهد.';}finally{button.disabled=false;}});
  let studioNarrationUrl='';
+ let studioSceneNarrationUrl='';
  document.getElementById('studioGenerateNarration')?.addEventListener('click',async()=>{
    const button=document.getElementById('studioGenerateNarration');
    const status=document.getElementById('studioNarrationStatus');
