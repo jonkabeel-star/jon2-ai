@@ -184,7 +184,7 @@ async function uploadYoutubeResumable(sessionId, file, onProgress) {
       const completed = parseUploadedVideo(response);
       if (completed) return completed;
       const serverOffset = nextUploadedByte(response.range);
-      const nextOffset = serverOffset === null ? end + 1 : serverOffset;
+      const nextOffset = serverOffset === null ? offset : serverOffset;
       if (nextOffset <= offset) {
         retries += 1;
         await new Promise(resolve => setTimeout(resolve, Math.min(1000 * (2 ** (retries - 1)), 8000)));
