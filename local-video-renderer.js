@@ -7,7 +7,7 @@ const context = canvas.getContext("2d", { alpha: false });
 const setStatus = message => { $("status").textContent = message; };
 const revoke = url => { if (url) URL.revokeObjectURL(url); };
 
-function drawCover(image, title, sceneIndex, total) {
+function drawCover(image, title, caption, sceneIndex, total) {
   const w = canvas.width, h = canvas.height;
   const crop = fitImage(image.naturalWidth || image.width, image.naturalHeight || image.height, w, h);
   context.fillStyle = "#05080e";
@@ -34,7 +34,7 @@ function drawCover(image, title, sceneIndex, total) {
   context.fillText((sceneIndex + 1) + " / " + total, w * .055, h - h * .075);
 }
 
-function loadImage(file) {
+function sceneCaptions() {\n  return $("sceneText").value.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean).slice(0, 60);\n}\n\nfunction sceneCount() {\n  return Math.max(state.files.length, sceneCaptions().length);\n}\n\nfunction drawTextScene(title, caption, sceneIndex, total) {\n  const w = canvas.width, h = canvas.height;\n  const gradient = context.createLinearGradient(0, 0, w, h);\n  gradient.addColorStop(0, "#182b4b");\n  gradient.addColorStop(.55, "#27365d");\n  gradient.addColorStop(1, "#101827");\n  context.fillStyle = gradient;\n  context.fillRect(0, 0, w, h);\n  context.fillStyle = "#5de5dc";\n  context.fillRect(w * .08, h * .18, w * .10, Math.max(4, h * .008));\n  context.direction = "rtl";\n  context.textAlign = "right";\n  context.shadowColor = "#000";\n  context.shadowBlur = 10;\n  context.fillStyle = "#fff";\n  context.font = "bold " + Math.round(w * .045) + "px Arial";\n  context.fillText(title, w * .90, h * .34, w * .82);\n  context.font = "bold " + Math.round(w * .033) + "px Arial";\n  const words = (caption || " ").split(/\\s+/);\n  const lines = [];\n  let line = "";\n  for (const word of words) {\n    const candidate = line ? line + " " + word : word;\n    if (context.measureText(candidate).width > w * .82 && line) { lines.push(line); line = word; }\n    else line = candidate;\n  }\n  if (line) lines.push(line);\n  lines.slice(0, 6).forEach((value, index) => context.fillText(value, w * .90, h * .48 + index * h * .065, w * .82));\n  context.shadowBlur = 0;\n  context.fillStyle = "#5de5dc";\n  context.fillRect(w * .055, h - h * .055, w * .89 * ((sceneIndex + 1) / total), Math.max(4, h * .006));\n  context.direction = "ltr";\n  context.textAlign = "left";\n  context.font = Math.round(w * .014) + "px Arial";\n  context.fillStyle = "#fff";\n  context.fillText((sceneIndex + 1) + " / " + total, w * .055, h - h * .075);\n}\n\nfunction drawScene(index, title, total) {\n  const captions = sceneCaptions();\n  const caption = captions[index] || "";\n  if (state.files[index]) drawCover(state.files[index].image, title, caption, index, total);\n  else drawTextScene(title, caption, index, total);\n}\n\nfunction loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const image = new Image();
@@ -76,7 +76,7 @@ function renderImageList() {
 }
 
 function updateControls() {
-  const ready = state.files.length > 0 && !state.busy;
+  const ready = sceneCount() > 0 && sceneCount() <= 60 && !state.busy;
   $("renderBtn").disabled = !ready;
   $("previewBtn").disabled = !ready;
 }
@@ -109,7 +109,7 @@ function selectedSize() {
 }
 
 async function renderVideo() {
-  if (state.busy || !state.files.length) return;
+  if (state.busy || !sceneCount()) return;
   let plan;
   try {
     const { width, height } = selectedSize();
@@ -187,7 +187,7 @@ async function renderVideo() {
     for (let i = 0; i < state.files.length; i++) {
       drawCover(state.files[i].image, plan.title, i, state.files.length);
       const sceneStart = performance.now();
-      while (performance.now() - sceneStart < plan.secondsPerImage * 1000) {
+      while (performance.now() - sceneStart < plan.secondsPerScene * 1000) {
         const elapsed = performance.now() - startTime;
         $("progress").value = Math.min(99, Math.round(elapsed / totalMs * 100));
         await new Promise(resolve => requestAnimationFrame(resolve));
@@ -219,7 +219,7 @@ async function renderVideo() {
 }
 
 $("images").addEventListener("change", event => addImages(event.target.files));
-$("size").addEventListener("change", previewFirst);
+$("size").addEventListener("change", previewFirst);\n$("sceneText").addEventListener("input", () => { updateControls(); previewFirst(); });
 $("title").addEventListener("input", previewFirst);
 $("previewBtn").addEventListener("click", previewFirst);
 $("renderBtn").addEventListener("click", renderVideo);
