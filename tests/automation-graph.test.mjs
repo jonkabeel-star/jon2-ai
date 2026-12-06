@@ -136,7 +136,7 @@ test("Automation Studio hands off scenes to the renderer using the shared local 
   assert.match(studioJs, /scenes.length > 60/);
   assert.match(studioJs, /jon2_local_renderer_handoff_v1/);
   assert.match(rendererJs, /jon2_local_renderer_handoff_v1/);
-  assert.match(rendererJs, /applyWorkflowHandoff\(\);\s*updateControls\(\);/);
+  assert.match(rendererJs, /applyWorkflowHandoff\(\);\s*updateScheduleControls\(\);\s*updateControls\(\);/);
 });
 
 test("one-click sample workflow validates and hands off Arabic scenes", () => {
