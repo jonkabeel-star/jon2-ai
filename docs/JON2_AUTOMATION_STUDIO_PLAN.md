@@ -5,7 +5,8 @@
 - Add, move, configure, connect, and delete workflow nodes.
 - Local draft persistence and JSON import/export.
 - Structural validation for missing trigger, invalid endpoints, duplicate edges, self-loops, and cycles.
-- Offline preview computes a topological execution plan but never runs nodes or calls external services.\n- Browser-local renderer records real MP4/WebM media from user-selected images and optional audio. It also supports text-only scene cards and captions; it does not generate AI media or narration.
+- Offline preview computes a topological execution plan but never runs nodes or calls external services.
+- Browser-local renderer records real MP4/WebM media from user-selected images and optional audio. It also supports text-only scene cards and captions; it does not generate AI media or narration.
 
 ## Phase 2: durable workflow storage (API and migration implemented; Preview not yet configured/verified)
 - Add owner-scoped workflow definitions to the existing Preview D1 database through `JON2_VIDEO_DB`.
@@ -22,7 +23,8 @@
 - Use a queue/background runtime for long renders; never run long video jobs inside a Pages request.
 
 ## Phase 4: video pipeline
-- Connect idea/script/scene/voice/render/review nodes to existing Video Studio services.
+- Browser-local rendering is implemented for supplied images/audio and text-only scene cards; target-device recording compatibility still needs a real iPhone Safari test.
+- Next, connect idea/script/scene/voice/render/review nodes to existing Video Studio services and the local Nabra voice runtime where its browser interface permits it.
 - Store generated media in private object storage with owner-scoped access.
 - Keep human approval before upload by default.
 
