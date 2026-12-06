@@ -1,6 +1,6 @@
-# Jon2 private Safari bundle delivery (owner-session preview)
+# Jon2 private Safari bundle delivery (owner-session, existing KV)
 
-This isolated branch replaces Cloudflare Access JWT verification with a Jon2 owner sign-in session. It is not enabled on production.
+This isolated alternative branch keeps the owner-only signed session and private model delivery, but removes the mandatory D1 rate-limit binding and migration. It is not enabled on production.
 
 ## Routes
 
@@ -11,40 +11,37 @@ This isolated branch replaces Cloudflare Access JWT verification with a Jon2 own
 
 ## Preview-only Pages configuration
 
-Add these as encrypted **Secrets** in the Pages project's Preview environment only:
+Required encrypted Preview secrets:
+- `JON2_OWNER_PASSWORD`: unique random password of at least 16 characters.
+- `JON2_SESSION_SECRET`: separate cryptographically random secret of at least 32 characters.
+- `JON2_BLOB_READ_TOKEN`: private Blob read token.
 
-- `JON2_OWNER_PASSWORD`: a unique, randomly generated password of at least 16 characters. Do not reuse an account password.
-- `JON2_SESSION_SECRET`: a separate cryptographically random secret of at least 32 characters.
-- `JON2_BLOB_READ_TOKEN`: private Vercel Blob read token.
-
-Add these as Preview environment **Variables** only, after the actual export and upload have been independently verified:
-
+Required Preview variables (only after the exported bundle is verified):
 - `JON2_BLOB_STORE_ID`
-- `JON2_BLOB_PREFIX`
 - `JON2_SAFARI_WEIGHTS_SHA256`
 - `JON2_SAFARI_WEIGHTS_BYTES`
+- `JON2_BLOB_PREFIX` only if the assets are stored under a prefix.
 
-Never put secrets in GitHub, source files, browser storage, or chat messages. Do not send the secrets to the assistant.
+The Pages Preview project must already have the existing KV namespace bound as `JON2_MEMORY`. This branch does not create a database, add a D1 binding, or require a D1 migration. Do not point it at a production-only namespace. Never put secrets in GitHub, source files, browser storage, or chat messages.
 
-## Durable login rate limit
+## Login throttling trade-off
 
-- Preview uses the Pages D1 binding `JON2_LOGIN_LIMITS_PREVIEW`, which takes precedence when present. Production continues using the existing `JON2_LOGIN_LIMITS` binding. For this project, reuse the already-created Preview D1 database `jon2-flow-preview-db`: add `JON2_LOGIN_LIMITS_PREVIEW` as a second binding name pointing to that same existing database already used by `JON2_VIDEO_DB`. Do not create another database and do not point either Preview binding at the production API-key database. Keep this alias scoped to Preview only.
-- Allows at most 5 login attempts per client IP per fixed 15-minute window; further attempts receive HTTP 429 and a `Retry-After` header.
-- The IP is never stored. A keyed HMAC digest of IP + time window is the D1 key.
-- The limiter fails closed with HTTP 503 if D1, the IP header, or the migration is unavailable. It does not silently fall back to unprotected login.
-- Apply `cloudflare/migrations/0002_owner_login_rate_limits.sql` to the existing `jon2-flow-preview-db` database before enabling Preview login; it adds a separate rate-limit table alongside the video-project table. Keep the production API-key D1 database and its `JON2_DB` binding untouched.
+- Login attempts use the existing `JON2_MEMORY` KV namespace, with a 15-minute bucket and a limit of 5 attempts per IP bucket.
+- Raw IP addresses are not stored; the bucket key is an HMAC digest using the session secret.
+- KV read/modify/write is not atomic and KV is eventually consistent. This is best-effort throttling, not a strict distributed rate limiter. Concurrent requests may exceed the nominal limit.
+- The route fails closed with HTTP 503 if the KV binding or client IP header is unavailable. It does not silently allow unprotected login.
+- For stronger protection later, add Cloudflare Turnstile or a genuinely atomic rate limiter. No new paid service is required for Turnstile, but it requires site/secret keys.
 
 ## Security behavior
 
 - Session cookie is HMAC-SHA256 signed, expires after 8 hours, and uses HttpOnly, Secure, SameSite=Strict.
-- Login requires same-origin POST and JSON; passwords are compared without early-exit string comparison.
-- All auth and asset responses are private/no-store. The owner session is required for each asset request.
-- Only `manifest.json` and `weights.bin` are addressable. The original checkpoint SHA is pinned in source, and the Safari weights are checked against configured SHA-256 and exact byte length.
+- Login requires same-origin POST and JSON; password comparison avoids early-exit string comparison.
+- All auth and asset responses are private/no-store. The owner session is required for each private asset request.
+- Only `manifest.json` and `weights.bin` are addressable. The original checkpoint SHA is pinned, and Safari weights are checked against configured SHA-256 and exact byte length.
 - The private Blob token is used only server-side and upstream redirects are rejected.
 
-## Important limitations before any production use
+## Not yet verified
 
-- The actual Safari export, manifest, weights SHA-256, byte length, Blob path, and upload have not been verified in this change.
-- Pages Preview secrets/variables have not been configured, and live login/session/download requests have not been tested.
-- The browser-side IndexedDB restore and real Jon2 inference have not yet been exercised on Safari.
-- No production deployment, merge, model replacement, or public chat release is part of this branch.
+- The Pages Preview `JON2_MEMORY` binding is not visible through the GitHub repository and must be confirmed in Cloudflare.
+- Preview secrets/variables, live owner login, session cookie, private asset download, Safari IndexedDB restore, and real inference have not been tested by this branch.
+- No production deployment, merge, model replacement, or public chat release is part of this change.
