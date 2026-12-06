@@ -5,6 +5,26 @@ const state = { files: [], busy: false, downloadUrl: null };
 const canvas = $("preview");
 const context = canvas.getContext("2d", { alpha: false });
 const setStatus = message => { $("status").textContent = message; };
+const HANDOFF_KEY = "jon2_local_renderer_handoff_v1";
+
+function applyWorkflowHandoff() {
+  try {
+    const raw = localStorage.getItem(HANDOFF_KEY);
+    if (!raw) return;
+    const handoff = JSON.parse(raw);
+    if (handoff?.version !== 1 || !Array.isArray(handoff.scenes) ||
+        handoff.scenes.length < 1 || handoff.scenes.length > 60 ||
+        handoff.scenes.some(scene => typeof scene !== "string" || !scene.trim() || scene.length > 1200)) {
+      throw new Error("بيانات المشاهد المستلمة غير صالحة.");
+    }
+    $("title").value = typeof handoff.title === "string" ? handoff.title.slice(0, 100) : "فيديو من Jon2";
+    $("sceneText").value = handoff.scenes.join("\\n");
+    localStorage.removeItem(HANDOFF_KEY);
+    setStatus("تم استلام " + handoff.scenes.length + " مشهدًا من Automation Studio. راجعها ثم ابدأ التركيب.");
+  } catch (error) {
+    setStatus(error.message || "تعذر استلام مشاهد سير العمل.");
+  }
+}
 const revoke = url => { if (url) URL.revokeObjectURL(url); };
 
 function sceneCaptions() {
