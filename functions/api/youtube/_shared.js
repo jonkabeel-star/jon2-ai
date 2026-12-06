@@ -98,7 +98,7 @@ export function normalizeUploadMetadata(input) {
     throw Object.assign(new Error("النشر العام يتطلب تأكيدًا صريحًا منفصلًا من المالك."), { status: 403 });
   }
   const categoryId = input.categoryId === undefined ? "" : String(input.categoryId);
-  if (categoryId && !/^\\d{1,3}$/.test(categoryId)) {
+  if (categoryId && !/^\d{1,3}$/.test(categoryId)) {
     throw Object.assign(new Error("تصنيف YouTube غير صالح."), { status: 400 });
   }
   return {
