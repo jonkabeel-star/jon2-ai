@@ -66,9 +66,9 @@ function renderRunPanel() {
   updateYoutubeControls();
 }
 
-function updateRunStep(type, status, detail) {
+function updateRunStep(type, status, detail, timestamp) {
   if (!state.localRun) return;
-  transitionLocalRun(state.localRun, type, status, detail);
+  transitionLocalRun(state.localRun, type, status, detail, timestamp);
   saveLocalRun();
 }
 
@@ -252,8 +252,6 @@ async function uploadReviewedVideo() {
     title: $("youtubeTitle").value.trim(),
     description: $("youtubeDescription").value,
     runId: state.localRun.id,
-    reviewApproved: state.localRun.approval.approved === true,
-    reviewApprovedAt: state.localRun.approval.approvedAt,
     tags: $("youtubeTags").value.split(",").map(tag => tag.trim()).filter(Boolean),
     privacyStatus,
     publishAt,
@@ -818,12 +816,27 @@ $("renderedVideoReview").addEventListener("ended", () => {
     : "لم تتم مشاهدة الفيديو بالكامل؛ أعد تشغيله من البداية حتى لا يتم تجاوز أجزاء منه.";
   renderRunPanel();
 });
-$("approveReviewBtn").addEventListener("click", () => {
+$("approveReviewBtn").addEventListener("click", async () => {
   if (!state.localRun || !state.reviewPlaybackCompleted) return;
+  const button = $("approveReviewBtn");
+  button.disabled = true;
   try {
-    updateRunStep("review", "completed", "شاهد المستخدم الفيديو بالكامل ثم اعتمده صراحةً.");
-    setStatus("تم تسجيل موافقة المراجعة البشرية. يمكنك الآن ربط القناة وبدء الرفع يدويًا.");
-  } catch (error) { setStatus(error.message); }
+    const response = await fetch("/api/automation/reviews", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ runId: state.localRun.id })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || typeof data.approvedAt !== "string") {
+      throw new Error(data.error || "تعذر حفظ موافقة المراجعة على الخادم.");
+    }
+    updateRunStep("review", "completed", "شاهد المستخدم الفيديو بالكامل ثم اعتمده صراحةً؛ حُفظ الاعتماد على الخادم.", data.approvedAt);
+    setStatus("تم حفظ موافقة المراجعة على الخادم. يمكنك الآن ربط القناة وبدء الرفع يدويًا.");
+  } catch (error) {
+    button.disabled = false;
+    setStatus(error.message || "تعذر تسجيل موافقة المراجعة.");
+  }
 });
 $("generateVoiceBtn").addEventListener("click", generateLocalNarration);
 $("connectYoutubeBtn").addEventListener("click", () => {
