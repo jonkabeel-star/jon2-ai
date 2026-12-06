@@ -1,4 +1,4 @@
-import { validateWorkflow } from "./automation-graph.js";
+import { validateWorkflow, compileLocalPreviewPlan } from "./automation-graph.js";
 
 const $ = selector => document.querySelector(selector);
 const TYPE_INFO = {
@@ -279,28 +279,19 @@ $("#connectButton").addEventListener("click", () => {
   render();
 });
 $("#validateButton").addEventListener("click", validate);
-$("#previewPlanButton").addEventListener("click", async () => {
+$("#previewPlanButton").addEventListener("click", () => {
   workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
   workflow.description = $("#workflowDescription").value.trim();
-  const check = validateWorkflow(workflow);
-  if (!check.valid) { validate(); alert("أصلح أخطاء المسار أولًا."); return; }
-  setStatus("جارٍ إعداد معاينة ترتيب الخطوات...");
   try {
-    const response = await fetch("/api/automation/plan", {
-      method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(workflow)
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "تعذرت معاينة المسار");
-    const plan = data.plan;
-    const steps = plan.orderedSteps.map(step => step.order + ". " + step.title + " (" + step.type + ")").join("\\n");
-    const warnings = plan.warnings.join("\\n");
-    alert("معاينة فقط — لا يوجد تشغيل فعلي\\n\\n" + steps + "\\n\\n" + warnings);
-    setStatus("اكتملت معاينة الخطة دون تشغيل");
+    const plan = compileLocalPreviewPlan(workflow);
+    const steps = plan.orderedSteps.map(step => step.order + ". " + step.title + " (" + step.type + ")").join("\n");
+    const warnings = plan.warnings.join("\n");
+    alert("معاينة محلية فقط — لا يوجد تشغيل فعلي ولا اتصال بخدمات خارجية\n\n" + steps + "\n\n" + warnings);
+    setStatus("اكتملت المعاينة المحلية دون تسجيل دخول أو تشغيل");
   } catch (error) {
-    setStatus("تعذرت معاينة الخطة");
-    alert(error.message + "\\nتأكد من تسجيل دخول المالك على Preview.");
+    setStatus("المسار يحتاج إلى تعديل");
+    validate();
+    alert(error.message || "تعذرت معاينة المسار.");
   }
 });
 $("#saveButton").addEventListener("click", saveLocal);
