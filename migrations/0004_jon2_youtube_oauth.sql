@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS jon2_youtube_upload_sessions (
   file_size INTEGER NOT NULL,
   mime_type TEXT NOT NULL,
   privacy_status TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  review_approved_at TEXT NOT NULL,
   publish_at TEXT,
   status TEXT NOT NULL CHECK (status IN ('uploading', 'completed', 'expired')),
   video_id TEXT,
