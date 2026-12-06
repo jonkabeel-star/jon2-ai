@@ -24,7 +24,68 @@ function json(payload, status = 200, origin = "") {
 function allowedOrigin(request) {
   const origin = request.headers.get("Origin") || "";
   if (!origin) return "";
-  return ALLOWED_ORIGINS.has(origin) ? origin : null;
+  if (ALLOWED_ORIGINS.has(origin)) return origin;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === "https:" &&
+        (parsed.hostname.endsWith(".jon2-ai.pages.dev") ||
+         parsed.hostname.endsWith(".jon2-studio.pages.dev"))) return origin;
+  } catch {}
+  return null;
+}
+
+async function chatWithCloudflareAI(request, env, origin) {
+  if (!env.AI || typeof env.AI.run !== "function") {
+    return json({
+      error: "ai_binding_missing",
+      chat_ready: false,
+      message: "محرك الذكاء الاصطناعي غير مربوط ببيئة Pages. أضف Workers AI binding باسم AI إلى Preview ثم أعد النشر."
+    }, 503, origin);
+  }
+  let body;
+  try { body = await readJson(request); }
+  catch (error) {
+    return json({ error: error.message || "invalid_request" }, error.status || 400, origin);
+  }
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!message || message.length > 4000) {
+    return json({ error: "invalid_message", message: "اكتب رسالة من 1 إلى 4000 حرف." }, 400, origin);
+  }
+  const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  const messages = [{
+    role: "system",
+    content: "أنت Jon2، مساعد عربي ذكي مستقل. حافظ على هوية Jon2. تحدث باللهجة المصرية الطبيعية عندما يكتب المستخدم بالمصرية، وبالفصحى عندما يطلبها. افهم المقصود قبل الإجابة، وأجب مباشرة وبوضوح وبأسلوب طبيعي. لا تكرر السؤال ولا تملأ الإجابة بكلام عام. إذا كانت المعلومة غير مؤكدة فقل ذلك بوضوح. لا تدّع تنفيذ أي إجراء لم تنفذه. استخدم الرسائل السابقة لفهم سياق المحادثة."
+  }];
+  for (const item of history) {
+    if (!item || !["user", "assistant"].includes(item.role) ||
+        typeof item.content !== "string" || !item.content.trim()) continue;
+    messages.push({ role: item.role, content: item.content.slice(0, 2000) });
+  }
+  messages.push({ role: "user", content: message });
+  try {
+    const result = await env.AI.run(
+      env.JON2_AI_MODEL || "@cf/google/gemma-4-26b-a4b-it",
+      { messages, max_tokens: 700, temperature: 0.45 }
+    );
+    const reply = typeof result?.response === "string" ? result.response.trim()
+      : typeof result?.choices?.[0]?.message?.content === "string"
+        ? result.choices[0].message.content.trim() : "";
+    if (!reply) return json({ error: "empty_model_response", chat_ready: false }, 502, origin);
+    return json({
+      project: "Jon2 AI",
+      reply,
+      response_mode: "jon2_cloudflare_ai_model",
+      model: env.JON2_AI_MODEL || "@cf/google/gemma-4-26b-a4b-it",
+      chat_ready: true
+    }, 200, origin);
+  } catch (error) {
+    return json({
+      error: "ai_inference_failed",
+      chat_ready: false,
+      message: "تعذّر توليد الرد حاليًا. قد يكون حد الاستخدام المجاني اليومي انتهى أو أن النموذج غير متاح.",
+      diagnostic: error && typeof error.message === "string" ? error.message.slice(0, 180) : "unknown"
+    }, 503, origin);
+  }
 }
 
 function bytesToHex(bytes) {
@@ -236,27 +297,23 @@ export default {
     }
 
     if (method === "GET" && path === "/api/health") {
+      const aiReady = Boolean(env.AI && typeof env.AI.run === "function");
       return json({
-        project: "Jon2 Cloud",
+        project: "Jon2 AI",
         status: "online",
         api_ready: true,
-        model_ready: false,
-        chat_ready: false,
+        model_ready: aiReady,
+        chat_ready: aiReady,
         inference_tested: false,
-        model_status: "original_model_runtime_not_connected",
-        model: "Jon2 Original Transformer",
-        model_type: "project_owned_checkpoint_required",
-        message: "عقل Jon2 غير جاهز للرد",
+        model_status: aiReady ? "cloudflare_ai_binding_available" : "ai_binding_missing",
+        model: env.JON2_AI_MODEL || "@cf/google/gemma-4-26b-a4b-it",
+        model_type: "cloudflare_workers_ai",
+        message: aiReady ? "محرك Jon2 متصل؛ يلزم اختبار توليد فعلي." : "أضف Workers AI binding باسم AI إلى بيئة Pages.",
       }, 200, origin);
     }
 
     if (method === "POST" && path === "/api/chat") {
-      return json({
-        project: "Jon2 Cloud",
-        error: "local_model_not_loaded",
-        chat_ready: false,
-        message: "عقل Jon2 غير جاهز للرد",
-      }, 503, origin);
+      return await chatWithCloudflareAI(request, env, origin);
     }
 
     return json({ project: "Jon2 Cloud", error: "not_found" }, 404, origin);
