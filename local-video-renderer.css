@@ -2,3 +2,5 @@
 .script-field{display:grid;gap:7px;color:var(--muted);font-size:11px;margin-bottom:12px}.script-field textarea{width:100%;min-height:110px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#091321;color:var(--text);font:inherit;font-size:12px;line-height:1.9;resize:vertical}
 
 .voice-tools{display:grid;gap:10px;margin-top:12px}.voice-tools button{width:100%}.voice-tools audio{width:100%;max-width:100%}
+
+.run-steps{display:grid;gap:8px;padding-inline-start:24px}.run-steps li{padding:8px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px}.run-steps li[data-state="completed"]{border-color:rgba(50,190,130,.55)}.run-steps li[data-state="blocked"]{opacity:.7}.run-steps small{display:block;opacity:.75;margin-top:4px}#renderedVideoReview{width:100%;max-height:60vh;background:#000;border-radius:12px;margin:12px 0}#workflowRunPanel button{width:100%;margin-top:10px}
