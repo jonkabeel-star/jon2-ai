@@ -274,10 +274,116 @@ function appendAiMessage(role, text) {
   chat.append(item);
   chat.scrollTop = chat.scrollHeight;
 }
+function relayoutWorkflow() {
+  workflow.nodes.forEach((node, index) => {
+    node.x = 50 + (index % 3) * 250;
+    node.y = 45 + Math.floor(index / 3) * 155;
+  });
+}
+function insertStage(type, title, notes, afterType) {
+  if (workflow.nodes.some(node => node.type === type)) return false;
+  const node = { id: makeId(), type, title, notes, config: type === "youtube" ? { enabled: false, privacy: "private" } : {}, x: 50, y: 45 };
+  workflow.nodes.push(node);
+  const previous = workflow.nodes.find(item => item.type === afterType);
+  if (previous) workflow.edges.push({ from: previous.id, to: node.id });
+  else {
+    const trigger = workflow.nodes.find(item => item.type === "trigger");
+    if (trigger && trigger.id !== node.id) workflow.edges.push({ from: trigger.id, to: node.id });
+  }
+  relayoutWorkflow();
+  return true;
+}
+function removeStage(type) {
+  const removed = workflow.nodes.filter(node => node.type === type);
+  if (!removed.length) return false;
+  const ids = new Set(removed.map(node => node.id));
+  const incoming = workflow.edges.filter(edge => ids.has(edge.to) && !ids.has(edge.from)).map(edge => edge.from);
+  const outgoing = workflow.edges.filter(edge => ids.has(edge.from) && !ids.has(edge.to)).map(edge => edge.to);
+  workflow.nodes = workflow.nodes.filter(node => !ids.has(node.id));
+  workflow.edges = workflow.edges.filter(edge => !ids.has(edge.from) && !ids.has(edge.to));
+  for (const from of incoming) for (const to of outgoing) {
+    if (from !== to && !workflow.edges.some(edge => edge.from === from && edge.to === to)) workflow.edges.push({ from, to });
+  }
+  if (ids.has(selectedId)) selectedId = null;
+  relayoutWorkflow();
+  return true;
+}
+function applyWorkflowEdit(prompt) {
+  const text = prompt.toLowerCase();
+  const add = /ضيف|أضف|اضف|زود|أدخل|ادخل|add|include/.test(text);
+  const remove = /احذف|شيل|الغِ|إلغاء|من غير|بدون|remove|delete|without/.test(text);
+  let changed = false;
+  if (/ترجم|ترجمة|كابشن|subtit|caption/.test(text)) {
+    const render = workflow.nodes.find(node => node.type === "render");
+    if (render && !remove) {
+      render.config = { ...(render.config || {}), subtitles: true };
+      render.notes = "تركيب المشاهد والصوت مع إنشاء ترجمة متزامنة";
+      changed = true;
+    } else if (render && remove) {
+      render.config = { ...(render.config || {}), subtitles: false };
+      render.notes = "تركيب المشاهد والصوت دون ترجمة";
+      changed = true;
+    }
+  }
+  if (/بحث|مصادر|research/.test(text)) {
+    const idea = workflow.nodes.find(node => node.type === "idea");
+    if (idea && !remove) {
+      idea.title = "البحث والمصادر";
+      idea.notes = "ابحث عن معلومات موثوقة، وقارن المصادر، وسجّل المراجع قبل كتابة السيناريو";
+      changed = true;
+    } else if (idea && remove) {
+      idea.title = "الفكرة وتحديد الجمهور";
+      idea.notes = "حدد فكرة الفيديو والجمهور والهدف";
+      changed = true;
+    }
+  }
+  if (/صوت|تعليق|راوي|voice|narrat/.test(text)) {
+    if (remove) changed = removeStage("voice") || changed;
+    else changed = insertStage("voice", "التعليق الصوتي", "جهّز نص الراوي والصوت العربي المناسب", "script") || changed;
+  }
+  if (/يوتيوب|youtube|نشر|انشر|ارفع/.test(text)) {
+    if (remove) changed = removeStage("youtube") || changed;
+    else {
+      changed = insertStage("youtube", "تجهيز YouTube", "جهّز العنوان والوصف؛ الرفع يتطلب ربط القناة وموافقة صريحة", "review") || changed;
+      const review = workflow.nodes.find(node => node.type === "review");
+      const youtube = workflow.nodes.find(node => node.type === "youtube");
+      if (review && youtube && !workflow.edges.some(edge => edge.from === review.id && edge.to === youtube.id)) {
+        workflow.edges = workflow.edges.filter(edge => edge.to !== youtube.id);
+        workflow.edges.push({ from: review.id, to: youtube.id });
+        changed = true;
+      }
+    }
+  }
+  if (/اللهجة المصرية|مصري|بالعامية/.test(text)) {
+    const script = workflow.nodes.find(node => node.type === "script");
+    if (script) { script.config = { ...(script.config || {}), language: "ar-EG", dialect: "مصري" }; script.notes += "؛ اكتب باللهجة المصرية الطبيعية"; changed = true; }
+  } else if (/فصحى|العربية الفصحى/.test(text)) {
+    const script = workflow.nodes.find(node => node.type === "script");
+    if (script) { script.config = { ...(script.config || {}), language: "ar", dialect: "فصحى"; }; script.notes += "؛ اكتب بالعربية الفصحى"; changed = true; }
+  }
+  const duration = text.match(/(\\d{1,3})\\s*(دقيق|ثاني)/);
+  if (duration) {
+    const render = workflow.nodes.find(node => node.type === "render");
+    if (render) { render.config = { ...(render.config || {}), targetDuration: Number(duration[1]), durationUnit: duration[2].startsWith("ثاني") ? "seconds" : "minutes" }; changed = true; }
+  }
+  if (!changed) return false;
+  workflow.id = null;
+  workflow.name = $("#workflowName").value.trim() || workflow.name;
+  workflow.description = "تم تعديل المخطط بناءً على طلب: " + prompt.slice(0, 140);
+  $("#workflowName").value = workflow.name;
+  $("#workflowDescription").value = workflow.description;
+  connectFrom = null;
+  render();
+  validate();
+  setStatus("تم تعديل المخطط محليًا — راجع التغييرات");
+  appendAiMessage("assistant", "عدّلت المخطط الحالي حسب طلبك. راجع العقد والاتصالات قبل الحفظ أو التشغيل. هذا تعديل محلي قائم على أوامر محددة، وليس استدلالًا من نموذج ذكاء اصطناعي.");
+  return true;
+}
 function buildWorkflowFromPrompt(rawPrompt) {
   const prompt = rawPrompt.trim();
   if (!prompt) { $("#aiPrompt").focus(); return; }
   appendAiMessage("user", prompt);
+  if (workflow.nodes.length && applyWorkflowEdit(prompt)) { $("#aiPrompt").value = ""; return; }
   const lower = prompt.toLowerCase();
   const wantsYoutube = /يوتيوب|youtube|نشر|انشر|ارفع/.test(lower);
   const wantsVoice = /صوت|تعليق|راوي|voice|narrat/.test(lower);
@@ -310,7 +416,8 @@ function buildWorkflowFromPrompt(rawPrompt) {
   render();
   validate();
   setStatus("تم بناء مخطط مبدئي من وصفك — راجعه وعدّله");
-  appendAiMessage("assistant", "جهّزت مخططًا من " + workflow.nodes.length + " خطوات مترابطة على اللوحة. راجع العقد والإعدادات؛ هذا اقتراح تخطيطي وليس تنفيذًا فعليًا أو توليدًا من نموذج Jon2.");
+  appendAiMessage("assistant", "جهّزت مخططًا مبدئيًا من " + workflow.nodes.length + " خطوات مترابطة على اللوحة. أقدر أطبّق بعض التعديلات المحددة على نفس المخطط. هذا منشئ محلي بقواعد محددة، وليس نموذج Jon2 أو تنفيذًا تلقائيًا.");
+  $("#aiPrompt").value = "";
 }
 $("#aiBuildButton").addEventListener("click", () => buildWorkflowFromPrompt($("#aiPrompt").value));
 $("#aiPrompt").addEventListener("keydown", event => {
