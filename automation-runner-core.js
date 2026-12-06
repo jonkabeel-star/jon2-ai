@@ -8,6 +8,13 @@ export function createLocalRun(workflow, runId, timestamp = new Date().toISOStri
     throw new Error("معرّف التشغيل المحلي غير صالح.");
   }
   const plan = compileLocalPreviewPlan(workflow);
+  const counts = type => workflow.nodes.filter(node => node.type === type).length;
+  for (const type of ["script", "voice", "render", "review"]) {
+    if (counts(type) !== 1) throw new Error("التشغيل المحلي يحتاج عقدة واحدة فقط من النوع: " + type + ".");
+  }
+  for (const type of ["visuals", "youtube"]) {
+    if (counts(type) > 1) throw new Error("لا يدعم التشغيل المحلي أكثر من عقدة واحدة من النوع: " + type + ".");
+  }
   const handoff = createLocalRendererHandoff(workflow);
   if (plan.orderedSteps.some(step => step.type === "idea")) {
     throw new Error("عقدة توليد الفكرة غير متصلة بمولّد ذكاء اصطناعي بعد. احذفها أو أدخل الفكرة يدويًا في عقدة السيناريو.");
