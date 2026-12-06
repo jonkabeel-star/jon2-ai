@@ -688,6 +688,10 @@ html, body, #assistant, #assistant * {
    <label>نوع الصوت<select id="studioVoice"><option>راوي مصري</option><option>راوي فصحى</option><option>صوت طفولي</option><option>بدون تعليق صوتي</option></select></label>
    <label>نبرة الأداء<select id="studioTone"><option>ودود وهادئ</option><option>حماسي</option><option>قصصي ومشوق</option><option>تعليمي واضح</option></select></label>
    <label>نص التعليق الصوتي<textarea id="studioVoiceText" maxlength="10000" placeholder="نص الراوي بعد اعتماده..."></textarea></label>
+   <div class="creator-actions"><button class="creator-btn primary" type="button" id="studioGenerateNarration">توليد التعليق الصوتي محليًا</button></div>
+   <div class="creator-status info" id="studioNarrationStatus" role="status" aria-live="polite">يستخدم محرك Jon2 المحلي. الحد الأقصى لكل مقطع 4000 حرف.</div>
+   <audio id="studioNarrationAudio" controls playsinline preload="none" style="width:100%;margin-top:12px"></audio>
+   <a id="studioNarrationDownload" hidden download="jon2-video-narration.wav">تنزيل ملف التعليق الصوتي WAV</a>
   </div><div class="creator-status info">إعدادات الصوت جاهزة للتوصيل بمحرك صوت. لا يتم إنشاء ملف صوتي من هذه الواجهة حاليًا.</div></section>
   <section class="creator-card"><h2>٤. ملفات الإنتاج</h2><div class="creator-form">
    <label>صور الشخصيات والمشاهد<input id="studioImages" type="file" accept="image/*" multiple></label>
@@ -1881,6 +1885,29 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  }
  try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');fillStudioDraft(saved);if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
  document.getElementById('studioSaveStoryboard')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveStoryboard');const status=document.getElementById('studioStoryboardStatus');button.disabled=true;try{await saveStudioStoryboard();}catch(error){if(status)status.textContent=error.message||'تعذر حفظ مخطط المشاهد.';}finally{button.disabled=false;}});
+ let studioNarrationUrl='';
+ document.getElementById('studioGenerateNarration')?.addEventListener('click',async()=>{
+   const button=document.getElementById('studioGenerateNarration');
+   const status=document.getElementById('studioNarrationStatus');
+   const text=document.getElementById('studioVoiceText')?.value.trim()||'';
+   const audio=document.getElementById('studioNarrationAudio');
+   const download=document.getElementById('studioNarrationDownload');
+   if(!text){if(status)status.textContent='اكتب نص التعليق الصوتي أولًا.';return;}
+   if(text.length>4000){if(status)status.textContent='قسّم التعليق إلى مقاطع، كل مقطع لا يتجاوز 4000 حرف.';return;}
+   if(typeof window.JON2_TTS_GENERATE_TEXT!=='function'){if(status)status.textContent='محرك الصوت المحلي لم يجهز بعد. انتظر قليلًا ثم أعد المحاولة.';return;}
+   button.disabled=true;
+   if(status)status.textContent='جارٍ توليد التعليق الصوتي على جهازك…';
+   try{
+     const result=await window.JON2_TTS_GENERATE_TEXT(text);
+     if(!result||!(result.wav instanceof Blob)||result.wav.size<=44)throw new Error('لم ينتج محرك الصوت ملف WAV صالحًا.');
+     if(studioNarrationUrl)URL.revokeObjectURL(studioNarrationUrl);
+     studioNarrationUrl=URL.createObjectURL(result.wav);
+     if(audio){audio.src=studioNarrationUrl;audio.load();}
+     if(download){download.href=studioNarrationUrl;download.hidden=false;}
+     if(status)status.textContent='تم إنشاء ملف التعليق الصوتي محليًا. استمع إليه أو نزّله؛ لم يُرفع إلى الخادم.';
+   }catch(error){if(status)status.textContent=error.message||'تعذر توليد التعليق الصوتي.';}
+   finally{button.disabled=false;}
+ });
  document.getElementById('studioSaveDraft')?.addEventListener('click',saveStudioDraft);
  document.getElementById('studioSaveServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveServerDraft');button.disabled=true;try{await saveStudioToAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر حفظ المشروع على الحساب.';}finally{button.disabled=false;}});
  document.getElementById('studioLoadServerDraft')?.addEventListener('click',async()=>{const button=document.getElementById('studioLoadServerDraft');button.disabled=true;try{await loadLatestStudioFromAccount();}catch(error){if(draftStatus)draftStatus.textContent=error.message||'تعذر تحميل المشاريع.';}finally{button.disabled=false;}});
