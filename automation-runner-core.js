@@ -15,14 +15,14 @@ export function createLocalRun(workflow, runId, timestamp = new Date().toISOStri
   const steps = plan.orderedSteps.map(step => {
     const state = step.type === "trigger" || step.type === "script" || step.type === "visuals"
       ? "completed"
-      : step.type === "review" || step.type === "youtube" ? "blocked" : "pending";
+      : step.type === "youtube" ? "blocked" : "pending";
     const detail = {
       trigger: "تم تشغيل المسار يدويًا من داخل المتصفح.",
       script: "تم التحقق من وجود نص المشاهد. لم يتم توليد النص بالذكاء الاصطناعي.",
       visuals: "سيتم استخدام بطاقات نصية؛ الصور الاختيارية يضيفها المستخدم.",
       voice: "بانتظار توليد الصوت المحلي أو تخطيه صراحةً.",
       render: "بانتظار تركيب ملف الفيديو محليًا.",
-      review: "مقفولة حتى اكتمال تركيب الفيديو ومشاهدته.",
+      review: "بانتظار اكتمال تركيب الفيديو ومشاهدته بالكامل.",
       youtube: "محجوبة: ربط OAuth والرفع الرسمي غير منفذين."
     }[step.type] || "هذه العقدة غير مدعومة في التنفيذ المحلي الحالي.";
     return {
@@ -82,5 +82,22 @@ export function transitionLocalRun(run, type, nextState, detail, timestamp = new
   else if (run.steps.some(item => item.state === "pending" || item.state === "in_progress")) run.status = "in_progress";
   else if (run.steps.some(item => item.state === "blocked")) run.status = "awaiting_external_setup";
   else run.status = "completed";
+  return run;
+}
+
+export function invalidateLocalRunStep(run, type, detail, timestamp = new Date().toISOString()) {
+  if (!run || run.version !== 1 || !Array.isArray(run.steps)) {
+    throw new Error("سجل التشغيل المحلي غير صالح.");
+  }
+  const step = run.steps.find(item => item.type === type);
+  const render = run.steps.find(item => item.type === "render");
+  if (!step || !["voice"].includes(type) || step.state !== "completed" || render?.state !== "pending") {
+    throw new Error("لا يمكن إعادة فتح هذه الخطوة بعد بدء تركيب الفيديو.");
+  }
+  step.state = "pending";
+  step.detail = String(detail || "تغيّر نص المشاهد؛ يلزم تحديث التعليق الصوتي.").slice(0, 500);
+  step.updatedAt = timestamp;
+  run.updatedAt = timestamp;
+  run.status = "in_progress";
   return run;
 }
