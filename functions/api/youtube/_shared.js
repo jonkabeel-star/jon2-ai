@@ -2,6 +2,16 @@ import { json, requireOwner, requireVideoDb, readJson, OWNER_ID } from "../video
 
 export { json, requireOwner, requireVideoDb, readJson, OWNER_ID };
 
+export async function requireOwnerBinaryWrite(request, env) {
+  const denied = await requireOwner(request, env);
+  if (denied) return denied;
+  const origin = request.headers.get("Origin");
+  if (!origin || origin !== new URL(request.url).origin) {
+    return json(403, { error: "مصدر رفع الفيديو غير مسموح." });
+  }
+  return null;
+}
+
 const encoder = new TextEncoder();
 export const YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024 * 1024;
