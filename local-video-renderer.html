@@ -15,6 +15,17 @@
 <h1>حوّل صورك وصوتك إلى <em>فيديو حقيقي</em></h1>
 <p>يتم تركيب الفيديو داخل المتصفح على جهازك. لا يتم رفع الصور أو الصوت إلى خادم، ولا يتم استدعاء خدمة خارجية.</p>
 </section>
+<section class="panel" id="workflowRunPanel" hidden>
+  <h2>سجل التشغيل المحلي</h2>
+  <p id="workflowRunName" class="muted"></p>
+  <p id="workflowRunStatus" role="status" aria-live="polite"></p>
+  <ol id="workflowRunSteps" class="run-steps"></ol>
+  <button id="skipVoiceBtn" class="secondary" type="button" hidden>تخطي التعليق الصوتي والمتابعة بصمت</button>
+  <video id="renderedVideoReview" controls playsinline hidden></video>
+  <p id="reviewPlaybackStatus" class="muted">بعد تركيب الفيديو، شاهده بالكامل هنا لتفعيل زر الاعتماد.</p>
+  <button id="approveReviewBtn" type="button" disabled>اعتماد الفيديو بعد مشاهدته بالكامل</button>
+  <p id="youtubeGateStatus" class="muted">YouTube: محجوب حتى استكمال OAuth والرفع الرسمي. لن يتم النشر تلقائيًا.</p>
+</section>
 <section class="panel">
 <h2>1. جهّز المشاهد</h2>
 <p class="muted">اكتب مشهدًا في كل سطر، وأضف صورًا اختيارية بالترتيب. يمكنك الجمع بين النص والصور، بحد أقصى 60 مشهدًا.</p>
