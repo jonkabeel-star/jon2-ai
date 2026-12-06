@@ -1967,8 +1967,8 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(!mimeType)throw new Error('لا توجد صيغة تسجيل MP4 أو WebM مدعومة في هذا المتصفح.');
    const durations=storyboard.scenes.map(scene=>Number(scene.durationSeconds));
    if(durations.some(value=>!Number.isFinite(value)||value<1||value>120))throw new Error('مدد المشاهد غير صالحة.');
-   const totalMs=durations.reduce((sum,value)=>sum+value*1000,0);
-   if(totalMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
+   const plannedSceneMs=durations.reduce((sum,value)=>sum+value*1000,0);
+   if(plannedSceneMs>15*60*1000)throw new Error('التركيب المحلي محدود بـ 15 دقيقة لتجنب استهلاك ذاكرة الهاتف.');
    button.disabled=true;
    let canvasStream=null,audioContext=null,recorder=null,raf=0,source=null;
    const imageUrls=[],chunks=[];
@@ -2003,11 +2003,14 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
      const transitionMs=650;
      const startedAt=performance.now();
      let sceneIndex=0,sceneStart=0;
-     function drawCover(img,alpha=1){
-       const scale=Math.max(canvas.width/img.width,canvas.height/img.height);
-       const width=img.width*scale,height=img.height*scale;
+     function drawCover(img,alpha=1,progress=0,motionIndex=0){
+       const baseScale=Math.max(canvas.width/img.width,canvas.height/img.height);
+       const zoom=1+Math.max(0,Math.min(1,progress))*0.075;
+       const width=img.width*baseScale*zoom,height=img.height*baseScale*zoom;
+       const travelX=(motionIndex%2===0?-1:1)*Math.min(22,(width-canvas.width)*0.22)*progress;
+       const travelY=(motionIndex%3===0?1:-1)*Math.min(12,(height-canvas.height)*0.22)*progress;
        ctx.globalAlpha=alpha;
-       ctx.drawImage(img,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+       ctx.drawImage(img,(canvas.width-width)/2+travelX,(canvas.height-height)/2+travelY,width,height);
        ctx.globalAlpha=1;
      }
      function drawCaption(text){
@@ -2032,9 +2035,12 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
        while(sceneIndex<durations.length-1&&elapsed>=sceneStart+durations[sceneIndex]*1000){sceneStart+=durations[sceneIndex]*1000;sceneIndex++;}
        ctx.fillStyle='#080b14';ctx.fillRect(0,0,canvas.width,canvas.height);
        const withinScene=elapsed-sceneStart;
+       const sceneProgress=Math.min(1,Math.max(0,withinScene/(durations[sceneIndex]*1000)));
        const fade=Math.min(1,Math.max(0,withinScene/transitionMs));
-       if(sceneIndex>0&&withinScene<transitionMs){drawCover(images[sceneIndex-1],1-fade);drawCover(images[sceneIndex],fade);}
-       else drawCover(images[sceneIndex]);
+       if(sceneIndex>0&&withinScene<transitionMs){
+         drawCover(images[sceneIndex-1],1-fade,1,sceneIndex-1);
+         drawCover(images[sceneIndex],fade,0,sceneIndex);
+       }else drawCover(images[sceneIndex],1,sceneProgress,sceneIndex);
        drawCaption(storyboard.scenes[sceneIndex].narration||'');
        ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,canvas.height-42,canvas.width,42);
        ctx.fillStyle='#ffffff';ctx.font='18px sans-serif';ctx.textAlign='right';ctx.direction='rtl';ctx.fillText('Jon2  •  المشهد '+(sceneIndex+1)+' / '+images.length,canvas.width-22,canvas.height-14);
