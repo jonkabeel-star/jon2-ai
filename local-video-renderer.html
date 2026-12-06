@@ -46,6 +46,16 @@
         <option value="public">عام — Public</option>
       </select>
     </label>
+    <label>موعد النشر
+      <select id="youtubePublishMode">
+        <option value="now">رفع الآن</option>
+        <option value="scheduled">جدولة النشر لاحقًا</option>
+      </select>
+    </label>
+    <label id="youtubePublishAtWrap" hidden>تاريخ ووقت النشر المحلي
+      <input id="youtubePublishAt" type="datetime-local">
+    </label>
+    <p class="muted">الجدولة تستخدم ميزة YouTube الرسمية: يظل الفيديو خاصًا حتى الموعد المحدد. يجب أن يكون الموعد بعد 15 دقيقة على الأقل.</p>
     <label>هل الفيديو مخصص للأطفال؟
       <select id="youtubeMadeForKids" required><option value="">حدد الإجابة</option><option value="false">لا</option><option value="true">نعم</option></select>
     </label>
