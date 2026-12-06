@@ -6,9 +6,9 @@ This is an isolated Pages Functions persistence path for the video studio. It do
 
 Reuse the already-existing empty D1 database `jon2-flow-preview-db`; do not create another database and do not repoint `JON2_DB`.
 
-Bind that existing database to the `jon2-ai` Pages project with the exact variable name `JON2_VIDEO_DB`. Configure and verify the Preview environment first. Do not add or change the Production binding until Preview owner login and persistence tests pass.
+Bind that existing database to the `jon2-ai` Pages Preview environment with the exact variable name `JON2_VIDEO_DB`. Also add `JON2_LOGIN_LIMITS_PREVIEW` as a second Preview-only D1 binding name pointing to this same database; the owner-login migration adds a separate rate-limit table. Do not create another database, do not point Preview at the production API-key database, and do not add or change Production bindings until Preview owner login and persistence tests pass.
 
-Apply `migrations/0001_jon2_video_projects.sql` to the selected D1 database before testing writes. The migration creates only the `jon2_video_projects` table and its owner/update index. Confirm the target database name before running it.
+Apply both migrations to the existing `jon2-flow-preview-db` before testing writes: `migrations/0001_jon2_video_projects.sql` creates the video-project table and owner/update index; `cloudflare/migrations/0002_owner_login_rate_limits.sql` creates the independent login rate-limit table. The user has already successfully applied the video-project migration; do not run it again unnecessarily. Apply only the missing login-limit migration.
 
 ## Routes
 
