@@ -88,6 +88,12 @@ export function normalizeUploadMetadata(input) {
   if (!Number.isSafeInteger(fileSize) || fileSize < 1 || fileSize > MAX_VIDEO_BYTES) {
     throw Object.assign(new Error("حجم ملف الفيديو غير صالح أو يتجاوز الحد المسموح."), { status: 400 });
   }
+  const runId = typeof input.runId === "string" ? input.runId : "";
+  const reviewApprovedAt = typeof input.reviewApprovedAt === "string" ? input.reviewApprovedAt : "";
+  if (input.reviewApproved !== true || !/^[A-Za-z0-9_-]{8,100}$/.test(runId) ||
+      !Number.isFinite(Date.parse(reviewApprovedAt)) || Date.parse(reviewApprovedAt) > Date.now() + 5 * 60 * 1000) {
+    throw Object.assign(new Error("يجب إرفاق سجل مراجعة بشرية معتمد قبل إنشاء جلسة الرفع."), { status: 403 });
+  }
   if (!["private", "unlisted", "public"].includes(privacyStatus)) {
     throw Object.assign(new Error("إعداد الخصوصية غير مدعوم."), { status: 400 });
   }
@@ -104,6 +110,8 @@ export function normalizeUploadMetadata(input) {
   return {
     title,
     description,
+    runId,
+    reviewApprovedAt,
     mimeType,
     fileSize,
     privacyStatus,
