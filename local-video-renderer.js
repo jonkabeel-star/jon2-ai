@@ -1,11 +1,55 @@
 import { createRenderPlan, fitImage, chooseRecordingMimeType } from "./local-video-renderer-core.js";
+import { LOCAL_RUN_KEY, transitionLocalRun, invalidateLocalRunStep } from "./automation-runner-core.js";
 
 const $ = id => document.getElementById(id);
-const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null };
+const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null, localRun: null, reviewPlaybackCompleted: false };
 const canvas = $("preview");
 const context = canvas.getContext("2d", { alpha: false });
 const setStatus = message => { $("status").textContent = message; };
 const HANDOFF_KEY = "jon2_local_renderer_handoff_v1";
+
+function saveLocalRun() {
+  if (!state.localRun) return;
+  localStorage.setItem(LOCAL_RUN_KEY, JSON.stringify(state.localRun));
+  renderRunPanel();
+  updateControls();
+}
+
+function renderRunPanel() {
+  const panel = $("workflowRunPanel");
+  if (!panel || !state.localRun) return;
+  panel.hidden = false;
+  $("workflowRunName").textContent = "المسار: " + state.localRun.workflowName + " — رقم التشغيل: " + state.localRun.id;
+  const labels = { pending: "بانتظار التنفيذ", in_progress: "قيد التنفيذ", completed: "اكتملت", skipped: "تم التخطي", blocked: "محجوبة", failed: "فشلت" };
+  const list = $("workflowRunSteps");
+  list.replaceChildren();
+  for (const step of state.localRun.steps) {
+    const item = document.createElement("li");
+    item.dataset.state = step.state;
+    const title = document.createElement("b");
+    title.textContent = step.title + " — " + (labels[step.state] || step.state);
+    const detail = document.createElement("small");
+    detail.textContent = step.detail;
+    item.append(title, detail);
+    list.append(item);
+  }
+  const voice = state.localRun.steps.find(step => step.type === "voice");
+  $("skipVoiceBtn").hidden = !voice || !["pending", "failed"].includes(voice.state);
+  $("skipVoiceBtn").disabled = state.busy || state.voiceBusy;
+  const review = state.localRun.steps.find(step => step.type === "review");
+  $("approveReviewBtn").hidden = !review || review.state !== "pending";
+  $("approveReviewBtn").disabled = !state.reviewPlaybackCompleted || state.busy;
+  $("workflowRunStatus").textContent = "حالة التشغيل: " + state.localRun.status;
+  $("youtubeGateStatus").textContent = state.localRun.approval?.approved
+    ? "تم اعتماد الفيديو بعد مشاهدته بالكامل. YouTube ما زال محجوبًا حتى تنفيذ OAuth والرفع الرسمي."
+    : "YouTube محجوب حتى استكمال OAuth والرفع الرسمي. لا يوجد نشر تلقائي.";
+}
+
+function updateRunStep(type, status, detail) {
+  if (!state.localRun) return;
+  transitionLocalRun(state.localRun, type, status, detail);
+  saveLocalRun();
+}
 
 function applyWorkflowHandoff() {
   try {
@@ -18,6 +62,11 @@ function applyWorkflowHandoff() {
       throw new Error("بيانات المشاهد المستلمة غير صالحة.");
     }
     $("title").value = typeof handoff.title === "string" ? handoff.title.slice(0, 100) : "فيديو من Jon2";
+    const storedRun = handoff.run || JSON.parse(localStorage.getItem(LOCAL_RUN_KEY) || "null");
+    if (storedRun?.version === 1 && Array.isArray(storedRun.steps)) {
+      state.localRun = storedRun;
+      saveLocalRun();
+    }
     $("sceneText").value = handoff.scenes.join("\n");
     localStorage.removeItem(HANDOFF_KEY);
     setStatus("تم استلام " + handoff.scenes.length + " مشهدًا من Automation Studio. راجعها ثم ابدأ التركيب.");
@@ -36,6 +85,7 @@ function sceneCount() {
 }
 
 function clearGeneratedAudio() {
+  const hadGeneratedAudio = Boolean(state.generatedAudioBlob);
   state.generatedAudioBlob = null;
   revoke(state.generatedAudioUrl);
   state.generatedAudioUrl = null;
@@ -44,6 +94,12 @@ function clearGeneratedAudio() {
   player.removeAttribute("src");
   player.load();
   player.hidden = true;
+  if (hadGeneratedAudio && state.localRun) {
+    const voice = state.localRun.steps.find(step => step.type === "voice");
+    if (voice?.state === "completed") {
+      try { invalidateLocalRunStep(state.localRun, "voice", "تغيّر نص المشاهد؛ يجب تحديث التعليق الصوتي."); saveLocalRun(); } catch { /* A started render locks narration inputs. */ }
+    }
+  }
 }
 
 async function getVoiceRuntimeWindow() {
@@ -111,6 +167,7 @@ async function generateLocalNarration() {
       throw new Error("لم يُنتج محرك الصوت ملف WAV صالحًا.");
     }
     state.generatedAudioBlob = result.wav;
+    if (state.localRun) updateRunStep("voice", "completed", "تم توليد ملف WAV محليًا بمحرك Nabra.");
     state.generatedAudioUrl = URL.createObjectURL(result.wav);
     const player = $("generatedVoicePlayer");
     player.src = state.generatedAudioUrl;
@@ -256,10 +313,13 @@ function renderImageList() {
 }
 
 function updateControls() {
+  const voice = state.localRun?.steps.find(step => step.type === "voice");
+  const voiceReady = !voice || ["completed", "skipped"].includes(voice.state);
   const ready = sceneCount() > 0 && !state.busy && !state.voiceBusy;
-  $("renderBtn").disabled = !ready;
+  $("renderBtn").disabled = !ready || !voiceReady;
   $("previewBtn").disabled = !ready;
   $("generateVoiceBtn").disabled = !ready || state.voiceBusy;
+  if (state.localRun) renderRunPanel();
 }
 
 async function addImages(fileList) {
@@ -299,6 +359,11 @@ function selectedSize() {
 
 async function renderVideo() {
   if (state.busy || state.voiceBusy || !sceneCount()) return;
+  const runVoice = state.localRun?.steps.find(step => step.type === "voice");
+  if (runVoice && !["completed", "skipped"].includes(runVoice.state)) {
+    setStatus("ولّد التعليق الصوتي أو اختر تخطيه صراحةً قبل تركيب الفيديو.");
+    return;
+  }
   let plan;
   try {
     const { width, height } = selectedSize();
@@ -358,6 +423,12 @@ async function renderVideo() {
   }
 
   state.busy = true;
+  if (state.localRun) {
+    state.reviewPlaybackCompleted = false;
+    updateRunStep("render", "in_progress", "جارٍ تركيب الفيديو داخل المتصفح.");
+    $("renderedVideoReview").hidden = true;
+    $("approveReviewBtn").disabled = true;
+  }
   updateControls();
   $("download").hidden = true;
   revoke(state.downloadUrl);
@@ -427,9 +498,20 @@ async function renderVideo() {
     link.textContent = "تحميل الفيديو (" + extension.toUpperCase() + " — " +
       Math.round(blob.size / 1024 / 1024 * 10) / 10 + " MB)";
     link.hidden = false;
+    if (state.localRun) {
+      updateRunStep("render", "completed", "تم إنشاء ملف الفيديو محليًا بحجم " + Math.round(blob.size / 1024) + " كيلوبايت.");
+      const reviewPlayer = $("renderedVideoReview");
+      reviewPlayer.src = state.downloadUrl;
+      reviewPlayer.hidden = false;
+      $("reviewPlaybackStatus").textContent = "شغّل الفيديو هنا وشاهده حتى النهاية؛ بعدها سيُتاح اعتماد المراجعة البشرية.";
+    }
     setStatus("اكتمل تركيب الفيديو محليًا. لم يتم رفع الملف إلى أي خادم.");
   } catch (error) {
     if (recorder.state !== "inactive") recorder.stop();
+    if (state.localRun) {
+      const renderStep = state.localRun.steps.find(step => step.type === "render");
+      if (renderStep?.state === "in_progress") updateRunStep("render", "failed", error.message || "فشل تركيب الفيديو.");
+    }
     setStatus(error.message || "فشل تركيب الفيديو.");
   } finally {
     if (audioContext) await audioContext.close().catch(() => {});
@@ -452,12 +534,42 @@ $("sceneText").addEventListener("input", () => {
 $("title").addEventListener("input", previewFirst);
 $("previewBtn").addEventListener("click", previewFirst);
 $("renderBtn").addEventListener("click", renderVideo);
+$("skipVoiceBtn").addEventListener("click", () => {
+  if (!state.localRun) return;
+  try {
+    updateRunStep("voice", "skipped", "اختار المستخدم متابعة الفيديو دون تعليق صوتي.");
+    setStatus("تم تخطي الصوت صراحةً. يمكنك تركيب فيديو صامت.");
+  } catch (error) { setStatus(error.message); }
+});
+$("renderedVideoReview").addEventListener("ended", () => {
+  state.reviewPlaybackCompleted = true;
+  $("reviewPlaybackStatus").textContent = "انتهت مشاهدة الفيديو بالكامل. يمكنك الآن اعتماد المراجعة البشرية.";
+  renderRunPanel();
+});
+$("approveReviewBtn").addEventListener("click", () => {
+  if (!state.localRun || !state.reviewPlaybackCompleted) return;
+  try {
+    updateRunStep("review", "completed", "شاهد المستخدم الفيديو بالكامل ثم اعتمده صراحةً.");
+    setStatus("تم تسجيل موافقة المراجعة البشرية محليًا. النشر على YouTube ما زال محجوبًا.");
+  } catch (error) { setStatus(error.message); }
+});
 $("generateVoiceBtn").addEventListener("click", generateLocalNarration);
 $("audio").addEventListener("change", event => {
   if (event.target.files[0]) clearGeneratedAudio();
+  if (state.localRun) {
+    const voice = state.localRun.steps.find(step => step.type === "voice");
+    if (event.target.files[0] && voice?.state === "pending") updateRunStep("voice", "completed", "اختار المستخدم ملف صوت محليًا.");
+    else if (!event.target.files[0] && voice?.state === "completed" && !state.generatedAudioBlob) {
+      try { invalidateLocalRunStep(state.localRun, "voice", "أزيل ملف الصوت؛ يلزم توليد الصوت أو تخطيه."); saveLocalRun(); } catch { /* Rendering locks audio selection. */ }
+    }
+  }
   setStatus(event.target.files[0]
     ? "تم اختيار ملف الصوت: " + event.target.files[0].name
     : "لم يتم اختيار ملف صوت.");
 });
+try {
+  const savedRun = JSON.parse(localStorage.getItem(LOCAL_RUN_KEY) || "null");
+  if (savedRun?.version === 1 && Array.isArray(savedRun.steps)) state.localRun = savedRun;
+} catch { /* Ignore a malformed local run ledger. */ }
 applyWorkflowHandoff();
 updateControls();
