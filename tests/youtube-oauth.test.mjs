@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   hasYoutubeConfig, callbackUri, randomBase64Url, base64Url, fromBase64Url,
   sha256Base64Url, encryptRefreshToken, decryptRefreshToken,
@@ -89,4 +92,25 @@ test("OAuth request uses offline access, state, PKCE and the minimum upload scop
   assert.equal(url.searchParams.get("code_challenge"), "challenge");
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("scope"), YOUTUBE_UPLOAD_SCOPE);
+});
+
+test("migration stores only hashed OAuth state and encrypted refresh tokens", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const sql = readFileSync(resolve(root, "migrations/0004_jon2_youtube_oauth.sql"), "utf8");
+  assert.match(sql, /jon2_youtube_oauth_states/);
+  assert.match(sql, /state_hash TEXT PRIMARY KEY/);
+  assert.match(sql, /code_verifier TEXT NOT NULL/);
+  assert.match(sql, /jon2_youtube_connections/);
+  assert.match(sql, /refresh_token_ciphertext TEXT NOT NULL/);
+  assert.doesNotMatch(sql, /refresh_token TEXT NOT NULL/);
+});
+
+test("OAuth connect and upload routes are owner-protected", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const connect = readFileSync(resolve(root, "functions/api/youtube/connect.js"), "utf8");
+  const upload = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
+  const status = readFileSync(resolve(root, "functions/api/youtube/status.js"), "utf8");
+  assert.match(connect, /requireOwner\(request, env\)/);
+  assert.match(upload, /requireOwner\(request, env, true\)/);
+  assert.match(status, /requireOwner\(request, env\)/);
 });
