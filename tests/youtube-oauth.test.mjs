@@ -130,6 +130,9 @@ test("migration stores only hashed OAuth state and encrypted refresh tokens", ()
   assert.match(sql, /code_verifier TEXT NOT NULL/);
   assert.match(sql, /jon2_youtube_connections/);
   assert.match(sql, /refresh_token_ciphertext TEXT NOT NULL/);
+  assert.match(sql, /upload_url_ciphertext TEXT/);
+  assert.match(sql, /access_token_ciphertext TEXT/);
+  assert.match(sql, /run_id TEXT NOT NULL/);
   assert.doesNotMatch(sql, /refresh_token TEXT NOT NULL/);
 });
 
@@ -139,6 +142,8 @@ test("OAuth connect and upload routes are owner-protected", () => {
   const upload = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
   const status = readFileSync(resolve(root, "functions/api/youtube/status.js"), "utf8");
   const disconnect = readFileSync(resolve(root, "functions/api/youtube/disconnect.js"), "utf8");
+  const chunk = readFileSync(resolve(root, "functions/api/youtube/upload-chunk.js"), "utf8");
+  const uploadStatus = readFileSync(resolve(root, "functions/api/youtube/upload-status.js"), "utf8");
   assert.match(connect, /requireOwner\(request, env\)/);
   assert.match(upload, /requireOwner\(request, env, true\)/);
   assert.match(status, /requireOwner\(request, env\)/);
@@ -146,7 +151,7 @@ test("OAuth connect and upload routes are owner-protected", () => {
   assert.match(disconnect, /oauth2\.googleapis\.com\/revoke/);
 });
 
-test("keeps OAuth access tokens server-side and only returns the resumable session URI", () => {
+test("keeps OAuth tokens and Google upload URLs encrypted on the server", () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const uploadRoute = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
   const renderer = readFileSync(resolve(root, "local-video-renderer.js"), "utf8");
