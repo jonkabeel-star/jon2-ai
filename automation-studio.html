@@ -15,11 +15,16 @@
     </a>
     <div class="top-actions">
       <span class="local-state" id="saveState">مسودة محلية</span>
-      <button class="button ghost" id="importButton" type="button">استيراد</button>
-      <button class="button ghost" id="exportButton" type="button">تصدير JSON</button>
-      <button class="button primary" id="saveButton" type="button">حفظ محلي</button>
-      <button class="button primary" id="cloudSaveButton" type="button">حفظ على الحساب</button>
-      <a class="button ghost" href="./local-video-renderer.html">تركيب فيديو محلي</a>
+      <button class="button primary" id="saveButton" type="button">حفظ المسودة</button>
+      <details class="action-menu">
+        <summary class="button ghost">المزيد</summary>
+        <div class="action-menu-pop">
+          <button class="button ghost" id="cloudSaveButton" type="button">حفظ على الحساب</button>
+          <button class="button ghost" id="importButton" type="button">استيراد</button>
+          <button class="button ghost" id="exportButton" type="button">تصدير JSON</button>
+          <a class="button ghost" href="./local-video-renderer.html">تركيب فيديو محلي</a>
+        </div>
+      </details>
       <input id="importFile" type="file" accept="application/json,.json" hidden>
     </div>
   </header>
@@ -31,12 +36,15 @@
         <h1>حوّل فكرتك إلى <em>سير عمل تلقائي</em></h1>
         <p>اكتب طلبك إلى مساعد Jon2 ليبني مخطط الأتمتة، ثم عدّل العقد والروابط بصريًا. تركيب الفيديو المحلي متاح؛ أما التوليد الذكي الكامل والتنفيذ السحابي المستقل فمرحلة لاحقة.</p>
       </div>
-      <div class="workflow-meta">
-        <label for="workflowName">اسم سير العمل</label>
-        <input id="workflowName" maxlength="90" value="فيديو يومي تلقائي">
-        <label for="workflowDescription">الوصف</label>
-        <input id="workflowDescription" maxlength="180" value="إنشاء فيديو ومراجعته ثم تجهيزه للنشر">
-      </div>
+      <details class="workflow-meta">
+        <summary>تفاصيل المشروع</summary>
+        <div class="workflow-meta-fields">
+          <label for="workflowName">اسم المشروع</label>
+          <input id="workflowName" maxlength="90" value="فيديو يومي تلقائي">
+          <label for="workflowDescription">وصف مختصر</label>
+          <input id="workflowDescription" maxlength="180" value="إنشاء فيديو ومراجعته ثم تجهيزه للنشر">
+        </div>
+      </details>
     </section>
 
     <section class="ai-builder panel" aria-labelledby="aiBuilderTitle">
@@ -57,8 +65,9 @@
 
     <section class="workspace">
       <aside class="panel library">
-        <div class="panel-heading"><div><b>العُقد</b><small>اضغط لإضافة خطوة</small></div><span class="count" id="nodeCount">0</span></div>
-        <div class="node-library" id="nodeLibrary">
+        <details class="library-details">
+          <summary><span><b>إضافة خطوة يدويًا</b><small>اختياري — افتح لإضافة عقدة</small></span><span class="count" id="nodeCount">0</span></summary>
+          <div class="node-library" id="nodeLibrary">
           <button class="library-node" data-type="trigger"><span class="node-icon">◷</span><span><b>المُشغّل</b><small>موعد أو تشغيل يدوي</small></span><i>+</i></button>
           <button class="library-node" data-type="idea"><span class="node-icon">✦</span><span><b>توليد فكرة</b><small>موضوع الفيديو والجمهور</small></span><i>+</i></button>
           <button class="library-node" data-type="script"><span class="node-icon">✎</span><span><b>كتابة السيناريو</b><small>مقدمة ومشاهد ونهاية</small></span><i>+</i></button>
@@ -67,20 +76,26 @@
           <button class="library-node" data-type="render"><span class="node-icon">▶</span><span><b>تركيب الفيديو</b><small>مشاهد وصوت وترجمة</small></span><i>+</i></button>
           <button class="library-node" data-type="review"><span class="node-icon">✓</span><span><b>مراجعة واعتماد</b><small>بوابة موافقة بشرية</small></span><i>+</i></button>
           <button class="library-node" data-type="youtube"><span class="node-icon">▷</span><span><b>YouTube</b><small>رفع يدوي وجدولة YouTube مرة واحدة بعد OAuth</small></span><i>+</i></button>
-        </div>
-        <div class="library-note">يمكنك إضافة أكثر من عقدة من النوع نفسه. لا يتم استدعاء خدمات خارجية في هذه المرحلة.</div>
+          </div>
+          <div class="library-note">يمكنك إضافة أكثر من عقدة من النوع نفسه. لا يتم استدعاء خدمات خارجية في هذه المرحلة.</div>
+        </details>
       </aside>
 
       <section class="canvas-panel">
         <div class="canvas-toolbar">
           <div><b>مساحة العمل</b><small id="canvasHint">أضف عقدة ثم حدّدها لربطها بعقدة أخرى</small></div>
           <div class="canvas-actions">
-            <button class="button small ghost" id="loadExampleButton" type="button">تحميل نموذج جاهز</button>
-            <button class="button small ghost" id="connectButton" type="button">ربط عقدتين</button>
-            <button class="button small ghost" id="validateButton" type="button">فحص المسار</button>
-            <button class="button small ghost" id="previewPlanButton" type="button">معاينة ترتيب الخطوات</button>
-            <button class="button small primary" id="renderFromWorkflowButton" type="button">تشغيل المسار محليًا</button>
-            <button class="button small danger" id="clearButton" type="button">مسح الكل</button>
+            <button class="button small ghost" id="previewPlanButton" type="button">معاينة الخطوات</button>
+            <button class="button small primary" id="renderFromWorkflowButton" type="button">تشغيل محلي</button>
+            <details class="canvas-more">
+              <summary class="button small ghost">أدوات إضافية</summary>
+              <div class="canvas-more-pop">
+                <button class="button small ghost" id="loadExampleButton" type="button">تحميل نموذج جاهز</button>
+                <button class="button small ghost" id="connectButton" type="button">ربط عقدتين</button>
+                <button class="button small ghost" id="validateButton" type="button">فحص المسار</button>
+                <button class="button small danger" id="clearButton" type="button">مسح الكل</button>
+              </div>
+            </details>
           </div>
         </div>
         <div class="canvas-viewport" id="canvasViewport">
@@ -89,7 +104,10 @@
           <div id="nodeLayer" class="node-layer"></div>
         </div>
         <div class="canvas-footer"><span>اسحب العقد لتحريكها</span><span id="edgeCount">0 اتصال</span></div>
-        <div class="canvas-toolbar cloud-workflows"><label for="savedWorkflows">المسارات المحفوظة على الحساب</label><select id="savedWorkflows"><option value="">تحميل قائمة المسارات</option></select><button class="button small ghost" id="refreshWorkflows" type="button">تحديث</button><button class="button small ghost" id="loadWorkflow" type="button">تحميل المحدد</button><button class="button small danger" id="archiveWorkflow" type="button">أرشفة المحدد</button></div>
+        <details class="cloud-workflows">
+          <summary>إدارة المسارات المحفوظة على الحساب</summary>
+          <div class="cloud-workflows-fields"><label for="savedWorkflows">المسارات المحفوظة</label><select id="savedWorkflows"><option value="">تحميل قائمة المسارات</option></select><button class="button small ghost" id="refreshWorkflows" type="button">تحديث</button><button class="button small ghost" id="loadWorkflow" type="button">تحميل</button><button class="button small danger" id="archiveWorkflow" type="button">أرشفة</button></div>
+        </details>
       </section>
 
       <aside class="panel inspector">
@@ -102,16 +120,22 @@
           <textarea id="nodeNotes" rows="5" maxlength="1200" placeholder="اكتب ما تريد أن تنفذه هذه الخطوة..."></textarea>
           <label id="nodeScenesLabel" for="nodeScenes" hidden>مشاهد الفيديو — سطر لكل مشهد</label>
           <textarea id="nodeScenes" rows="6" maxlength="72000" hidden placeholder="المشهد الأول...\nالمشهد الثاني...\nالمشهد الثالث..."></textarea>
-          <label for="nodeConfig">إعدادات إضافية (JSON)</label>
-          <textarea id="nodeConfig" rows="5" spellcheck="false">{}</textarea>
-          <p class="field-hint">في عقدتي السيناريو والمشاهد، اكتب مشهدًا في كل سطر لإرساله مباشرة إلى المُصيّر. الإعدادات المتقدمة تقبل JSON. لا تُدخل كلمات مرور أو مفاتيح سرية.</p>
+          <details class="advanced-fields">
+            <summary>إعدادات متقدمة</summary>
+            <label for="nodeConfig">إعدادات JSON</label>
+            <textarea id="nodeConfig" rows="5" spellcheck="false">{}</textarea>
+            <p class="field-hint">للمستخدم المتقدم فقط. لا تُدخل كلمات مرور أو مفاتيح سرية.</p>
+          </details>
+          <p class="field-hint basic-hint">اكتب تعليمات الخطوة أو مشاهد الفيديو، ثم احفظ التعديل.</p>
           <button class="button primary full" type="submit">حفظ إعدادات العقدة</button>
           <button class="button danger full" id="deleteNodeButton" type="button">حذف العقدة</button>
         </form>
       </aside>
     </section>
 
-    <section class="bottom-grid">
+    <details class="more-status">
+      <summary>التفاصيل والفحوصات</summary>
+      <section class="bottom-grid">
       <article class="panel validation-panel">
         <div class="panel-heading"><div><b>حالة سير العمل</b><small>تحقق بنيوي محلي</small></div><span class="status-dot" id="validationDot"></span></div>
         <div id="validationResult" class="validation-result">أضف عقدة مُشغّل وعقدًا متصلة، ثم اضغط «فحص المسار».</div>
@@ -126,7 +150,8 @@
           <li>رفع YouTube لن يُفعّل إلا بعد ربط OAuth وموافقة المستخدم.</li>
         </ul>
       </article>
-    </section>
+      </section>
+    </details>
   </main>
   <script type="module" src="./automation-studio.js"></script>
 </body>
