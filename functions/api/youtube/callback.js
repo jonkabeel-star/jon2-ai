@@ -46,7 +46,7 @@ export async function onRequestGet({ request, env }) {
     const tokens = await tokenResponse.json().catch(() => ({}));
     if (!tokenResponse.ok || typeof tokens.access_token !== "string") return finish(request, "token-exchange-failed");
     const scopes = typeof tokens.scope === "string" ? tokens.scope.split(/\s+/).filter(Boolean) : [];
-    if (scopes.length && !scopes.includes(YOUTUBE_UPLOAD_SCOPE)) return finish(request, "scope-missing");
+    if (!scopes.includes(YOUTUBE_UPLOAD_SCOPE)) return finish(request, "scope-missing");
 
     let refreshToken = typeof tokens.refresh_token === "string" ? tokens.refresh_token : "";
     if (!refreshToken) {
