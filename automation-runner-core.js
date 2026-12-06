@@ -59,12 +59,13 @@ export function transitionLocalRun(run, type, nextState, detail, timestamp = new
   if (!run || run.version !== 1 || !Array.isArray(run.steps) || !VALID_STATES.has(nextState)) {
     throw new Error("سجل التشغيل المحلي غير صالح.");
   }
-  if (type === "youtube") {
-    throw new Error("رفع YouTube محجوب حتى تنفيذ OAuth والرفع الرسمي وموافقة بشرية مستقلة.");
+  if (type === "youtube" && (nextState !== "completed" || !run.approval?.approved || !/^[A-Za-z0-9_-]{11}$/.test(String(detail || "")))) {
+    throw new Error("رفع YouTube محجوب حتى اكتمال مراجعة بشرية صريحة وعودة معرّف فيديو صالح من YouTube.");
   }
   const step = run.steps.find(item => item.type === type);
   if (!step) throw new Error("الخطوة المطلوبة غير موجودة في سجل التشغيل.");
-  if (step.state === "completed" || step.state === "skipped" || step.state === "blocked") {
+  if (step.state === "completed" || step.state === "skipped" ||
+      (step.state === "blocked" && type !== "youtube")) {
     throw new Error("لا يمكن تغيير حالة هذه الخطوة بعد إغلاقها.");
   }
   if (type === "render" && nextState === "completed") {
@@ -72,6 +73,10 @@ export function transitionLocalRun(run, type, nextState, detail, timestamp = new
     if (voice && !["completed", "skipped"].includes(voice.state)) {
       throw new Error("ولّد التعليق الصوتي أو تخطّه صراحةً قبل تركيب الفيديو.");
     }
+  }
+  if (type === "youtube" && nextState === "completed") {
+    run.youtube = { videoId: String(detail), uploadedAt: timestamp, approval: "human_reviewed" };
+    detail = "تم رفع الفيديو إلى YouTube بعد موافقة المالك. معرّف الفيديو: " + String(detail);
   }
   if (type === "review" && nextState === "completed") {
     const render = run.steps.find(item => item.type === "render");
