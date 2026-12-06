@@ -4,6 +4,10 @@ on:
   push:
     branches: ["**"]
     paths:
+      - "automation-studio.html"
+      - "automation-studio.js"
+      - "automation-graph.js"
+      - "tests/automation-graph.test.mjs"
       - "local-video-renderer.html"
       - "local-video-renderer.js"
       - "local-video-renderer-core.js"
@@ -12,6 +16,10 @@ on:
       - ".github/workflows/jon2-renderer-checks.yml"
   pull_request:
     paths:
+      - "automation-studio.html"
+      - "automation-studio.js"
+      - "automation-graph.js"
+      - "tests/automation-graph.test.mjs"
       - "local-video-renderer.html"
       - "local-video-renderer.js"
       - "local-video-renderer-core.js"
@@ -31,7 +39,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check renderer module syntax
-        run: node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
-      - name: Test render plan and HTML integration
-        run: node --experimental-default-type=module --test tests/local-video-renderer.test.mjs
+      - name: Check workflow and renderer module syntax
+        run: node --experimental-default-type=module --check automation-studio.js && node --experimental-default-type=module --check automation-graph.js && node --experimental-default-type=module --check local-video-renderer.js && node --experimental-default-type=module --check local-video-renderer-core.js
+      - name: Test workflow graph and handoff integration
+        run: npm run test:automation
+      - name: Test renderer and HTML integration
+        run: npm run test:local-renderer
