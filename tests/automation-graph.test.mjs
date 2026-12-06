@@ -55,7 +55,7 @@ test("offline preview rejects multiple triggers and disconnected nodes", () => {
 
 test("offline preview rejects every path that bypasses human review before YouTube", () => {
   const workflow = {
-    nodes: [node("t", "trigger"), node("r", "review"), node("y", "youtube"), node("b", "task")],
+    nodes: [node("t", "trigger"), node("r", "review"), node("y", "youtube"), node("b", "script")],
     edges: [
       { from: "t", to: "r" }, { from: "r", to: "y" },
       { from: "t", to: "b" }, { from: "b", to: "y" }
@@ -82,5 +82,5 @@ test("requires exactly one trigger before a workflow can be previewed", () => {
     nodes: [node("a", "trigger"), node("b", "trigger")],
     edges: [{ from: "a", to: "b" }]
   });
-  assert.match(result.errors.join(" "), /مُشغّل واحد فقط/);
+  assert.match(result.errors.join(" "), /المُشغّل مرة واحدة فقط/);
 });
