@@ -55,4 +55,11 @@ test("renderer page provides every required script and scene input control", () 
     assert.ok(script.includes('$("' + id + '")'), "Renderer does not reference control: " + id);
   }
   assert.match(html, /local-video-renderer\.js/);
+  for (const id of ["voiceStandaloneText", "jon2TtsLoad", "jon2TtsGenerate", "jon2TtsPlay", "jon2TtsStop", "jon2TtsWav", "jon2TtsMp3", "jon2TtsAudio", "jon2TtsStatus", "jon2TtsProgress"]) {
+    assert.match(bridge, new RegExp('id="' + id + '"'), "Missing voice bridge control: " + id);
+  }
+  assert.match(bridge, /voice-engine\.js/);
+  assert.match(script, /JON2_TTS_GENERATE_TEXT/);
+  assert.match(script, /state\.generatedAudioBlob \|\|/);
+
 });
