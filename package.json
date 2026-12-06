@@ -9,7 +9,8 @@
     "smoke:voice": "node scripts/smoke-nabra.mjs",
     "test:video-cloudflare": "node --test tests/video-cloudflare-validation.test.mjs",
     "test:automation": "node --experimental-default-type=module --test tests/automation-graph.test.mjs tests/automation-storage.test.mjs tests/automation-runner.test.mjs",
-    "test:local-renderer": "node --experimental-default-type=module --test tests/local-video-renderer.test.mjs"
+    "test:local-renderer": "node --experimental-default-type=module --test tests/local-video-renderer.test.mjs",
+    "test:youtube": "node --experimental-default-type=module --test tests/youtube-oauth.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
