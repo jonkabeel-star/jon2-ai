@@ -262,6 +262,65 @@ function importJson(file) {
   reader.readAsText(file);
 }
 
+function appendAiMessage(role, text) {
+  const chat = $("#aiChat");
+  const item = document.createElement("div");
+  item.className = "ai-message " + role;
+  const name = document.createElement("b");
+  name.textContent = role === "user" ? "أنت" : "Jon2";
+  const body = document.createElement("span");
+  body.textContent = text;
+  item.append(name, body);
+  chat.append(item);
+  chat.scrollTop = chat.scrollHeight;
+}
+function buildWorkflowFromPrompt(rawPrompt) {
+  const prompt = rawPrompt.trim();
+  if (!prompt) { $("#aiPrompt").focus(); return; }
+  appendAiMessage("user", prompt);
+  const lower = prompt.toLowerCase();
+  const wantsYoutube = /يوتيوب|youtube|نشر|انشر|ارفع/.test(lower);
+  const wantsVoice = /صوت|تعليق|راوي|voice|narrat/.test(lower);
+  const wantsVisuals = /مشاهد|صور|لقطات|بصري|visual|image/.test(lower);
+  const wantsResearch = /بحث|مصادر|ابحث|research|مصدر/.test(lower);
+  const wantsCaptions = /ترجم|ترجمة|subtit|caption/.test(lower);
+  const duration = prompt.match(/(\\d{1,3})\\s*(دقيق|ثاني|ساع)/);
+  const stages = [
+    ["trigger", "بدء المشروع", "بدء يدوي — راجع الطلب قبل التنفيذ"],
+    ...(wantsResearch ? [["idea", "بحث وتجميع المعلومات", "اجمع معلومات موثوقة ومصادر مناسبة للموضوع"]] : [["idea", "الفكرة وتحديد الجمهور", "استخرج فكرة الفيديو والجمهور والهدف من طلب المستخدم"]]),
+    ["script", "كتابة السيناريو", "اكتب سيناريو أصليًا بالعربية، مع مقدمة وتسلسل واضح وخاتمة"],
+    ...(wantsVisuals ? [["visuals", "بناء المشاهد", "قسّم السيناريو إلى مشاهد مع وصف بصري لكل مشهد"]] : [["visuals", "التخطيط البصري", "اقترح المشاهد واللقطات المناسبة لكل جزء"]]),
+    ...(wantsVoice ? [["voice", "التعليق الصوتي", "جهّز نص الراوي والصوت العربي المناسب"]] : [["voice", "الصوت", "حدّد أسلوب التعليق الصوتي والموسيقى المرخصة إن توفرت"]]),
+    ...(wantsCaptions ? [["captions", "الترجمة والتوقيت", "أنشئ ترجمة متزامنة مع التعليق الصوتي"]] : []),
+    ["render", "تركيب الفيديو", "رتّب المشاهد والصوت والنصوص في فيديو واحد"],
+    ["review", "مراجعة واعتماد بشري", "تحقق من الجودة والحقوق والمحتوى قبل السماح بالنشر"],
+    ...(wantsYoutube ? [["youtube", "تجهيز YouTube", "جهّز العنوان والوصف والصورة المصغرة؛ النشر يحتاج ربط القناة وموافقة صريحة"]] : [])
+  ];
+  workflow.id = null;
+  workflow.name = prompt.length > 64 ? prompt.slice(0, 61) + "…" : prompt;
+  workflow.description = "مخطط مولّد من وصف المستخدم — " + (duration ? "المدة المطلوبة: " + duration[0] : "المدة لم تحدد");
+  workflow.nodes = stages.map(([type, title, notes], index) => ({
+    id: makeId(), type, title, notes: type === "idea" || type === "script" ? notes + "؛ الطلب الأصلي: " + prompt : notes,
+    config: type === "trigger" ? { mode: "manual" } : type === "review" ? { required: true } : type === "youtube" ? { enabled: false, privacy: "private" } : {},
+    x: 50 + (index % 3) * 250, y: 45 + Math.floor(index / 3) * 155
+  }));
+  workflow.edges = workflow.nodes.slice(1).map((node, index) => ({ from: workflow.nodes[index].id, to: node.id }));
+  $("#workflowName").value = workflow.name;
+  $("#workflowDescription").value = workflow.description;
+  selectedId = null; connectFrom = null;
+  render();
+  validate();
+  setStatus("تم بناء مخطط مبدئي من وصفك — راجعه وعدّله");
+  appendAiMessage("assistant", "جهّزت مخططًا من " + workflow.nodes.length + " خطوات مترابطة على اللوحة. راجع العقد والإعدادات؛ هذا اقتراح تخطيطي وليس تنفيذًا فعليًا أو توليدًا من نموذج Jon2.");
+}
+$("#aiBuildButton").addEventListener("click", () => buildWorkflowFromPrompt($("#aiPrompt").value));
+$("#aiPrompt").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); buildWorkflowFromPrompt($("#aiPrompt").value); }
+});
+document.querySelectorAll("[data-prompt]").forEach(button => button.addEventListener("click", () => {
+  $("#aiPrompt").value = button.dataset.prompt;
+  buildWorkflowFromPrompt(button.dataset.prompt);
+}));
 $("#nodeLibrary").addEventListener("click", event => {
   const button = event.target.closest("[data-type]");
   if (button) addNode(button.dataset.type);
