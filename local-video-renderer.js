@@ -11,13 +11,13 @@ const UPLOAD_SESSION_KEY = "jon2_youtube_upload_session_v1";
 
 function saveUploadSession() {
   if (!state.uploadSessionId || !state.uploadFingerprint) return;
-  localStorage.setItem(UPLOAD_SESSION_KEY, JSON.stringify({ sessionId: state.uploadSessionId, fingerprint: state.uploadFingerprint }));
+  try { localStorage.setItem(UPLOAD_SESSION_KEY, JSON.stringify({ sessionId: state.uploadSessionId, fingerprint: state.uploadFingerprint })); } catch { /* The active page can still resume in memory. */ }
 }
 
 function clearUploadSession() {
   state.uploadSessionId = null;
   state.uploadFingerprint = null;
-  localStorage.removeItem(UPLOAD_SESSION_KEY);
+  try { localStorage.removeItem(UPLOAD_SESSION_KEY); } catch { /* The session is already cleared in memory. */ }
 }
 
 function saveLocalRun() {
@@ -202,7 +202,7 @@ async function uploadYoutubeResumable(sessionId, file, onProgress) {
         const serverOffset = nextUploadedByte(status.range);
         if (serverOffset !== null) offset = serverOffset;
       } catch (statusError) {
-        if (statusError.message.includes("انتهت صلاحية")) throw statusError;
+        if (statusError.message.includes("انتهت صلاحية") || statusError.message.includes("جلسة الرفع غير موجودة")) throw statusError;
       }
       await new Promise(resolve => setTimeout(resolve, Math.min(1000 * (2 ** (retries - 1)), 8000)));
     }
@@ -299,7 +299,7 @@ async function uploadReviewedVideo() {
       ? "اكتمل الرفع. الفيديو خاص الآن ومجدول للنشر في " + new Date(publishAt).toLocaleString() + "."
       : "اكتمل الرفع. حالة العرض على YouTube: " + privacyStatus + ".";
   } catch (error) {
-    if ((error.message || "").includes("انتهت صلاحية جلسة الرفع")) clearUploadSession();
+    if ((error.message || "").includes("انتهت صلاحية جلسة الرفع") || (error.message || "").includes("جلسة الرفع غير موجودة")) clearUploadSession();
     $("youtubeUploadStatus").textContent = error.message || "تعذر رفع الفيديو.";
   } finally {
     state.uploadBusy = false;
