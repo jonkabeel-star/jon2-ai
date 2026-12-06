@@ -208,3 +208,26 @@ input:focus,textarea:focus,select:focus{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Natural-language workflow builder */
+.ai-builder{padding:20px 22px;margin:0 0 16px;border-color:#34496c;background:linear-gradient(125deg,#172844f5,#101a2bf5);box-shadow:0 18px 42px #0003}
+.ai-builder-heading{display:flex;align-items:center;gap:13px}
+.ai-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#8297ff,#61e5dc);color:#07111d;font-weight:950;box-shadow:0 8px 25px #718cff35}
+.ai-kicker{font-size:9px;letter-spacing:1.4px;color:var(--cyan);font-weight:900}
+.ai-builder h2{font-size:clamp(17px,2vw,22px);margin:5px 0;color:#f5f7ff}
+.ai-builder-heading p{font-size:11px;color:var(--muted);margin:0;line-height:1.7}
+.ai-chat{display:grid;gap:8px;max-height:190px;overflow:auto;margin:17px 0 12px;padding:12px;border:1px solid #304361;border-radius:13px;background:#091321}
+.ai-message{display:grid;gap:4px;max-width:90%;padding:9px 12px;border-radius:11px;font-size:11px;line-height:1.8}
+.ai-message b{font-size:9px;color:var(--cyan)}
+.ai-message.assistant{justify-self:start;background:#17263d;color:#dce6fa}
+.ai-message.user{justify-self:end;background:#25345b;color:#fff}
+.ai-message.user b{color:#c4d0ff}
+.ai-prompt-wrap{display:flex;align-items:stretch;gap:9px}
+.ai-prompt-wrap textarea{min-height:76px;resize:vertical;line-height:1.8}
+.ai-build-button{min-width:155px;align-self:stretch}
+.ai-suggestions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:10px}
+.ai-suggestions button{border:1px solid #34496c;border-radius:999px;background:#111e32;color:#cbd7ee;padding:7px 10px;font:inherit;font-size:10px;cursor:pointer}
+.ai-suggestions button:hover{border-color:var(--cyan);color:#fff}
+.ai-builder-note{font-size:10px;color:#aab8d0;line-height:1.8;margin:12px 0 0}
+.ai-builder-note span{color:#f0c979;font-weight:800}
+@media(max-width:700px){.ai-builder{padding:15px 12px}.ai-builder-heading{align-items:flex-start}.ai-avatar{width:40px;height:40px;flex-basis:40px}.ai-prompt-wrap{flex-direction:column}.ai-build-button{width:100%;min-height:44px}.ai-suggestions{align-items:flex-start}.ai-suggestions button{max-width:100%;text-align:right}.ai-message{max-width:100%}}
