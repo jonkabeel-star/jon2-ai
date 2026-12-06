@@ -33,6 +33,8 @@ The Video Studio draft now includes an opt-in browser-local renderer. It require
 
 This is a lightweight slideshow assembly path, not a full editor: it does not generate images, apply transitions, time narration precisely against each scene, add subtitles/music, perform quality inspection, or upload assets. The narration begins at the start of the video while scene changes follow the storyboard durations; creators must review synchronization. Browser codec and MediaRecorder support vary, especially on mobile, so no specific output format or successful render is claimed until exercised on the target device. The server-side FFmpeg worker remains unimplemented.
 
+The local renderer now adds a short crossfade between still images and burns each scene's narration text into the frame as Arabic right-to-left captions. It waits for the narration file metadata and extends the video duration when the audio is longer than the planned scene timeline. A separate SRT export is available with one caption cue per scene, timed to that scene's planned duration. This is scene-level captioning, not word-level speech alignment; the subtitle timing can differ from spoken phrase timing and must be reviewed.
+
 ## Required infrastructure before end-to-end activation
 
 - Authenticated user identity and per-user project authorization.
