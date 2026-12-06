@@ -268,6 +268,10 @@ async function uploadReviewedVideo() {
     link.hidden = false;
     $("youtubeUploadStatus").textContent = "اكتمل الرفع. حالة العرض على YouTube: " + privacyStatus + ".";
   } catch (error) {
+    if ((error.message || "").includes("انتهت صلاحية جلسة الرفع")) {
+      state.uploadSessionUrl = null;
+      state.uploadFingerprint = null;
+    }
     $("youtubeUploadStatus").textContent = error.message || "تعذر رفع الفيديو.";
   } finally {
     state.uploadBusy = false;
