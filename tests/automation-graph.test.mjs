@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateWorkflow, compileLocalPreviewPlan } from "../automation-graph.js";
+import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff } from "../automation-graph.js";
 
 const node = (id, type = "script") => ({ id, type, title: id, notes: "", config: {}, x: 0, y: 0 });
 test("accepts a trigger followed by connected workflow steps", () => {
@@ -83,4 +83,39 @@ test("requires exactly one trigger before a workflow can be previewed", () => {
     edges: [{ from: "a", to: "b" }]
   });
   assert.match(result.errors.join(" "), /المُشغّل مرة واحدة فقط/);
+});
+
+test("builds a bounded local renderer handoff from configured scenes", () => {
+  const workflow = {
+    name: "رحلة عربية",
+    nodes: [
+      node("start", "trigger"),
+      { ...node("script"), config: { scenes: ["المشهد الأول", "المشهد الثاني"] } },
+      { ...node("visuals"), config: {} }
+    ]
+  };
+  const handoff = createLocalRendererHandoff(workflow);
+  assert.equal(handoff.version, 1);
+  assert.equal(handoff.title, "رحلة عربية");
+  assert.deepEqual(handoff.scenes, ["المشهد الأول", "المشهد الثاني"]);
+});
+
+test("prefers visual scene copy and supports multiline script text", () => {
+  const workflow = {
+    name: "قصة",
+    nodes: [
+      { ...node("script"), config: { script: "سطر أول\\nسطر ثانٍ" } },
+      { ...node("visuals"), config: { scenes: ["نسخة المشهد البصري"] } }
+    ]
+  };
+  assert.deepEqual(createLocalRendererHandoff(workflow).scenes, ["نسخة المشهد البصري"]);
+  workflow.nodes[1].config = {};
+  assert.deepEqual(createLocalRendererHandoff(workflow).scenes, ["سطر أول", "سطر ثانٍ"]);
+});
+
+test("rejects missing, malformed, or oversized local render scenes", () => {
+  assert.throws(() => createLocalRendererHandoff({ nodes: [node("script")] }), /أضف مشاهد/);
+  assert.throws(() => createLocalRendererHandoff({ nodes: [{ ...node("script"), config: { scenes: [""] } }] }), /من 1 إلى 60/);
+  assert.throws(() => createLocalRendererHandoff({ nodes: [{ ...node("script"), config: { scenes: ["x".repeat(1201)] } }] }), /1200 حرف/);
+  assert.throws(() => createLocalRendererHandoff({ nodes: [{ ...node("script"), config: { scenes: Array(61).fill("مشهد") } }] }), /من 1 إلى 60/);
 });
