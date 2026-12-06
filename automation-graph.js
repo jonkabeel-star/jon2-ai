@@ -172,3 +172,38 @@ export function compileLocalPreviewPlan(input) {
     ]
   };
 }
+
+
+export function createLocalRendererHandoff(workflow) {
+  if (!workflow || !Array.isArray(workflow.nodes)) {
+    throw new Error("بيانات سير العمل غير صالحة.");
+  }
+  const scriptNode = workflow.nodes.find(node => node.type === "script");
+  const visualsNode = workflow.nodes.find(node => node.type === "visuals");
+  const visualScenes = visualsNode?.config?.scenes;
+  const scriptScenes = scriptNode?.config?.scenes;
+  let scenes;
+  if (Array.isArray(visualScenes) && visualScenes.length) {
+    scenes = visualScenes;
+  } else if (Array.isArray(scriptScenes) && scriptScenes.length) {
+    scenes = scriptScenes;
+  } else {
+    const scriptText = scriptNode?.config?.script ?? scriptNode?.config?.text;
+    scenes = typeof scriptText === "string"
+      ? scriptText.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+      : [];
+  }
+  if (!scenes.length) {
+    throw new Error('أضف مشاهد داخل إعدادات عقدة السيناريو أو المشاهد بصيغة JSON: {"scenes":["المشهد الأول","المشهد الثاني"]}.');
+  }
+  if (scenes.length > 60 || scenes.some(scene =>
+    typeof scene !== "string" || !scene.trim() || scene.length > 1200
+  )) {
+    throw new Error("يجب أن تكون المشاهد من 1 إلى 60 نصًا، وكل مشهد لا يتجاوز 1200 حرف.");
+  }
+  return {
+    version: 1,
+    title: typeof workflow.name === "string" ? workflow.name.trim().slice(0, 100) : "فيديو من Jon2",
+    scenes: scenes.map(scene => scene.trim())
+  };
+}
