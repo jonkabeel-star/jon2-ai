@@ -18,7 +18,7 @@ function applyWorkflowHandoff() {
       throw new Error("بيانات المشاهد المستلمة غير صالحة.");
     }
     $("title").value = typeof handoff.title === "string" ? handoff.title.slice(0, 100) : "فيديو من Jon2";
-    $("sceneText").value = handoff.scenes.join("\\n");
+    $("sceneText").value = handoff.scenes.join("\n");
     localStorage.removeItem(HANDOFF_KEY);
     setStatus("تم استلام " + handoff.scenes.length + " مشهدًا من Automation Studio. راجعها ثم ابدأ التركيب.");
   } catch (error) {
