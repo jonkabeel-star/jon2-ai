@@ -1,4 +1,4 @@
-import { validateWorkflow, compileLocalPreviewPlan } from "./automation-graph.js";
+import { validateWorkflow, compileLocalPreviewPlan, createLocalRendererHandoff } from "./automation-graph.js";
 
 const $ = selector => document.querySelector(selector);
 const TYPE_INFO = {
@@ -7,6 +7,7 @@ const TYPE_INFO = {
   review: ["مراجعة واعتماد", "✓"], youtube: ["YouTube", "▷"]
 };
 const STORAGE_KEY = "jon2_automation_workflow_v1";
+const LOCAL_RENDERER_HANDOFF_KEY = "jon2_local_renderer_handoff_v1";
 const workflow = { version: 1, id: null, name: "فيديو يومي تلقائي", description: "إنشاء فيديو ومراجعته ثم تجهيزه للنشر", nodes: [], edges: [] };
 let selectedId = null;
 let connectFrom = null;
@@ -293,6 +294,20 @@ $("#previewPlanButton").addEventListener("click", () => {
     setStatus("المسار يحتاج إلى تعديل");
     validate();
     alert(error.message || "تعذرت معاينة المسار.");
+  }
+});
+$("#renderFromWorkflowButton").addEventListener("click", () => {
+  workflow.name = $("#workflowName").value.trim() || "فيديو من Jon2";
+  workflow.description = $("#workflowDescription").value.trim();
+  try {
+    compileLocalPreviewPlan(workflow);
+    const handoff = createLocalRendererHandoff(workflow);
+    localStorage.setItem(LOCAL_RENDERER_HANDOFF_KEY, JSON.stringify(handoff));
+    setStatus("تم تجهيز نص المشاهد محليًا؛ جارٍ فتح المُصيّر");
+    window.location.href = "./local-video-renderer.html";
+  } catch (error) {
+    setStatus("تعذر تجهيز الفيديو من هذا المسار");
+    alert(error.message || "تحقق من ربط العقد وإعدادات السيناريو.");
   }
 });
 $("#saveButton").addEventListener("click", saveLocal);
