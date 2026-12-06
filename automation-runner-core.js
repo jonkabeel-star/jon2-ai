@@ -26,7 +26,7 @@ export function createLocalRun(workflow, runId, timestamp = new Date().toISOStri
       youtube: "محجوبة: ربط OAuth والرفع الرسمي غير منفذين."
     }[step.type] || "هذه العقدة غير مدعومة في التنفيذ المحلي الحالي.";
     return {
-      nodeId: step.id,
+      nodeId: step.nodeId,
       type: step.type,
       title: step.title,
       state,
