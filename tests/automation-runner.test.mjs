@@ -54,3 +54,10 @@ test("invalidates stale narration when scene text changes before rendering", () 
   assert.equal(run.steps.find(step => step.type === "voice").state, "pending");
   assert.throws(() => invalidateLocalRunStep(run, "voice", "غير مسموح"), /لا يمكن إعادة فتح/);
 });
+
+test("rejects duplicate execution nodes rather than silently ignoring one", () => {
+  const workflow = createSampleWorkflow();
+  workflow.nodes.push({ id: "script-extra", type: "script", title: "سيناريو إضافي", notes: "", config: { scenes: ["مشهد إضافي"] }, x: 0, y: 600 });
+  workflow.edges.push({ from: "youtube", to: "script-extra" });
+  assert.throws(() => createLocalRun(workflow, "run-test-0007"), /عقدة واحدة فقط/);
+});
