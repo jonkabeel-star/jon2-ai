@@ -231,3 +231,84 @@ input:focus,textarea:focus,select:focus{
 .ai-builder-note{font-size:10px;color:#aab8d0;line-height:1.8;margin:12px 0 0}
 .ai-builder-note span{color:#f0c979;font-weight:800}
 @media(max-width:700px){.ai-builder{padding:15px 12px}.ai-builder-heading{align-items:flex-start}.ai-avatar{width:40px;height:40px;flex-basis:40px}.ai-prompt-wrap{flex-direction:column}.ai-build-button{width:100%;min-height:44px}.ai-suggestions{align-items:flex-start}.ai-suggestions button{max-width:100%;text-align:right}.ai-message{max-width:100%}}
+
+/* Clean, focused workspace: advanced controls stay out of the way */
+.top-actions{align-items:center}
+.action-menu,.canvas-more{position:relative}
+.action-menu>summary,.canvas-more>summary,.workflow-meta>summary,.library-details>summary,.cloud-workflows>summary,.more-status>summary,.advanced-fields>summary{
+  list-style:none;cursor:pointer;user-select:none
+}
+.action-menu>summary::-webkit-details-marker,.canvas-more>summary::-webkit-details-marker,
+.workflow-meta>summary::-webkit-details-marker,.library-details>summary::-webkit-details-marker,
+.cloud-workflows>summary::-webkit-details-marker,.more-status>summary::-webkit-details-marker,
+.advanced-fields>summary::-webkit-details-marker{display:none}
+.action-menu>summary:after,.canvas-more>summary:after{content:"⌄";margin-inline-start:8px;color:var(--cyan)}
+.action-menu-pop,.canvas-more-pop{
+  position:absolute;z-index:30;top:calc(100% + 8px);inset-inline-end:0;
+  min-width:190px;padding:8px;display:grid;gap:6px;
+  border:1px solid #354b6d;border-radius:13px;background:#101b2d;
+  box-shadow:0 16px 35px #0008
+}
+.action-menu-pop .button,.canvas-more-pop .button{width:100%;text-align:right;text-decoration:none}
+.workflow-meta{
+  display:block;padding:13px 15px;border:1px solid #304361;border-radius:14px;
+  background:#101b2d;min-width:0
+}
+.workflow-meta>summary{font-size:11px;color:#c5d2e8;font-weight:800}
+.workflow-meta>summary:before{content:"＋";color:var(--cyan);margin-inline-end:8px}
+.workflow-meta[open]>summary:before{content:"−"}
+.workflow-meta-fields{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;margin-top:12px}
+.library{padding:14px}
+.library-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.library-details>summary>span:first-child b{display:block;font-size:12px}
+.library-details>summary>span:first-child small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.library-details>summary:after{content:"＋";color:var(--cyan);font-size:18px}
+.library-details[open]>summary:after{content:"−"}
+.library-details .node-library{margin-top:14px}
+.library-details .library-note{margin-top:12px}
+.canvas-actions{align-items:center}
+.canvas-more>summary{white-space:nowrap}
+.canvas-more-pop{min-width:175px}
+.cloud-workflows{
+  display:block;padding:10px 14px;border-top:1px solid #2a3d5b;
+  background:#101b2d
+}
+.cloud-workflows>summary{font-size:10px;color:#aebbd2;font-weight:700}
+.cloud-workflows>summary:after{content:"　＋";color:var(--cyan)}
+.cloud-workflows[open]>summary:after{content:"　−"}
+.cloud-workflows-fields{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}
+.cloud-workflows-fields label{font-size:10px;color:var(--muted)}
+.cloud-workflows-fields select{flex:1;min-width:150px}
+.inspector{align-self:start}
+.advanced-fields{
+  display:grid;gap:8px;padding:10px 11px;border:1px solid #304361;
+  border-radius:11px;background:#0b1525
+}
+.advanced-fields>summary{font-size:10px;color:#b9c7df;font-weight:800}
+.advanced-fields>summary:after{content:"　＋";color:var(--cyan)}
+.advanced-fields[open]>summary:after{content:"　−"}
+.advanced-fields #nodeConfig{margin-top:3px}
+.basic-hint{margin:0;padding:9px 10px}
+.more-status{margin-top:18px}
+.more-status>summary{
+  width:max-content;max-width:100%;padding:10px 14px;border:1px solid #304361;
+  border-radius:11px;background:#101b2d;color:#b9c7df;font-size:11px;font-weight:700
+}
+.more-status>summary:after{content:"　＋";color:var(--cyan)}
+.more-status[open]>summary:after{content:"　−"}
+.more-status .bottom-grid{margin-top:12px}
+@media(max-width:760px){
+  .workflow-meta{padding:11px 12px}
+  .workflow-meta-fields{grid-template-columns:1fr;gap:6px}
+  .workflow-meta-fields label{margin-top:5px}
+  .library{padding:13px}
+  .library-details .node-library{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .canvas-actions{display:flex;flex-wrap:wrap}
+  .canvas-actions>.button,.canvas-actions>.canvas-more{flex:1 1 42%}
+  .canvas-more>summary{width:100%;text-align:center;min-height:39px;display:grid;place-items:center}
+  .canvas-more-pop{inset-inline-start:0;inset-inline-end:auto}
+  .action-menu-pop{inset-inline-end:0}
+  .cloud-workflows-fields{display:grid;grid-template-columns:1fr 1fr}
+  .cloud-workflows-fields label,.cloud-workflows-fields select{grid-column:1/-1}
+  .cloud-workflows-fields .button{width:100%}
+}
