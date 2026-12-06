@@ -47,27 +47,35 @@ async function tokenEncryptionKey(secret) {
   );
 }
 
-export async function encryptRefreshToken(token, secret) {
-  if (typeof token !== "string" || token.length < 10 || token.length > 8192) {
-    throw new Error("رمز تحديث YouTube غير صالح.");
+export async function encryptStoredSecret(value, secret) {
+  if (typeof value !== "string" || value.length < 1 || value.length > 8192) {
+    throw new Error("رمز OAuth المخزن غير صالح.");
   }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await tokenEncryptionKey(secret);
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(token));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(value));
   return { iv: base64Url(iv), ciphertext: base64Url(new Uint8Array(ciphertext)) };
 }
 
-export async function decryptRefreshToken(record, secret) {
-  if (!record || typeof record.refresh_token_iv !== "string" || typeof record.refresh_token_ciphertext !== "string") {
-    throw new Error("لا يوجد اتصال YouTube صالح.");
+export async function decryptStoredSecret(record, secret, ivField, ciphertextField) {
+  if (!record || typeof record[ivField] !== "string" || typeof record[ciphertextField] !== "string") {
+    throw new Error("بيانات الجلسة المشفرة غير صالحة.");
   }
   const key = await tokenEncryptionKey(secret);
   const clear = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64Url(record.refresh_token_iv) },
+    { name: "AES-GCM", iv: fromBase64Url(record[ivField]) },
     key,
-    fromBase64Url(record.refresh_token_ciphertext)
+    fromBase64Url(record[ciphertextField])
   );
   return new TextDecoder().decode(clear);
+}
+
+export async function encryptRefreshToken(token, secret) {
+  return encryptStoredSecret(token, secret);
+}
+
+export async function decryptRefreshToken(record, secret) {
+  return decryptStoredSecret(record, secret, "refresh_token_iv", "refresh_token_ciphertext");
 }
 
 export function normalizeUploadMetadata(input) {
