@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateWorkflow, compileLocalPreviewPlan } from "../automation-graph.js";
 
-const node = (id, type = "task") => ({ id, type });
+const node = (id, type = "script") => ({ id, type, title: id, notes: "", config: {}, x: 0, y: 0 });
 test("accepts a trigger followed by connected workflow steps", () => {
   const result = validateWorkflow({ nodes: [node("a", "trigger"), node("b"), node("c")], edges: [{ from: "a", to: "b" }, { from: "b", to: "c" }] });
   assert.equal(result.valid, true);
@@ -62,4 +62,25 @@ test("offline preview rejects every path that bypasses human review before YouTu
     ]
   };
   assert.throws(() => compileLocalPreviewPlan(workflow), /دون المرور بمراجعة/);
+});
+
+
+test("rejects unsupported node types, unsafe positions, and oversized local graphs", () => {
+  const unsupported = validateWorkflow({ nodes: [node("a", "trigger"), node("b", "shell")], edges: [] });
+  assert.match(unsupported.errors.join(" "), /نوع عقدة غير مدعوم/);
+  const badPosition = validateWorkflow({ nodes: [{ ...node("a", "trigger"), x: Infinity }], edges: [] });
+  assert.match(badPosition.errors.join(" "), /موضع إحدى العقد غير صالح/);
+  const tooMany = validateWorkflow({
+    nodes: [node("start", "trigger"), ...Array.from({ length: 100 }, (_, i) => node("n" + i))],
+    edges: []
+  });
+  assert.match(tooMany.errors.join(" "), /100 عقدة/);
+});
+
+test("requires exactly one trigger before a workflow can be previewed", () => {
+  const result = validateWorkflow({
+    nodes: [node("a", "trigger"), node("b", "trigger")],
+    edges: [{ from: "a", to: "b" }]
+  });
+  assert.match(result.errors.join(" "), /مُشغّل واحد فقط/);
 });
