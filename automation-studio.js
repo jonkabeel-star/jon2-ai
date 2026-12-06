@@ -7,7 +7,7 @@ const TYPE_INFO = {
   review: ["مراجعة واعتماد", "✓"], youtube: ["YouTube", "▷"]
 };
 const STORAGE_KEY = "jon2_automation_workflow_v1";
-const workflow = { version: 1, name: "فيديو يومي تلقائي", description: "إنشاء فيديو ومراجعته ثم تجهيزه للنشر", nodes: [], edges: [] };
+const workflow = { version: 1, id: null, name: "فيديو يومي تلقائي", description: "إنشاء فيديو ومراجعته ثم تجهيزه للنشر", nodes: [], edges: [] };
 let selectedId = null;
 let connectFrom = null;
 let drag = null;
@@ -131,6 +131,69 @@ function validate() {
   for (const message of messages) { const li = document.createElement("li"); li.textContent = message; list.append(li); }
   box.append(list);
 }
+async function refreshCloudWorkflows() {
+  const select = $("#savedWorkflows");
+  select.replaceChildren(new Option("جارٍ تحميل المسارات...", ""));
+  try {
+    const response = await fetch("/api/automation/workflows", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "تعذر تحميل المسارات");
+    select.replaceChildren(new Option("اختر مسارًا محفوظًا", ""));
+    for (const item of data.workflows || []) {
+      const option = new Option(item.name + " — " + item.status, item.id);
+      select.append(option);
+    }
+    setStatus("تم تحميل قائمة المسارات من الحساب");
+  } catch (error) {
+    select.replaceChildren(new Option("تعذر تحميل المسارات", ""));
+    setStatus(error.message || "تعذر الاتصال بالحساب");
+  }
+}
+async function saveCloud() {
+  workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
+  workflow.description = $("#workflowDescription").value.trim();
+  const check = validateWorkflow(workflow);
+  if (!check.valid) { validate(); alert("أصلح أخطاء المسار قبل الحفظ على الحساب."); return; }
+  const isUpdate = Boolean(workflow.id);
+  const url = isUpdate ? "/api/automation/workflows/" + encodeURIComponent(workflow.id) : "/api/automation/workflows";
+  setStatus("جارٍ الحفظ على الحساب...");
+  try {
+    const response = await fetch(url, {
+      method: isUpdate ? "PUT" : "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(workflow)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "تعذر حفظ المسار");
+    Object.assign(workflow, data.workflow);
+    setStatus("تم الحفظ على حساب المالك");
+    await refreshCloudWorkflows();
+    $("#savedWorkflows").value = workflow.id;
+  } catch (error) {
+    setStatus("لم يتم الحفظ على الحساب");
+    alert(error.message + "\\nاحتفظ بنسخة JSON محلية إذا أردت.");
+  }
+}
+async function loadCloudWorkflow() {
+  const id = $("#savedWorkflows").value;
+  if (!id) { alert("اختر مسارًا من القائمة أولًا."); return; }
+  try {
+    const response = await fetch("/api/automation/workflows/" + encodeURIComponent(id), { credentials: "same-origin", headers: { Accept: "application/json" } });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "تعذر تحميل المسار");
+    const incoming = data.workflow;
+    workflow.id = incoming.id;
+    workflow.name = incoming.name;
+    workflow.description = incoming.description || "";
+    workflow.nodes = incoming.nodes;
+    workflow.edges = incoming.edges;
+    $("#workflowName").value = workflow.name;
+    $("#workflowDescription").value = workflow.description;
+    selectedId = null; connectFrom = null; render();
+    setStatus("تم تحميل المسار من الحساب");
+  } catch (error) { alert(error.message); }
+}
 function saveLocal() {
   workflow.name = $("#workflowName").value.trim() || "سير عمل بدون اسم";
   workflow.description = $("#workflowDescription").value.trim();
@@ -195,6 +258,9 @@ $("#connectButton").addEventListener("click", () => {
 });
 $("#validateButton").addEventListener("click", validate);
 $("#saveButton").addEventListener("click", saveLocal);
+$("#cloudSaveButton").addEventListener("click", saveCloud);
+$("#refreshWorkflows").addEventListener("click", refreshCloudWorkflows);
+$("#loadWorkflow").addEventListener("click", loadCloudWorkflow);
 $("#exportButton").addEventListener("click", downloadJson);
 $("#importButton").addEventListener("click", () => $("#importFile").click());
 $("#importFile").addEventListener("change", event => { if (event.target.files?.[0]) importJson(event.target.files[0]); event.target.value = ""; });
@@ -208,7 +274,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
   if (saved?.version === 1 && Array.isArray(saved.nodes) && Array.isArray(saved.edges) && validateWorkflow(saved).valid) {
     workflow.name = saved.name || workflow.name; workflow.description = saved.description || "";
-    workflow.nodes = saved.nodes; workflow.edges = saved.edges;
+    workflow.id = typeof saved.id === "string" ? saved.id : null; workflow.nodes = saved.nodes; workflow.edges = saved.edges;
     $("#workflowName").value = workflow.name; $("#workflowDescription").value = workflow.description;
   }
 } catch { /* Ignore unavailable or malformed local storage; the editor remains usable. */ }
