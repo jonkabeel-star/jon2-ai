@@ -50,3 +50,32 @@ test("rejects oversized or malformed node settings", () => {
   const normalized = normalizeWorkflow(large);
   assert.equal(normalized.nodes[1].notes.length, 1200);
 });
+
+import { compileWorkflowPlan } from "../functions/api/automation/_shared.js";
+
+test("compiles a topological preview without enabling execution", () => {
+  const plan = compileWorkflowPlan(valid());
+  assert.equal(plan.status, "preview_only");
+  assert.equal(plan.executionEnabled, false);
+  assert.deepEqual(plan.orderedSteps.map(step => step.nodeId), ["start", "script"]);
+  assert.equal(plan.safeguards.externalServicesCalled, false);
+});
+
+test("requires exactly one trigger and a review gate before YouTube", () => {
+  const multipleTriggers = valid();
+  multipleTriggers.nodes.push({ id: "start2", type: "trigger", title: "تشغيل آخر", notes: "", config: {}, x: 1, y: 1 });
+  assert.throws(() => compileWorkflowPlan(multipleTriggers), /مُشغّل واحد/);
+  const youtube = valid();
+  youtube.nodes.push({ id: "yt", type: "youtube", title: "YouTube", notes: "", config: {}, x: 400, y: 10 });
+  youtube.edges.push({ from: "script", to: "yt" });
+  const plan = compileWorkflowPlan(youtube);
+  assert.equal(plan.executionEnabled, false);
+  assert.equal(plan.safeguards.reviewGateSatisfied, false);
+  assert.ok(plan.warnings.some(message => message.includes("مراجعة")));
+});
+
+test("rejects disconnected nodes in execution preview", () => {
+  const disconnected = valid();
+  disconnected.nodes.push({ id: "orphan", type: "voice", title: "صوت", notes: "", config: {}, x: 500, y: 10 });
+  assert.throws(() => compileWorkflowPlan(disconnected), /غير متصلة/);
+});
