@@ -34,7 +34,60 @@ function drawCover(image, title, caption, sceneIndex, total) {
   context.fillText((sceneIndex + 1) + " / " + total, w * .055, h - h * .075);
 }
 
-function sceneCaptions() {\n  return $("sceneText").value.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean).slice(0, 60);\n}\n\nfunction sceneCount() {\n  return Math.max(state.files.length, sceneCaptions().length);\n}\n\nfunction drawTextScene(title, caption, sceneIndex, total) {\n  const w = canvas.width, h = canvas.height;\n  const gradient = context.createLinearGradient(0, 0, w, h);\n  gradient.addColorStop(0, "#182b4b");\n  gradient.addColorStop(.55, "#27365d");\n  gradient.addColorStop(1, "#101827");\n  context.fillStyle = gradient;\n  context.fillRect(0, 0, w, h);\n  context.fillStyle = "#5de5dc";\n  context.fillRect(w * .08, h * .18, w * .10, Math.max(4, h * .008));\n  context.direction = "rtl";\n  context.textAlign = "right";\n  context.shadowColor = "#000";\n  context.shadowBlur = 10;\n  context.fillStyle = "#fff";\n  context.font = "bold " + Math.round(w * .045) + "px Arial";\n  context.fillText(title, w * .90, h * .34, w * .82);\n  context.font = "bold " + Math.round(w * .033) + "px Arial";\n  const words = (caption || " ").split(/\\s+/);\n  const lines = [];\n  let line = "";\n  for (const word of words) {\n    const candidate = line ? line + " " + word : word;\n    if (context.measureText(candidate).width > w * .82 && line) { lines.push(line); line = word; }\n    else line = candidate;\n  }\n  if (line) lines.push(line);\n  lines.slice(0, 6).forEach((value, index) => context.fillText(value, w * .90, h * .48 + index * h * .065, w * .82));\n  context.shadowBlur = 0;\n  context.fillStyle = "#5de5dc";\n  context.fillRect(w * .055, h - h * .055, w * .89 * ((sceneIndex + 1) / total), Math.max(4, h * .006));\n  context.direction = "ltr";\n  context.textAlign = "left";\n  context.font = Math.round(w * .014) + "px Arial";\n  context.fillStyle = "#fff";\n  context.fillText((sceneIndex + 1) + " / " + total, w * .055, h - h * .075);\n}\n\nfunction drawScene(index, title, total) {\n  const captions = sceneCaptions();\n  const caption = captions[index] || "";\n  if (state.files[index]) drawCover(state.files[index].image, title, caption, index, total);\n  else drawTextScene(title, caption, index, total);\n}\n\nfunction loadImage(file) {
+function sceneCaptions() {
+  return $("sceneText").value.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 60);
+}
+
+function sceneCount() {
+  return Math.max(state.files.length, sceneCaptions().length);
+}
+
+function drawTextScene(title, caption, sceneIndex, total) {
+  const w = canvas.width, h = canvas.height;
+  const gradient = context.createLinearGradient(0, 0, w, h);
+  gradient.addColorStop(0, "#182b4b");
+  gradient.addColorStop(.55, "#27365d");
+  gradient.addColorStop(1, "#101827");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, w, h);
+  context.fillStyle = "#5de5dc";
+  context.fillRect(w * .08, h * .18, w * .10, Math.max(4, h * .008));
+  context.direction = "rtl";
+  context.textAlign = "right";
+  context.shadowColor = "#000";
+  context.shadowBlur = 10;
+  context.fillStyle = "#fff";
+  context.font = "bold " + Math.round(w * .045) + "px Arial";
+  context.fillText(title, w * .90, h * .34, w * .82);
+  context.font = "bold " + Math.round(w * .033) + "px Arial";
+  const words = (caption || " ").split(/\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (context.measureText(candidate).width > w * .82 && line) { lines.push(line); line = word; }
+    else line = candidate;
+  }
+  if (line) lines.push(line);
+  lines.slice(0, 6).forEach((value, index) => context.fillText(value, w * .90, h * .48 + index * h * .065, w * .82));
+  context.shadowBlur = 0;
+  context.fillStyle = "#5de5dc";
+  context.fillRect(w * .055, h - h * .055, w * .89 * ((sceneIndex + 1) / total), Math.max(4, h * .006));
+  context.direction = "ltr";
+  context.textAlign = "left";
+  context.font = Math.round(w * .014) + "px Arial";
+  context.fillStyle = "#fff";
+  context.fillText((sceneIndex + 1) + " / " + total, w * .055, h - h * .075);
+}
+
+function drawScene(index, title, total) {
+  const captions = sceneCaptions();
+  const caption = captions[index] || "";
+  if (state.files[index]) drawCover(state.files[index].image, title, caption, index, total);
+  else drawTextScene(title, caption, index, total);
+}
+
+function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const image = new Image();
