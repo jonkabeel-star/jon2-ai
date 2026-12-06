@@ -97,7 +97,7 @@ def home():
     return {
         "project": "Jon2 AI",
         "status": "api_online",
-        "model": "Jon2 Original Transformer",
+        "model": "Jon2 language engine",
         "memory": "SQLite persistent conversation memory",
         "health": "/api/health",
         "docs": "/docs",
@@ -244,7 +244,7 @@ def runtime_v1_health():
         "status": "ready" if model_ready else "online",
         "api_ready": len(os.getenv("JON2_RUNTIME_TOKEN", "")) >= 32,
         "model_ready": model_ready,
-        "model_type": "jon2_original",
+        "model_type": snapshot["model_type"],
         "inference_tested": bool(snapshot["inference_tested"]),
         "quality_review_passed": bool(snapshot["quality_review_passed"]),
         "model_status": snapshot["model_status"],
