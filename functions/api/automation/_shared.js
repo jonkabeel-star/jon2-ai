@@ -91,3 +91,75 @@ export function normalizeWorkflow(input, existingId = null) {
 export function validWorkflowId(value) {
   return typeof value === "string" && ID_PATTERN.test(value);
 }
+
+
+export function compileWorkflowPlan(input) {
+  const workflow = normalizeWorkflow(input);
+  const triggerNodes = workflow.nodes.filter(node => node.type === "trigger");
+  if (triggerNodes.length !== 1) {
+    throw Object.assign(new Error("يجب أن يحتوي المسار على مُشغّل واحد فقط."), { status: 400 });
+  }
+  const adjacency = new Map(workflow.nodes.map(node => [node.id, []]));
+  const indegree = new Map(workflow.nodes.map(node => [node.id, 0]));
+  for (const edge of workflow.edges) {
+    adjacency.get(edge.from).push(edge.to);
+    indegree.set(edge.to, indegree.get(edge.to) + 1);
+  }
+  const queue = workflow.nodes.filter(node => indegree.get(node.id) === 0).map(node => node.id);
+  const ordered = [];
+  while (queue.length) {
+    const id = queue.shift();
+    ordered.push(id);
+    for (const next of adjacency.get(id)) {
+      indegree.set(next, indegree.get(next) - 1);
+      if (indegree.get(next) === 0) queue.push(next);
+    }
+  }
+  const triggerId = triggerNodes[0].id;
+  const reachable = new Set([triggerId]);
+  const pending = [triggerId];
+  while (pending.length) {
+    for (const next of adjacency.get(pending.shift()) || []) {
+      if (!reachable.has(next)) { reachable.add(next); pending.push(next); }
+    }
+  }
+  if (reachable.size !== workflow.nodes.length) {
+    throw Object.assign(new Error("توجد عقد غير متصلة بمسار يبدأ من المُشغّل."), { status: 400 });
+  }
+  const youtubeNodes = workflow.nodes.filter(node => node.type === "youtube");
+  const reviewNodes = workflow.nodes.filter(node => node.type === "review");
+  const canReach = (from, target) => {
+    const seen = new Set([from]), stack = [from];
+    while (stack.length) {
+      const current = stack.pop();
+      if (current === target) return true;
+      for (const next of adjacency.get(current) || []) {
+        if (!seen.has(next)) { seen.add(next); stack.push(next); }
+      }
+    }
+    return false;
+  };
+  const missingReviewGate = youtubeNodes.some(youtube =>
+    !reviewNodes.some(review => canReach(review.id, youtube.id))
+  );
+  return {
+    workflowId: workflow.id,
+    workflowName: workflow.name,
+    status: "preview_only",
+    executionEnabled: false,
+    orderedSteps: ordered.map((id, index) => {
+      const node = workflow.nodes.find(item => item.id === id);
+      return { order: index + 1, nodeId: node.id, type: node.type, title: node.title };
+    }),
+    safeguards: {
+      humanApprovalRequired: youtubeNodes.length > 0,
+      reviewGateSatisfied: youtubeNodes.length === 0 || !missingReviewGate,
+      externalServicesCalled: false,
+      youtubeUploadEnabled: false
+    },
+    warnings: [
+      ...(missingReviewGate ? ["أضف عقدة مراجعة واعتماد في مسار يصل إلى YouTube."] : []),
+      "هذه معاينة ترتيب فقط؛ لا يتم تشغيل أي عقدة أو استدعاء خدمة خارجية."
+    ]
+  };
+}
