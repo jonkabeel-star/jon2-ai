@@ -3,20 +3,20 @@ import assert from "node:assert/strict";
 import { createRenderPlan, fitImage, chooseRecordingMimeType } from "../local-video-renderer-core.js";
 
 test("creates a bounded local render plan without network upload", () => {
-  const plan = createRenderPlan({ imageCount: 3, secondsPerImage: 5, width: 1280, height: 720, title: "رحلة" });
+  const plan = createRenderPlan({ sceneCount: 3, secondsPerScene: 5, width: 1280, height: 720, title: "رحلة" });
   assert.equal(plan.durationSeconds, 15);
   assert.equal(plan.output, "browser_recording");
   assert.equal(plan.networkUpload, false);
 });
 
 test("rejects empty, oversized and invalid duration projects", () => {
-  assert.throws(() => createRenderPlan({ imageCount: 0, secondsPerImage: 5, width: 1280, height: 720 }), /60 صورة/);
-  assert.throws(() => createRenderPlan({ imageCount: 61, secondsPerImage: 5, width: 1280, height: 720 }), /60 صورة/);
-  assert.throws(() => createRenderPlan({ imageCount: 2, secondsPerImage: 1, width: 1280, height: 720 }), /ثانيتين/);
+  assert.throws(() => createRenderPlan({ sceneCount: 0, secondsPerScene: 5, width: 1280, height: 720 }), /60 صورة/);
+  assert.throws(() => createRenderPlan({ sceneCount: 61, secondsPerScene: 5, width: 1280, height: 720 }), /60 صورة/);
+  assert.throws(() => createRenderPlan({ sceneCount: 2, secondsPerScene: 1, width: 1280, height: 720 }), /ثانيتين/);
 });
 
-test("accepts only supported output dimensions", () => {
-  assert.throws(() => createRenderPlan({ imageCount: 1, secondsPerImage: 5, width: 640, height: 480 }), /مقاس الفيديو/);
+test("supports text-only and mixed image-caption scene plans", () => {\n  const textOnly = createRenderPlan({ sceneCount: 4, secondsPerScene: 4, width: 1280, height: 720 });\n  assert.equal(textOnly.durationSeconds, 16);\n  assert.equal(textOnly.sceneCount, 4);\n});\n\ntest("accepts only supported output dimensions", () => {
+  assert.throws(() => createRenderPlan({ sceneCount: 1, secondsPerScene: 5, width: 640, height: 480 }), /مقاس الفيديو/);
 });
 
 test("computes centered cover crop for landscape and portrait images", () => {
