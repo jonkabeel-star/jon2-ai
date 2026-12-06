@@ -504,6 +504,8 @@ async function renderVideo() {
     link.hidden = false;
     if (state.localRun) {
       updateRunStep("render", "completed", "تم إنشاء ملف الفيديو محليًا بحجم " + Math.round(blob.size / 1024) + " كيلوبايت.");
+      state.localRun.output = { fileName: link.download, mimeType: blob.type || recorder.mimeType || mimeType, sizeBytes: blob.size, durationSeconds: plan.durationSeconds, localOnly: true };
+      saveLocalRun();
       const reviewPlayer = $("renderedVideoReview");
       reviewPlayer.src = state.downloadUrl;
       reviewPlayer.hidden = false;
@@ -546,8 +548,16 @@ $("skipVoiceBtn").addEventListener("click", () => {
   } catch (error) { setStatus(error.message); }
 });
 $("renderedVideoReview").addEventListener("ended", () => {
-  state.reviewPlaybackCompleted = true;
-  $("reviewPlaybackStatus").textContent = "انتهت مشاهدة الفيديو بالكامل. يمكنك الآن اعتماد المراجعة البشرية.";
+  const video = $("renderedVideoReview");
+  let coveredSeconds = 0;
+  for (let index = 0; index < video.played.length; index++) {
+    coveredSeconds += video.played.end(index) - video.played.start(index);
+  }
+  const coverage = video.duration > 0 ? coveredSeconds / video.duration : 0;
+  state.reviewPlaybackCompleted = coverage >= 0.98;
+  $("reviewPlaybackStatus").textContent = state.reviewPlaybackCompleted
+    ? "اكتملت مشاهدة 98٪ على الأقل من الفيديو. يمكنك الآن اعتماد المراجعة البشرية."
+    : "لم تتم مشاهدة الفيديو بالكامل؛ أعد تشغيله من البداية حتى لا يتم تجاوز أجزاء منه.";
   renderRunPanel();
 });
 $("approveReviewBtn").addEventListener("click", () => {
