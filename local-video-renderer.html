@@ -46,7 +46,13 @@
         <option value="public">عام — Public</option>
       </select>
     </label>
-    <label class="checkline"><input id="youtubeMadeForKids" type="checkbox"> الفيديو مخصص للأطفال</label>
+    <label>هل الفيديو مخصص للأطفال؟
+      <select id="youtubeMadeForKids" required><option value="">حدد الإجابة</option><option value="false">لا</option><option value="true">نعم</option></select>
+    </label>
+    <label>هل يتضمن الفيديو محتوى اصطناعيًا واقعيًا أو مشاهد واقعية لم تحدث؟
+      <select id="youtubeSyntheticMedia" required><option value="">حدد الإجابة</option><option value="false">لا</option><option value="true">نعم</option></select>
+    </label>
+    <p class="muted">اختر «نعم» إذا جعل الفيديو شخصًا حقيقيًا يقول أو يفعل شيئًا لم يحدث، أو عدّل حدثًا/مكانًا حقيقيًا، أو أنشأ مشهدًا واقعيًا يبدو أنه حدث فعلًا.</p>
     <button id="uploadYoutubeBtn" type="button" disabled>رفع الفيديو إلى YouTube</button>
     <progress id="youtubeUploadProgress" max="100" value="0"></progress>
     <p id="youtubeUploadStatus" role="status" aria-live="polite" class="muted"></p>
