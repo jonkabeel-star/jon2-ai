@@ -322,7 +322,7 @@ function updateControls() {
   const outputLocked = renderStep?.state === "completed";
   for (const id of ["sceneText", "images", "title", "seconds", "audio", "size"]) $(id).disabled = Boolean(outputLocked);
   $("previewBtn").disabled = !ready;
-  $("generateVoiceBtn").disabled = !ready || state.voiceBusy;
+  $("generateVoiceBtn").disabled = !ready || state.voiceBusy || Boolean(outputLocked);
   if (state.localRun) renderRunPanel();
 }
 
