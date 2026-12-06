@@ -103,6 +103,14 @@ export function normalizeUploadMetadata(input) {
   if (typeof input.selfDeclaredMadeForKids !== "boolean" || typeof input.containsSyntheticMedia !== "boolean") {
     throw Object.assign(new Error("حدد صراحةً ما إذا كان الفيديو مخصصًا للأطفال وما إذا كان يتضمن محتوى اصطناعيًا واقعيًا."), { status: 400 });
   }
+  const publishAt = typeof input.publishAt === "string" ? input.publishAt : "";
+  const scheduleApproval = input.scheduleApproval === true;
+  if (publishAt) {
+    const publishAtMs = Date.parse(publishAt);
+    if (privacyStatus !== "private" || !scheduleApproval || !Number.isFinite(publishAtMs) || publishAtMs < Date.now() + 15 * 60 * 1000) {
+      throw Object.assign(new Error("الجدولة تتطلب خصوصية «خاص» وموعدًا بعد 15 دقيقة على الأقل وتأكيدًا صريحًا."), { status: 400 });
+    }
+  }
   if (privacyStatus === "public" && input.publishApproval !== true) {
     throw Object.assign(new Error("النشر العام يتطلب تأكيدًا صريحًا منفصلًا من المالك."), { status: 403 });
   }
@@ -122,6 +130,8 @@ export function normalizeUploadMetadata(input) {
     categoryId,
     selfDeclaredMadeForKids: input.selfDeclaredMadeForKids,
     containsSyntheticMedia: input.containsSyntheticMedia,
+    publishAt,
+    scheduleApproval,
     publishApproval: privacyStatus === "public" && input.publishApproval === true
   };
 }
@@ -138,7 +148,8 @@ export function buildVideoResource(metadata) {
     status: {
       privacyStatus: metadata.privacyStatus,
       selfDeclaredMadeForKids: metadata.selfDeclaredMadeForKids,
-      containsSyntheticMedia: metadata.containsSyntheticMedia
+      containsSyntheticMedia: metadata.containsSyntheticMedia,
+      ...(metadata.publishAt ? { publishAt: metadata.publishAt } : {})
     }
   };
 }
