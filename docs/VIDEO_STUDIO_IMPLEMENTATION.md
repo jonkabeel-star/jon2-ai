@@ -27,6 +27,12 @@ The draft branch exposes the existing in-browser Jon2 TTS engine to Video Studio
 
 This is narration assembly, not MP4 rendering. Scene images are still prompts only; no image generation, licensed asset acquisition, video encoding, or YouTube publishing is activated. The next production stage requires a private asset store and an FFmpeg-capable background render worker; Cloudflare Pages request handlers are not used as long-running media renderers.
 
+## Browser-local scene video assembly (experimental draft)
+
+The Video Studio draft now includes an opt-in browser-local renderer. It requires exactly one user-selected image per storyboard scene and the locally assembled scene-narration WAV. It draws the images in storyboard order to a 854×480 canvas, captures the canvas and audio stream with MediaRecorder, and offers a local preview/download. It prefers MP4 when the current browser advertises support; otherwise it produces WebM and labels that format clearly. Rendering is limited to 15 minutes to reduce mobile-memory risk.
+
+This is a lightweight slideshow assembly path, not a full editor: it does not generate images, apply transitions, time narration precisely against each scene, add subtitles/music, perform quality inspection, or upload assets. The narration begins at the start of the video while scene changes follow the storyboard durations; creators must review synchronization. Browser codec and MediaRecorder support vary, especially on mobile, so no specific output format or successful render is claimed until exercised on the target device. The server-side FFmpeg worker remains unimplemented.
+
 ## Required infrastructure before end-to-end activation
 
 - Authenticated user identity and per-user project authorization.
