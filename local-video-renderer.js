@@ -218,6 +218,10 @@ async function uploadReviewedVideo() {
     $("youtubeUploadStatus").textContent = "اختر ملف فيديو صالحًا.";
     return;
   }
+  if ($("youtubeMadeForKids").value === "" || $("youtubeSyntheticMedia").value === "") {
+    $("youtubeUploadStatus").textContent = "حدد إجابة جمهور الأطفال والإفصاح عن المحتوى الاصطناعي قبل الرفع.";
+    return;
+  }
   const privacyStatus = $("youtubePrivacy").value;
   const publishApproval = privacyStatus === "public" && confirm("تأكيد أخير: سيتم نشر هذا الفيديو للعامة على قناتك. هل توافق؟");
   if (privacyStatus === "public" && !publishApproval) {
@@ -235,7 +239,8 @@ async function uploadReviewedVideo() {
     tags: $("youtubeTags").value.split(",").map(tag => tag.trim()).filter(Boolean),
     privacyStatus,
     publishApproval,
-    selfDeclaredMadeForKids: $("youtubeMadeForKids").checked,
+    selfDeclaredMadeForKids: $("youtubeMadeForKids").value === "true",
+    containsSyntheticMedia: $("youtubeSyntheticMedia").value === "true",
     mimeType: file.type || "application/octet-stream",
     fileSize: file.size
   };
