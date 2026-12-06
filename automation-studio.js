@@ -285,7 +285,12 @@ function insertStage(type, title, notes, afterType) {
   const node = { id: makeId(), type, title, notes, config: type === "youtube" ? { enabled: false, privacy: "private" } : {}, x: 50, y: 45 };
   workflow.nodes.push(node);
   const previous = workflow.nodes.find(item => item.type === afterType);
-  if (previous) workflow.edges.push({ from: previous.id, to: node.id });
+  if (previous) {
+    const outgoing = workflow.edges.filter(edge => edge.from === previous.id);
+    workflow.edges = workflow.edges.filter(edge => edge.from !== previous.id);
+    workflow.edges.push({ from: previous.id, to: node.id });
+    for (const edge of outgoing) workflow.edges.push({ from: node.id, to: edge.to });
+  }
   else {
     const trigger = workflow.nodes.find(item => item.type === "trigger");
     if (trigger && trigger.id !== node.id) workflow.edges.push({ from: trigger.id, to: node.id });
@@ -310,7 +315,6 @@ function removeStage(type) {
 }
 function applyWorkflowEdit(prompt) {
   const text = prompt.toLowerCase();
-  const add = /ضيف|أضف|اضف|زود|أدخل|ادخل|add|include/.test(text);
   const remove = /احذف|شيل|الغِ|إلغاء|من غير|بدون|remove|delete|without/.test(text);
   let changed = false;
   if (/ترجم|ترجمة|كابشن|subtit|caption/.test(text)) {
@@ -359,14 +363,20 @@ function applyWorkflowEdit(prompt) {
     if (script) { script.config = { ...(script.config || {}), language: "ar-EG", dialect: "مصري" }; script.notes += "؛ اكتب باللهجة المصرية الطبيعية"; changed = true; }
   } else if (/فصحى|العربية الفصحى/.test(text)) {
     const script = workflow.nodes.find(node => node.type === "script");
-    if (script) { script.config = { ...(script.config || {}), language: "ar", dialect: "فصحى"; }; script.notes += "؛ اكتب بالعربية الفصحى"; changed = true; }
+    if (script) { script.config = { ...(script.config || {}), language: "ar", dialect: "فصحى" }; script.notes += "؛ اكتب بالعربية الفصحى"; changed = true; }
   }
   const duration = text.match(/(\\d{1,3})\\s*(دقيق|ثاني)/);
   if (duration) {
     const render = workflow.nodes.find(node => node.type === "render");
     if (render) { render.config = { ...(render.config || {}), targetDuration: Number(duration[1]), durationUnit: duration[2].startsWith("ثاني") ? "seconds" : "minutes" }; changed = true; }
   }
-  if (!changed) return false;
+  if (!changed) {
+    if (/عدل|غيّر|غير|خلي|اجعل|زود|ضيف|أضف|اضف|احذف|شيل|remove|add/.test(text)) {
+      appendAiMessage("assistant", "فهمت أنك تريد تعديل المخطط الحالي، لكن هذا النوع من التعديل غير مدعوم بعد. لم أغيّر المخطط. جرّب مثلًا: ضيف ترجمة، احذف الصوت، أضف تجهيز YouTube، أو غيّر المدة إلى 3 دقائق.");
+      return true;
+    }
+    return false;
+  }
   workflow.id = null;
   workflow.name = $("#workflowName").value.trim() || workflow.name;
   workflow.description = "تم تعديل المخطط بناءً على طلب: " + prompt.slice(0, 140);
