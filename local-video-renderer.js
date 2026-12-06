@@ -800,13 +800,15 @@ $("approveReviewBtn").addEventListener("click", () => {
 $("generateVoiceBtn").addEventListener("click", generateLocalNarration);
 $("connectYoutubeBtn").addEventListener("click", () => { window.location.href = "/api/youtube/connect"; });
 $("disconnectYoutubeBtn").addEventListener("click", async () => {
-  if (!confirm("هل تريد حذف رمز ربط YouTube المشفر من قاعدة Jon2؟ (لن يضمن ذلك إلغاء الإذن من حساب Google نفسه)")) return;
+  if (!confirm("هل تريد فصل قناة YouTube؟ سيحذف Jon2 الرمز المشفر ويحاول إلغاء الإذن من Google.")) return;
   try {
     const response = await fetch("/api/youtube/disconnect", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "تعذر فصل القناة.");
     state.youtubeConnected = false;
-    $("youtubeConnectionStatus").textContent = "تم فصل القناة."; updateYoutubeControls();
+    $("youtubeConnectionStatus").textContent = data.googleGrantRevoked
+      ? "تم فصل القناة وإلغاء الإذن من Google."
+      : "حُذف الرمز المحلي، لكن تعذر تأكيد إلغاء الإذن من Google. راجع إعدادات أمان حساب Google."; updateYoutubeControls();
   } catch (error) { $("youtubeConnectionStatus").textContent = error.message; }
 });
 $("youtubeVideoFile").addEventListener("change", updateYoutubeControls);
