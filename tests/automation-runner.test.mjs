@@ -41,9 +41,12 @@ test("blocks YouTube until review approval and accepts only a real video ID afte
   transitionLocalRun(run, "voice", "skipped", "صامت");
   transitionLocalRun(run, "render", "completed", "تم");
   transitionLocalRun(run, "review", "completed", "تمت المشاهدة");
+  run.output = { localOnly: true };
   assert.throws(() => transitionLocalRun(run, "youtube", "completed", "not-a-valid-id"), /معرّف فيديو صالح/);
   transitionLocalRun(run, "youtube", "completed", "dQw4w9WgXcQ");
   assert.equal(run.youtube.videoId, "dQw4w9WgXcQ");
+  assert.equal(run.output.localOnly, false);
+  assert.equal(run.output.youtubeVideoId, "dQw4w9WgXcQ");
   assert.equal(run.status, "completed");
 });
 
