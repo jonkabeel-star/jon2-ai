@@ -60,6 +60,17 @@ function updateRunStep(type, status, detail) {
   saveLocalRun();
 }
 
+function localDateTimeValue(date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function updateScheduleControls() {
+  const scheduled = $("youtubePublishMode").value === "scheduled";
+  $("youtubePublishAtWrap").hidden = !scheduled;
+  if (scheduled) $("youtubePrivacy").value = "private";
+  $("youtubePrivacy").disabled = scheduled;
+}
+
 function updateYoutubeControls() {
   const panel = $("youtubeUploadPanel");
   if (!panel) return;
@@ -227,7 +238,18 @@ async function uploadReviewedVideo() {
     $("youtubeUploadStatus").textContent = "حدد إجابة جمهور الأطفال والإفصاح عن المحتوى الاصطناعي قبل الرفع.";
     return;
   }
-  const privacyStatus = $("youtubePrivacy").value;
+  const scheduled = $("youtubePublishMode").value === "scheduled";
+  const privacyStatus = scheduled ? "private" : $("youtubePrivacy").value;
+  let publishAt = "";
+  if (scheduled) {
+    const selectedDate = new Date($("youtubePublishAt").value);
+    if (!Number.isFinite(selectedDate.getTime()) || selectedDate.getTime() < Date.now() + 15 * 60 * 1000) {
+      $("youtubeUploadStatus").textContent = "اختر موعدًا صالحًا بعد 15 دقيقة على الأقل.";
+      return;
+    }
+    if (!confirm("سيبقى الفيديو خاصًا حتى " + selectedDate.toLocaleString() + " ثم ينشره YouTube تلقائيًا. هل تؤكد الجدولة؟")) return;
+    publishAt = selectedDate.toISOString();
+  }
   const publishApproval = privacyStatus === "public" && confirm("تأكيد أخير: سيتم نشر هذا الفيديو للعامة على قناتك. هل توافق؟");
   if (privacyStatus === "public" && !publishApproval) {
     $("youtubeUploadStatus").textContent = "تم إلغاء النشر العام.";
@@ -243,6 +265,8 @@ async function uploadReviewedVideo() {
     reviewApprovedAt: state.localRun.approval.approvedAt,
     tags: $("youtubeTags").value.split(",").map(tag => tag.trim()).filter(Boolean),
     privacyStatus,
+    publishAt,
+    scheduleApproval: scheduled,
     publishApproval,
     selfDeclaredMadeForKids: $("youtubeMadeForKids").value === "true",
     containsSyntheticMedia: $("youtubeSyntheticMedia").value === "true",
@@ -273,13 +297,16 @@ async function uploadReviewedVideo() {
     });
     $("youtubeUploadProgress").value = 100;
     updateRunStep("youtube", "completed", result.id);
+    if (state.localRun.youtube && publishAt) { state.localRun.youtube.publishAt = publishAt; saveLocalRun(); }
     state.uploadSessionUrl = null;
     state.uploadFingerprint = null;
     const link = $("youtubeVideoLink");
     link.href = "https://www.youtube.com/watch?v=" + result.id;
     link.textContent = "فتح الفيديو المرفوع على YouTube";
     link.hidden = false;
-    $("youtubeUploadStatus").textContent = "اكتمل الرفع. حالة العرض على YouTube: " + privacyStatus + ".";
+    $("youtubeUploadStatus").textContent = publishAt
+      ? "اكتمل الرفع. الفيديو خاص الآن ومجدول للنشر في " + new Date(publishAt).toLocaleString() + "."
+      : "اكتمل الرفع. حالة العرض على YouTube: " + privacyStatus + ".";
   } catch (error) {
     if ((error.message || "").includes("انتهت صلاحية جلسة الرفع")) {
       state.uploadSessionUrl = null;
@@ -838,6 +865,8 @@ $("disconnectYoutubeBtn").addEventListener("click", async () => {
 });
 $("youtubeVideoFile").addEventListener("change", updateYoutubeControls);
 $("youtubePrivacy").addEventListener("change", updateYoutubeControls);
+$("youtubePublishMode").addEventListener("change", updateScheduleControls);
+$("youtubePublishAt").min = localDateTimeValue(new Date(Date.now() + 15 * 60 * 1000));
 $("uploadYoutubeBtn").addEventListener("click", uploadReviewedVideo);
 $("audio").addEventListener("change", event => {
   if (event.target.files[0]) clearGeneratedAudio();
@@ -860,5 +889,6 @@ try {
   }
 } catch { /* Ignore a malformed local run ledger. */ }
 applyWorkflowHandoff();
+updateScheduleControls();
 updateControls();
 checkYoutubeConnection();
