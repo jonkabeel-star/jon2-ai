@@ -46,7 +46,7 @@ test("builds an offline preview in topological order without enabling execution"
 test("offline preview rejects multiple triggers and disconnected nodes", () => {
   assert.throws(() => compileLocalPreviewPlan({
     nodes: [node("a", "trigger"), node("b", "trigger")], edges: []
-  }), /مُشغّل واحد/);
+  }), /المُشغّل مرة واحدة فقط/);
   assert.throws(() => compileLocalPreviewPlan({
     nodes: [node("a", "trigger"), node("b", "review"), node("c", "youtube")],
     edges: [{ from: "a", to: "b" }]
