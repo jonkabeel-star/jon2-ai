@@ -6,6 +6,7 @@
 - Local draft persistence and JSON import/export.
 - Structural validation for missing trigger, invalid endpoints, duplicate edges, self-loops, and cycles.
 - Offline preview computes a topological execution plan but never runs nodes or calls external services.
+- A local handoff reads configured `scenes` from the script/visuals node, validates them, and transfers them through same-origin local storage to the browser renderer. It requires explicit user action and performs no upload.
 - Browser-local renderer records real MP4/WebM media from user-selected images and optional audio. It also supports text-only scene cards and captions; it does not generate AI media or narration.
 
 ## Phase 2: durable workflow storage (API and migration implemented; Preview not yet configured/verified)
@@ -23,7 +24,9 @@
 - Use a queue/background runtime for long renders; never run long video jobs inside a Pages request.
 
 ## Phase 4: video pipeline
-- Browser-local rendering is implemented for supplied images/audio and text-only scene cards; target-device recording compatibility still needs a real iPhone Safari test.
+- Browser-local rendering is implemented for supplied images/audio and text-only scene cards.
+- Automation Studio can hand configured script/visual scenes directly to the local renderer; the user reviews the scenes and starts the actual browser recording.
+- Target-device recording compatibility still needs a real iPhone Safari test.
 - Next, connect idea/script/scene/voice/render/review nodes to existing Video Studio services and the local Nabra voice runtime where its browser interface permits it.
 - Store generated media in private object storage with owner-scoped access.
 - Keep human approval before upload by default.
