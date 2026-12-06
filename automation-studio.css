@@ -496,3 +496,42 @@ input:focus,textarea:focus,select:focus{
  .studio-tool .button{width:100%}
  .workflow-details>.workspace{padding:9px}
 }
+
+
+/* Minimal single-screen assistant layout */
+.shell{width:min(980px,calc(100% - 28px));padding:28px 0 44px}
+.intro{display:block;margin:0 0 18px}
+.intro h1{font-size:clamp(25px,5vw,38px);margin:8px 0}
+.intro p{font-size:13px}
+.workflow-meta{display:none}
+.ai-builder{max-width:900px;margin:0 auto;padding:clamp(18px,4vw,32px);border-radius:22px;border:1px solid #344768;background:linear-gradient(145deg,#17243a,#101a2a 65%,#101b30);box-shadow:0 24px 70px #0005}
+.ai-builder-heading{align-items:center;gap:14px;margin-bottom:20px}
+.ai-avatar{width:48px;height:48px;border-radius:16px;flex:0 0 48px}
+.ai-builder-heading h2{font-size:clamp(19px,3vw,27px);margin:5px 0}
+.ai-builder-heading p{margin:0;font-size:12px}
+.ai-chat{max-height:260px;min-height:76px;margin:0 0 14px;padding:12px;border-radius:14px;background:#09132188;border:1px solid #293a58}
+.ai-prompt-wrap{display:flex;gap:10px;align-items:end}
+.ai-prompt-wrap textarea{min-height:100px;resize:vertical;font-size:15px;line-height:1.8;padding:15px;border-radius:15px}
+.ai-build-button{min-height:48px;white-space:nowrap;padding-inline:20px}
+.ai-suggestions{display:none}
+.ai-builder-note{font-size:10px;line-height:1.7;margin:12px 0 0}
+.quick-tools{max-width:900px;margin:14px auto 24px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 0}
+.quick-tools>span{font-size:11px;color:var(--muted);margin-inline-end:4px}
+.quick-tools button{border:1px solid #2d405f;border-radius:999px;background:#111d30;color:#dce7ff;padding:10px 14px;font:inherit;font-size:12px;cursor:pointer}
+.quick-tools button:active{background:#263b5e}
+.workflow-details,.more-status{max-width:900px;margin:12px auto;border:1px solid #293a58;border-radius:12px;background:#0d1726}
+.workflow-details>summary,.more-status>summary{padding:12px 15px;font-size:12px;color:#aebbd2;cursor:pointer}
+.workflow-details .workspace{padding:12px}
+.studio-dashboard{display:none!important}
+@media(max-width:640px){
+ .topbar{height:60px;padding:0 12px}
+ .top-actions .local-state,.top-actions #saveButton,.top-actions .action-menu{display:none}
+ .shell{width:calc(100% - 22px);padding-top:20px}
+ .ai-builder{padding:16px;border-radius:18px}
+ .ai-builder-heading{align-items:flex-start}
+ .ai-prompt-wrap{display:grid;grid-template-columns:1fr}
+ .ai-build-button{width:100%}
+ .quick-tools{justify-content:flex-start;gap:7px}
+ .quick-tools>span{width:100%}
+ .quick-tools button{padding:9px 11px;font-size:11px}
+}
