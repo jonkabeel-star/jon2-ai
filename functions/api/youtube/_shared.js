@@ -1,0 +1,156 @@
+import { json, requireOwner, requireVideoDb, readJson, OWNER_ID } from "../video/_shared.js";
+
+export { json, requireOwner, requireVideoDb, readJson, OWNER_ID };
+
+const encoder = new TextEncoder();
+export const YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+const MAX_VIDEO_BYTES = 256 * 1024 * 1024 * 1024;
+
+export function hasYoutubeConfig(env) {
+  return typeof env.JON2_YOUTUBE_CLIENT_ID === "string" && env.JON2_YOUTUBE_CLIENT_ID.length > 10 &&
+    typeof env.JON2_YOUTUBE_CLIENT_SECRET === "string" && env.JON2_YOUTUBE_CLIENT_SECRET.length > 10 &&
+    typeof env.JON2_SESSION_SECRET === "string" && env.JON2_SESSION_SECRET.length >= 32;
+}
+
+export function callbackUri(request) {
+  return new URL("/api/youtube/callback", request.url).toString();
+}
+
+export function randomBase64Url(size = 32) {
+  const bytes = crypto.getRandomValues(new Uint8Array(size));
+  return base64Url(bytes);
+}
+
+export function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+export function fromBase64Url(value) {
+  const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)), char => char.charCodeAt(0));
+}
+
+export async function sha256Base64Url(value) {
+  return base64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
+}
+
+async function tokenEncryptionKey(secret) {
+  const master = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: encoder.encode("jon2-youtube-token-v1"), info: encoder.encode("refresh-token-encryption") },
+    master,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+export async function encryptRefreshToken(token, secret) {
+  if (typeof token !== "string" || token.length < 10 || token.length > 8192) {
+    throw new Error("رمز تحديث YouTube غير صالح.");
+  }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await tokenEncryptionKey(secret);
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(token));
+  return { iv: base64Url(iv), ciphertext: base64Url(new Uint8Array(ciphertext)) };
+}
+
+export async function decryptRefreshToken(record, secret) {
+  if (!record || typeof record.refresh_token_iv !== "string" || typeof record.refresh_token_ciphertext !== "string") {
+    throw new Error("لا يوجد اتصال YouTube صالح.");
+  }
+  const key = await tokenEncryptionKey(secret);
+  const clear = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64Url(record.refresh_token_iv) },
+    key,
+    fromBase64Url(record.refresh_token_ciphertext)
+  );
+  return new TextDecoder().decode(clear);
+}
+
+export function normalizeUploadMetadata(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw Object.assign(new Error("بيانات الفيديو غير صالحة."), { status: 400 });
+  }
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const mimeType = typeof input.mimeType === "string" ? input.mimeType.trim().toLowerCase() : "";
+  const fileSize = Number(input.fileSize);
+  const privacyStatus = input.privacyStatus || "private";
+  const tags = input.tags === undefined ? [] : input.tags;
+  if (!title || title.length > 100) throw Object.assign(new Error("عنوان الفيديو مطلوب وبحد أقصى 100 حرف."), { status: 400 });
+  if (description.length > 5000) throw Object.assign(new Error("وصف الفيديو يتجاوز 5000 حرف."), { status: 400 });
+  if (!mimeType.startsWith("video/") && mimeType !== "application/octet-stream") {
+    throw Object.assign(new Error("نوع الملف يجب أن يكون فيديو."), { status: 400 });
+  }
+  if (!Number.isSafeInteger(fileSize) || fileSize < 1 || fileSize > MAX_VIDEO_BYTES) {
+    throw Object.assign(new Error("حجم ملف الفيديو غير صالح أو يتجاوز الحد المسموح."), { status: 400 });
+  }
+  if (!["private", "unlisted", "public"].includes(privacyStatus)) {
+    throw Object.assign(new Error("إعداد الخصوصية غير مدعوم."), { status: 400 });
+  }
+  if (!Array.isArray(tags) || tags.length > 20 || tags.some(tag => typeof tag !== "string" || !tag.trim() || tag.length > 30)) {
+    throw Object.assign(new Error("الوسوم غير صالحة؛ الحد الأقصى 20 وسمًا."), { status: 400 });
+  }
+  if (privacyStatus === "public" && input.publishApproval !== true) {
+    throw Object.assign(new Error("النشر العام يتطلب تأكيدًا صريحًا منفصلًا من المالك."), { status: 403 });
+  }
+  const categoryId = input.categoryId === undefined ? "" : String(input.categoryId);
+  if (categoryId && !/^\\d{1,3}$/.test(categoryId)) {
+    throw Object.assign(new Error("تصنيف YouTube غير صالح."), { status: 400 });
+  }
+  return {
+    title,
+    description,
+    mimeType,
+    fileSize,
+    privacyStatus,
+    tags: tags.map(tag => tag.trim()),
+    categoryId,
+    selfDeclaredMadeForKids: input.selfDeclaredMadeForKids === true,
+    publishApproval: privacyStatus === "public" && input.publishApproval === true
+  };
+}
+
+export function buildVideoResource(metadata) {
+  const snippet = {
+    title: metadata.title,
+    description: metadata.description,
+    tags: metadata.tags
+  };
+  if (metadata.categoryId) snippet.categoryId = metadata.categoryId;
+  return {
+    snippet,
+    status: {
+      privacyStatus: metadata.privacyStatus,
+      selfDeclaredMadeForKids: metadata.selfDeclaredMadeForKids
+    }
+  };
+}
+
+export function isAllowedResumableUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "www.googleapis.com" &&
+      url.pathname === "/upload/youtube/v3/videos" && url.searchParams.has("upload_id");
+  } catch {
+    return false;
+  }
+}
+
+export function oauthAuthorizationUrl(env, request, state, challenge) {
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.searchParams.set("client_id", env.JON2_YOUTUBE_CLIENT_ID);
+  url.searchParams.set("redirect_uri", callbackUri(request));
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", YOUTUBE_UPLOAD_SCOPE);
+  url.searchParams.set("access_type", "offline");
+  url.searchParams.set("include_granted_scopes", "true");
+  url.searchParams.set("prompt", "consent");
+  url.searchParams.set("state", state);
+  url.searchParams.set("code_challenge", challenge);
+  url.searchParams.set("code_challenge_method", "S256");
+  return url.toString();
+}
