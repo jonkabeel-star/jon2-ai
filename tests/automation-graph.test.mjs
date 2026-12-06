@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateWorkflow } from "../automation-graph.js";
+import { validateWorkflow, compileLocalPreviewPlan } from "../automation-graph.js";
 
 const node = (id, type = "task") => ({ id, type });
 test("accepts a trigger followed by connected workflow steps", () => {
@@ -26,4 +26,40 @@ test("rejects missing endpoints and duplicate edges", () => {
 test("rejects duplicate node identifiers", () => {
   const result = validateWorkflow({ nodes: [node("x", "trigger"), node("x")], edges: [] });
   assert.match(result.errors.join(" "), /معرّف عقدة مكرر/);
+});
+
+
+test("builds an offline preview in topological order without enabling execution", () => {
+  const workflow = {
+    name: "فيديو",
+    nodes: [node("t", "trigger"), node("r", "review"), node("y", "youtube")],
+    edges: [{ from: "t", to: "r" }, { from: "r", to: "y" }]
+  };
+  const plan = compileLocalPreviewPlan(workflow);
+  assert.deepEqual(plan.orderedSteps.map(step => step.nodeId), ["t", "r", "y"]);
+  assert.equal(plan.status, "preview_only");
+  assert.equal(plan.executionEnabled, false);
+  assert.equal(plan.safeguards.youtubeUploadEnabled, false);
+  assert.equal(plan.safeguards.reviewGateSatisfied, true);
+});
+
+test("offline preview rejects multiple triggers and disconnected nodes", () => {
+  assert.throws(() => compileLocalPreviewPlan({
+    nodes: [node("a", "trigger"), node("b", "trigger")], edges: []
+  }), /مُشغّل واحد/);
+  assert.throws(() => compileLocalPreviewPlan({
+    nodes: [node("a", "trigger"), node("b", "review"), node("c", "youtube")],
+    edges: [{ from: "a", to: "b" }]
+  }), /غير متصلة/);
+});
+
+test("offline preview rejects every path that bypasses human review before YouTube", () => {
+  const workflow = {
+    nodes: [node("t", "trigger"), node("r", "review"), node("y", "youtube"), node("b", "task")],
+    edges: [
+      { from: "t", to: "r" }, { from: "r", to: "y" },
+      { from: "t", to: "b" }, { from: "b", to: "y" }
+    ]
+  };
+  assert.throws(() => compileLocalPreviewPlan(workflow), /دون المرور بمراجعة/);
 });
