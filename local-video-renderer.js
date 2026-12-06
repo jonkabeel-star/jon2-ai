@@ -315,8 +315,12 @@ function renderImageList() {
 function updateControls() {
   const voice = state.localRun?.steps.find(step => step.type === "voice");
   const voiceReady = !voice || ["completed", "skipped"].includes(voice.state);
+  const renderStep = state.localRun?.steps.find(step => step.type === "render");
+  const renderCanStart = !renderStep || ["pending", "failed"].includes(renderStep.state);
   const ready = sceneCount() > 0 && !state.busy && !state.voiceBusy;
-  $("renderBtn").disabled = !ready || !voiceReady;
+  $("renderBtn").disabled = !ready || !voiceReady || !renderCanStart;
+  const outputLocked = renderStep?.state === "completed";
+  for (const id of ["sceneText", "images", "title", "seconds", "audio", "size"]) $(id).disabled = Boolean(outputLocked);
   $("previewBtn").disabled = !ready;
   $("generateVoiceBtn").disabled = !ready || state.voiceBusy;
   if (state.localRun) renderRunPanel();
@@ -507,7 +511,7 @@ async function renderVideo() {
     }
     setStatus("اكتمل تركيب الفيديو محليًا. لم يتم رفع الملف إلى أي خادم.");
   } catch (error) {
-    if (recorder.state !== "inactive") recorder.stop();
+    if (recorder && recorder.state !== "inactive") recorder.stop();
     if (state.localRun) {
       const renderStep = state.localRun.steps.find(step => step.type === "render");
       if (renderStep?.state === "in_progress") updateRunStep("render", "failed", error.message || "فشل تركيب الفيديو.");
