@@ -110,6 +110,7 @@ test("OAuth connect and upload routes are owner-protected", () => {
   const connect = readFileSync(resolve(root, "functions/api/youtube/connect.js"), "utf8");
   const upload = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
   const status = readFileSync(resolve(root, "functions/api/youtube/status.js"), "utf8");
+  const disconnect = readFileSync(resolve(root, "functions/api/youtube/disconnect.js"), "utf8");
   assert.match(connect, /requireOwner\(request, env\)/);
   assert.match(upload, /requireOwner\(request, env, true\)/);
   assert.match(status, /requireOwner\(request, env\)/);
