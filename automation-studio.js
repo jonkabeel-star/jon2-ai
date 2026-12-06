@@ -557,3 +557,10 @@ document.querySelectorAll(".studio-stage-button").forEach(button => button.addEv
   document.querySelector(".workflow-details")?.scrollIntoView({ behavior: "smooth", block: "start" });
   setStatus("تم فتح خطوة " + TYPE_INFO[type][0] + " — أضف المحتوى وراجع الإعدادات");
 }));
+
+document.querySelectorAll("[data-tool-prompt]").forEach(button => button.addEventListener("click", () => {
+  const prompt = $("#aiPrompt");
+  prompt.value = button.dataset.toolPrompt + (prompt.value.trim() ? " — " + prompt.value.trim() : "");
+  prompt.focus();
+  prompt.scrollIntoView({ behavior: "smooth", block: "center" });
+}));
