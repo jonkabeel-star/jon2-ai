@@ -256,7 +256,7 @@ function renderImageList() {
 }
 
 function updateControls() {
-  const ready = sceneCount() > 0 && !state.busy;
+  const ready = sceneCount() > 0 && !state.busy && !state.voiceBusy;
   $("renderBtn").disabled = !ready;
   $("previewBtn").disabled = !ready;
   $("generateVoiceBtn").disabled = !ready || state.voiceBusy;
@@ -298,7 +298,7 @@ function selectedSize() {
 }
 
 async function renderVideo() {
-  if (state.busy || !sceneCount()) return;
+  if (state.busy || state.voiceBusy || !sceneCount()) return;
   let plan;
   try {
     const { width, height } = selectedSize();
