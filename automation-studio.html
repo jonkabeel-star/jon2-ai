@@ -29,7 +29,7 @@
       <div>
         <div class="eyebrow"><span></span> محرر الأتمتة المرئي</div>
         <h1>حوّل فكرتك إلى <em>سير عمل تلقائي</em></h1>
-        <p>ابنِ خطوات صناعة الفيديو بصريًا، ثم استخدم المُصيّر المحلي لتركيب صورك وصوتك في ملف فيديو حقيقي داخل المتصفح. تشغيل بقية عقد الذكاء الاصطناعي والنشر السحابي ما زال مرحلة منفصلة.</p>
+        <p>اكتب طلبك إلى مساعد Jon2 ليبني مخطط الأتمتة، ثم عدّل العقد والروابط بصريًا. تركيب الفيديو المحلي متاح؛ أما التوليد الذكي الكامل والتنفيذ السحابي المستقل فمرحلة لاحقة.</p>
       </div>
       <div class="workflow-meta">
         <label for="workflowName">اسم سير العمل</label>
@@ -37,6 +37,22 @@
         <label for="workflowDescription">الوصف</label>
         <input id="workflowDescription" maxlength="180" value="إنشاء فيديو ومراجعته ثم تجهيزه للنشر">
       </div>
+    </section>
+
+    <section class="ai-builder panel" aria-labelledby="aiBuilderTitle">
+      <div class="ai-builder-heading">
+        <div class="ai-avatar">J2</div>
+        <div><span class="ai-kicker">JON2 AI WORKFLOW BUILDER</span><h2 id="aiBuilderTitle">اكتب ما تريد… وخلّي Jon2 يرتّب سير العمل</h2><p>صف النتيجة التي تريدها بلغتك، وسيحوّلها المنشئ إلى خطوات مترابطة على لوحة العمل.</p></div>
+      </div>
+      <div class="ai-chat" id="aiChat" aria-live="polite">
+        <div class="ai-message assistant"><b>Jon2</b><span>أهلًا! اشرح لي الفيديو أو الأتمتة التي تريد بناءها. سأجهّز لك مخططًا قابلًا للتعديل قبل أي تشغيل.</span></div>
+      </div>
+      <div class="ai-prompt-wrap">
+        <textarea id="aiPrompt" rows="3" maxlength="3000" placeholder="مثال: أنشئ فيديو عربي عن الفضاء مدته 3 دقائق، اكتب السيناريو وجهّز المشاهد والصوت وراجعه ثم جهّزه ليوتيوب…"></textarea>
+        <button class="button primary ai-build-button" id="aiBuildButton" type="button">✦ ابنِ سير العمل</button>
+      </div>
+      <div class="ai-suggestions"><span>جرّب:</span><button type="button" data-prompt="أنشئ فيديو تعليميًا بالعربية عن الفضاء مدته 3 دقائق، مع سيناريو ومشاهد وتعليق صوتي وترجمة ومراجعة قبل يوتيوب">فيديو تعليمي</button><button type="button" data-prompt="أنشئ فيديو قصيرًا يوميًا عن معلومة علمية، من الفكرة حتى المراجعة">فيديو قصير يومي</button><button type="button" data-prompt="حوّل مقالًا إلى فيديو عربي مع تلخيص وسيناريو ومشاهد وصوت ومراجعة">حوّل مقالًا إلى فيديو</button></div>
+      <p class="ai-builder-note"><span>تنبيه المرحلة الحالية:</span> واجهة البناء تنشئ مخططًا محليًا من وصفك؛ لم يتم توصيلها بعد بنموذج Jon2 الأصلي لتوليد أوامر حرة بالاستدلال، ولا تشغّل خدمات خارجية تلقائيًا.</p>
     </section>
 
     <section class="workspace">
