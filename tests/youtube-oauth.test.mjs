@@ -10,7 +10,7 @@ import {
   oauthAuthorizationUrl, YOUTUBE_UPLOAD_SCOPE
 } from "../functions/api/youtube/_shared.js";
 
-const approvedRun = { runId: "run-test-0001", reviewApproved: true, reviewApprovedAt: "2026-12-06T12:00:00.000Z", selfDeclaredMadeForKids: false, containsSyntheticMedia: false };
+const approvedRun = { runId: "run-test-0001", selfDeclaredMadeForKids: false, containsSyntheticMedia: false };
 
 const env = {
   JON2_YOUTUBE_CLIENT_ID: "1234567890.apps.googleusercontent.com",
@@ -173,9 +173,16 @@ test("keeps OAuth tokens and Google upload URLs encrypted on the server", () => 
   assert.match(renderer, /state\.uploadSessionId/);
 });
 
-test("requires an explicit local human review record for every upload session", () => {
-  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1 }), /مراجعة بشرية/);
-  assert.throws(() => normalizeUploadMetadata({ ...approvedRun, runId: "bad", title: "ok", mimeType: "video/mp4", fileSize: 1 }), /مراجعة بشرية/);
+test("requires a valid run id in upload metadata; server-side review proof is checked by the upload route", () => {
+  assert.throws(() => normalizeUploadMetadata({ title: "ok", mimeType: "video/mp4", fileSize: 1 }), /معرّف التشغيل/);
+  assert.throws(() => normalizeUploadMetadata({ ...approvedRun, runId: "bad", title: "ok", mimeType: "video/mp4", fileSize: 1 }), /معرّف التشغيل/);
+  const valid = normalizeUploadMetadata({ ...approvedRun, title: "ok", mimeType: "video/mp4", fileSize: 1 });
+  assert.equal(valid.runId, "run-test-0001");
+  assert.equal("reviewApprovedAt" in valid, false);
   const { containsSyntheticMedia, ...withoutSyntheticDisclosure } = approvedRun;
   assert.throws(() => normalizeUploadMetadata({ ...withoutSyntheticDisclosure, title: "ok", mimeType: "video/mp4", fileSize: 1 }), /محتوى اصطناعي/);
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const uploadRoute = readFileSync(resolve(root, "functions/api/youtube/upload-session.js"), "utf8");
+  assert.match(uploadRoute, /SELECT approved_at FROM jon2_automation_run_reviews/);
+  assert.match(uploadRoute, /metadata\.reviewApprovedAt = review\.approved_at/);
 });
