@@ -7,6 +7,7 @@
 - Structural validation for missing trigger, invalid endpoints, duplicate edges, self-loops, and cycles.
 - Offline preview computes a topological execution plan but never runs nodes or calls external services.
 - A local handoff reads configured `scenes` from the script/visuals node, validates them, and transfers them through same-origin local storage to the browser renderer. It requires explicit user action and performs no upload.
+- The renderer can invoke the existing local Nabra voice engine through a minimal hidden bridge page. Voice generation starts only after the user clicks the narration button; generated WAV is kept in browser memory and can be previewed before recording.
 - Browser-local renderer records real MP4/WebM media from user-selected images and optional audio. It also supports text-only scene cards and captions; it does not generate AI media or narration.
 
 ## Phase 2: durable workflow storage (API and migration implemented; Preview not yet configured/verified)
