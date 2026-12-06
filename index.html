@@ -681,6 +681,11 @@ html, body, #assistant, #assistant * {
   </div><div class="creator-help">جهّز النص ووصف المشاهد هنا. ربط مولّد السيناريو والصور الفعلي يحتاج خدمة إنتاج متصلة؛ هذه الخانة لا تدّعي أنها ولّدت محتوى.</div>
    <label style="display:block;margin-top:14px">مخطط المشاهد بصيغة JSON<textarea id="studioStoryboardJson" maxlength="30000" rows="9" dir="ltr" spellcheck="false" placeholder='{"scenes":[{"durationSeconds":30,"visualDescription":"وصف المشهد بصريًا","narration":"نص الراوي","shotType":"wide","cameraMovement":"static","dialogue":[]}],"visualStyle":"أسلوب بصري موحد"}'></textarea></label>
    <div class="creator-actions"><button class="creator-btn primary" id="studioSaveStoryboard">حفظ مخطط المشاهد</button></div>
+   <div class="creator-actions"><button class="creator-btn" type="button" id="studioBuildSceneNarration">توليد صوت المشاهد بالترتيب</button></div>
+   <div class="creator-status info" id="studioSceneNarrationStatus" role="status" aria-live="polite">سيتم توليد تعليق كل مشهد محليًا ثم دمج المقاطع في ملف WAV واحد.</div>
+   <audio id="studioSceneNarrationAudio" controls playsinline preload="none" style="width:100%;margin-top:10px"></audio>
+   <a id="studioSceneNarrationDownload" hidden download="jon2-scenes-narration.wav">تنزيل تعليق المشاهد الموحّد WAV</a>
+   <div id="studioSceneTimeline" class="creator-help" aria-live="polite">ستظهر قائمة المشاهد ومددها هنا بعد تحميل مخطط صحيح.</div>
    <div class="creator-status info" id="studioStoryboardStatus" role="status" aria-live="polite">يمكن حفظ مخطط المشاهد داخل مشروعك بعد حفظ المسودة على حسابك. لا يتم توليد صور هنا.</div>
    <label style="display:block;margin-top:12px">حزمة أوصاف الصور الجاهزة<textarea id="studioPromptPack" rows="7" readonly dir="ltr" placeholder="ستظهر أوصاف الصور بعد حفظ مخطط صحيح..."></textarea></label>
   </section>
@@ -1846,6 +1851,70 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(result.project?.id){try{localStorage.setItem(serverProjectKey,result.project.id);}catch(e){}}
    if(draftStatus){draftStatus.textContent='تم حفظ مسودة الفيديو في قاعدة مشاريع الفيديو الخاصة. لم يتم توليد فيديو أو رفعه.';draftStatus.classList.add('ok');}
  }
+ function readPcm16Wav(blob){
+   return blob.arrayBuffer().then(buffer=>{
+     const view=new DataView(buffer);
+     if(view.byteLength<44||view.getUint32(0,false)!==0x52494646||view.getUint32(8,false)!==0x57415645)throw new Error('ملف الصوت ليس WAV صالحًا.');
+     let offset=12,format=0,channels=0,sampleRate=0,bits=0,dataOffset=-1,dataSize=0;
+     while(offset+8<=view.byteLength){
+       const id=view.getUint32(offset,false),size=view.getUint32(offset+4,true),start=offset+8;
+       if(start+size>view.byteLength)throw new Error('بيانات WAV غير مكتملة.');
+       if(id===0x666d7420){format=view.getUint16(start,true);channels=view.getUint16(start+2,true);sampleRate=view.getUint32(start+4,true);bits=view.getUint16(start+14,true);}
+       if(id===0x64617461){dataOffset=start;dataSize=size;break;}
+       offset=start+size+(size%2);
+     }
+     if(format!==1||channels!==1||bits!==16||dataOffset<0||dataSize%2)throw new Error('صيغة الصوت غير متوافقة للدمج (مطلوب PCM16 أحادي القناة).');
+     return {sampleRate,bytes:new Uint8Array(buffer,dataOffset,dataSize)};
+   });
+ }
+ function combinePcm16Wavs(parts,sampleRate){
+   const silence=new Uint8Array(Math.round(sampleRate*0.18)*2);
+   const dataSize=parts.reduce((sum,p)=>sum+p.bytes.length,0)+Math.max(0,parts.length-1)*silence.length;
+   if(dataSize>0xffffffff-36)throw new Error('ملف الصوت النهائي أكبر من الحد المدعوم.');
+   const header=new ArrayBuffer(44),v=new DataView(header);
+   const tag=(offset,value)=>{for(let i=0;i<value.length;i++)v.setUint8(offset+i,value.charCodeAt(i));};
+   tag(0,'RIFF');v.setUint32(4,36+dataSize,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,dataSize,true);
+   const chunks=[new Uint8Array(header)];
+   parts.forEach((part,index)=>{chunks.push(part.bytes);if(index<parts.length-1)chunks.push(silence);});
+   return new Blob(chunks,{type:'audio/wav'});
+ }
+ function renderSceneTimeline(storyboard){
+   const target=document.getElementById('studioSceneTimeline');
+   if(!target)return;
+   target.textContent=storyboard.scenes.map(scene=>'المشهد '+scene.sceneNumber+' — '+scene.durationSeconds+' ثانية\n'+scene.visualDescription+(scene.narration?'\nالتعليق: '+scene.narration:'')).join('\n\n');
+ }
+ async function generateSceneNarration(){
+   const status=document.getElementById('studioSceneNarrationStatus');
+   const button=document.getElementById('studioBuildSceneNarration');
+   const audio=document.getElementById('studioSceneNarrationAudio');
+   const download=document.getElementById('studioSceneNarrationDownload');
+   let storyboard;
+   try{storyboard=JSON.parse(document.getElementById('studioStoryboardJson')?.value||'{}');}catch(e){throw new Error('مخطط المشاهد ليس JSON صحيحًا.');}
+   if(!Array.isArray(storyboard.scenes)||!storyboard.scenes.length)throw new Error('أضف مشاهد صالحة أولًا.');
+   const scenes=storyboard.scenes.filter(scene=>typeof scene.narration==='string'&&scene.narration.trim());
+   if(!scenes.length)throw new Error('لا توجد نصوص تعليق صوتي داخل المشاهد.');
+   if(scenes.some(scene=>scene.narration.trim().length>4000))throw new Error('قسّم تعليق أي مشهد إلى أقل من 4000 حرف.');
+   if(typeof window.JON2_TTS_GENERATE_TEXT!=='function')throw new Error('محرك الصوت المحلي غير جاهز.');
+   button.disabled=true;
+   const parts=[];
+   let sampleRate=0;
+   try{
+     for(let index=0;index<scenes.length;index++){
+       if(status)status.textContent='جارٍ توليد صوت المشهد '+(index+1)+' من '+scenes.length+'…';
+       const result=await window.JON2_TTS_GENERATE_TEXT(scenes[index].narration.trim());
+       if(!result||!(result.wav instanceof Blob))throw new Error('فشل توليد صوت المشهد '+(index+1)+'.');
+       const part=await readPcm16Wav(result.wav);
+       if(sampleRate&&part.sampleRate!==sampleRate)throw new Error('معدل عينات الصوت اختلف بين المشاهد.');
+       sampleRate=part.sampleRate;parts.push(part);
+     }
+     const merged=combinePcm16Wavs(parts,sampleRate);
+     if(studioNarrationUrl)URL.revokeObjectURL(studioNarrationUrl);
+     studioNarrationUrl=URL.createObjectURL(merged);
+     if(audio){audio.src=studioNarrationUrl;audio.load();}
+     if(download){download.href=studioNarrationUrl;download.hidden=false;}
+     if(status)status.textContent='اكتمل دمج '+parts.length+' مقطعًا صوتيًا بالترتيب في WAV واحد. الملف محلي على جهازك.';
+   }finally{button.disabled=false;}
+ }
  async function saveStudioStoryboard(){
    const status=document.getElementById('studioStoryboardStatus');
    const output=document.getElementById('studioPromptPack');
@@ -1861,6 +1930,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(!projectId)throw new Error('لم يتم الحصول على معرّف المشروع المحفوظ.');
    const result=await studioApi('/api/video/projects/'+encodeURIComponent(projectId)+'/storyboard',{method:'POST',body:JSON.stringify(input)});
    const prompts=Array.isArray(result.project?.promptPack)?result.project.promptPack:[];
+   if(result.project?.storyboard)renderSceneTimeline(result.project.storyboard);
    if(output)output.value=prompts.map(item=>'المشهد '+item.sceneNumber+'\\n'+item.prompt+'\\nالحالة: '+item.status).join('\\n\\n');
    if(status){status.textContent='تم حفظ '+prompts.length+' مشهدًا ومخطط أوصاف الصور داخل المشروع. التوليد الفعلي للصور لم يُشغّل.';status.classList.add('ok');}
  }
@@ -1884,6 +1954,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
    if(draftStatus){draftStatus.textContent='تم تحميل أحدث مشروع فيديو محفوظ على حسابك.';draftStatus.classList.add('ok');}
  }
  try{const saved=JSON.parse(localStorage.getItem(studioKey)||'{}');fillStudioDraft(saved);if(Object.keys(saved).length&&draftStatus)draftStatus.textContent='تم استعادة مسودة محفوظة محليًا.';}catch(e){}
+ document.getElementById('studioBuildSceneNarration')?.addEventListener('click',async()=>{const status=document.getElementById('studioSceneNarrationStatus');try{await generateSceneNarration();}catch(error){if(status)status.textContent=error.message||'تعذر توليد صوت المشاهد.';}});
  document.getElementById('studioSaveStoryboard')?.addEventListener('click',async()=>{const button=document.getElementById('studioSaveStoryboard');const status=document.getElementById('studioStoryboardStatus');button.disabled=true;try{await saveStudioStoryboard();}catch(error){if(status)status.textContent=error.message||'تعذر حفظ مخطط المشاهد.';}finally{button.disabled=false;}});
  let studioNarrationUrl='';
  document.getElementById('studioGenerateNarration')?.addEventListener('click',async()=>{
