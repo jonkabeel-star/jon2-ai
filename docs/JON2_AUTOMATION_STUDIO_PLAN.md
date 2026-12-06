@@ -7,11 +7,13 @@
 - Structural validation for missing trigger, invalid endpoints, duplicate edges, self-loops, and cycles.
 - No external service calls and no claim of actual workflow execution.
 
-## Phase 2: durable workflow storage
-- Store owner-scoped workflow definitions in the existing Preview D1 database.
+## Phase 2: durable workflow storage (API and migration implemented; Preview not yet configured/verified)
+- Add owner-scoped workflow definitions to the existing Preview D1 database through `JON2_VIDEO_DB`.
 - Reuse the Jon2 owner session from the owner-auth branch.
-- Add schema only after reviewing the existing D1 migrations; do not create another database.
-- Keep local draft/export available as a recovery path.
+- Apply migration `0003_jon2_automation_workflows.sql` to the existing `jon2-flow-preview-db`; do not create another database.
+- API supports list, create, load, update of drafts, and archive; validates node types, IDs, edges, cycles, and payload size.
+- The editor exposes account save/list/load controls. Local draft/export remains a recovery path.
+- Before use, configure the Preview binding and owner-session secrets required by PRs #223/#224; production is intentionally untouched.
 
 ## Phase 3: execution engine
 - Add a durable job state machine: queued, running, waiting_for_approval, succeeded, failed, cancelled.
