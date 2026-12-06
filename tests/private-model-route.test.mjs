@@ -18,7 +18,7 @@ test("owner authentication uses HMAC signed expiring HttpOnly secure strict cook
  assert.ok(auth.includes("HMAC"));assert.ok(auth.includes("HttpOnly; Secure; SameSite=Strict"));
  assert.ok(auth.includes("SESSION_SECONDS=8*60*60"));assert.ok(auth.includes("JON2_OWNER_PASSWORD"));
  assert.ok(auth.includes("JON2_SESSION_SECRET"));assert.ok(auth.includes("hasValidOrigin"));
- assert.ok(auth.includes(String.raw`replace(/\\+/g,"-").replace(/\\//g,"_")`));
+ assert.ok(auth.includes(String.raw`replace(/\+/g,"-").replace(/\//g,"_")`));
  assert.ok(login.includes("onRequestPost"));
 });
 test("login throttling uses the existing KV binding without a D1 migration",()=>{
