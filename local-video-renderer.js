@@ -2,7 +2,7 @@ import { createRenderPlan, fitImage, chooseRecordingMimeType } from "./local-vid
 import { LOCAL_RUN_KEY, transitionLocalRun, invalidateLocalRunStep } from "./automation-runner-core.js";
 
 const $ = id => document.getElementById(id);
-const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null, localRun: null, reviewPlaybackCompleted: false };
+const state = { files: [], busy: false, voiceBusy: false, downloadUrl: null, generatedAudioBlob: null, generatedAudioUrl: null, voiceFrame: null, localRun: null, reviewPlaybackCompleted: false, outputBlob: null, youtubeConnected: false, youtubeStatusLoaded: false, uploadBusy: false, uploadSessionUrl: null, uploadFingerprint: null };
 const canvas = $("preview");
 const context = canvas.getContext("2d", { alpha: false });
 const setStatus = message => { $("status").textContent = message; };
@@ -40,15 +40,228 @@ function renderRunPanel() {
   $("approveReviewBtn").hidden = !review || review.state !== "pending";
   $("approveReviewBtn").disabled = !state.reviewPlaybackCompleted || state.busy;
   $("workflowRunStatus").textContent = "حالة التشغيل: " + state.localRun.status;
-  $("youtubeGateStatus").textContent = state.localRun.approval?.approved
-    ? "تم اعتماد الفيديو بعد مشاهدته بالكامل. YouTube ما زال محجوبًا حتى تنفيذ OAuth والرفع الرسمي."
-    : "YouTube محجوب حتى استكمال OAuth والرفع الرسمي. لا يوجد نشر تلقائي.";
+  const uploadedId = state.localRun.youtube?.videoId;
+  $("youtubeGateStatus").textContent = uploadedId
+    ? "تم رفع الفيديو إلى YouTube بعد موافقة المالك. المعرّف: " + uploadedId
+    : state.localRun.approval?.approved
+      ? "تم اعتماد الفيديو بعد المراجعة. يلزم ربط القناة ثم الضغط على زر الرفع يدويًا."
+      : "YouTube محجوب حتى اكتمال مراجعة الفيديو وموافقة المالك.";
+  updateYoutubeControls();
 }
 
 function updateRunStep(type, status, detail) {
   if (!state.localRun) return;
   transitionLocalRun(state.localRun, type, status, detail);
   saveLocalRun();
+}
+
+function updateYoutubeControls() {
+  const panel = $("youtubeUploadPanel");
+  if (!panel) return;
+  const approved = Boolean(state.localRun?.approval?.approved);
+  const uploaded = Boolean(state.localRun?.youtube?.videoId);
+  const selectedFile = $("youtubeVideoFile")?.files?.[0];
+  const hasVideo = Boolean(selectedFile || state.outputBlob);
+  $("connectYoutubeBtn").hidden = state.youtubeConnected;
+  $("disconnectYoutubeBtn").hidden = !state.youtubeConnected;
+  $("uploadYoutubeBtn").disabled = !state.youtubeConnected || !approved || !hasVideo || state.uploadBusy || uploaded;
+  if (!state.localRun) $("uploadYoutubeBtn").disabled = true;
+}
+
+async function checkYoutubeConnection() {
+  try {
+    const response = await fetch("/api/youtube/status", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const reason = response.status === 401 ? "سجّل دخول المالك أولًا." :
+        response.status === 503 ? "إعداد OAuth أو قاعدة البيانات غير مكتمل في Preview." :
+        data.error || "تعذر التحقق من اتصال YouTube.";
+      $("youtubeConnectionStatus").textContent = reason;
+      state.youtubeConnected = false;
+    } else {
+      state.youtubeConnected = data.connected === true;
+      $("youtubeConnectionStatus").textContent = state.youtubeConnected
+        ? "قناة YouTube متصلة. لا يتم رفع أي فيديو إلا عند ضغطك على زر الرفع."
+        : "لا توجد قناة متصلة. اربط قناتك للمتابعة.";
+    }
+  } catch {
+    $("youtubeConnectionStatus").textContent = "تعذر الاتصال بخدمة ربط YouTube.";
+    state.youtubeConnected = false;
+  }
+  state.youtubeStatusLoaded = true;
+  updateYoutubeControls();
+}
+
+function xhrUploadRequest(url, file, start, end, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url, true);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.setRequestHeader("Content-Range", "bytes " + start + "-" + end + "/" + file.size);
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable && onProgress) onProgress(start + event.loaded, file.size);
+    };
+    xhr.onload = () => resolve({
+      status: xhr.status,
+      range: xhr.getResponseHeader("Range"),
+      body: xhr.responseText
+    });
+    xhr.onerror = () => reject(new Error("انقطع الاتصال أثناء رفع جزء من الفيديو."));
+    xhr.ontimeout = () => reject(new Error("انتهت مهلة رفع جزء الفيديو."));
+    xhr.timeout = 120000;
+    xhr.send(file.slice(start, end + 1));
+  });
+}
+
+function xhrQueryUploadStatus(url, fileSize) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url, true);
+    xhr.setRequestHeader("Content-Range", "bytes */" + fileSize);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.onload = () => resolve({
+      status: xhr.status,
+      range: xhr.getResponseHeader("Range"),
+      body: xhr.responseText
+    });
+    xhr.onerror = () => reject(new Error("تعذر الاستعلام عن حالة جلسة الرفع."));
+    xhr.ontimeout = () => reject(new Error("انتهت مهلة التحقق من جلسة الرفع."));
+    xhr.timeout = 30000;
+    xhr.send(null);
+  });
+}
+
+function parseUploadedVideo(response) {
+  if (response.status !== 200 && response.status !== 201) return null;
+  try {
+    const data = JSON.parse(response.body || "{}");
+    return typeof data.id === "string" && /^[A-Za-z0-9_-]{11}$/.test(data.id) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function nextUploadedByte(range) {
+  const match = typeof range === "string" ? range.match(/^bytes=0-(\\d+)$/) : null;
+  return match ? Number(match[1]) + 1 : null;
+}
+
+async function uploadYoutubeResumable(uploadUrl, file, onProgress) {
+  const chunkSize = 8 * 1024 * 1024;
+  let offset = 0;
+  let retries = 0;
+  while (offset < file.size && retries < 6) {
+    const start = offset;
+    const end = Math.min(start + chunkSize, file.size) - 1;
+    try {
+      const response = await xhrUploadRequest(uploadUrl, file, start, end, onProgress);
+      const completed = parseUploadedVideo(response);
+      if (completed) return completed;
+      if (response.status !== 308) throw new Error("رفض YouTube جزء الرفع (HTTP " + response.status + ").");
+      const serverOffset = nextUploadedByte(response.range);
+      const nextOffset = serverOffset === null ? end + 1 : serverOffset;
+      if (nextOffset <= offset) {
+        retries += 1;
+        await new Promise(resolve => setTimeout(resolve, Math.min(1000 * (2 ** (retries - 1)), 8000)));
+      } else {
+        offset = nextOffset;
+        retries = 0;
+      }
+    } catch (error) {
+      retries += 1;
+      if (retries >= 6) throw error;
+      try {
+        const status = await xhrQueryUploadStatus(uploadUrl, file.size);
+        const completed = parseUploadedVideo(status);
+        if (completed) return completed;
+        if (status.status === 308) {
+          const serverOffset = nextUploadedByte(status.range);
+          if (serverOffset !== null) offset = serverOffset;
+        } else if (status.status === 404 || status.status === 410) {
+          throw new Error("انتهت صلاحية جلسة الرفع؛ ابدأ جلسة جديدة.");
+        }
+      } catch (statusError) {
+        if (statusError.message.includes("انتهت صلاحية")) throw statusError;
+      }
+      await new Promise(resolve => setTimeout(resolve, Math.min(1000 * (2 ** (retries - 1)), 8000)));
+    }
+  }
+  if (offset >= file.size) {
+    const status = await xhrQueryUploadStatus(uploadUrl, file.size);
+    const completed = parseUploadedVideo(status);
+    if (completed) return completed;
+  }
+  throw new Error("لم يكتمل رفع الفيديو. يمكنك إعادة المحاولة باستخدام جلسة الرفع الحالية.");
+}
+
+async function uploadReviewedVideo() {
+  if (state.uploadBusy || !state.localRun?.approval?.approved) return;
+  const selectedFile = $("youtubeVideoFile").files?.[0];
+  const file = selectedFile || (state.outputBlob
+    ? new File([state.outputBlob], "jon2-video-output." + (state.outputBlob.type.includes("mp4") ? "mp4" : "webm"), { type: state.outputBlob.type || "video/webm" })
+    : null);
+  if (!file || !file.size || (!file.type.startsWith("video/") && file.type !== "application/octet-stream")) {
+    $("youtubeUploadStatus").textContent = "اختر ملف فيديو صالحًا.";
+    return;
+  }
+  const privacyStatus = $("youtubePrivacy").value;
+  const publishApproval = privacyStatus === "public" && confirm("تأكيد أخير: سيتم نشر هذا الفيديو للعامة على قناتك. هل توافق؟");
+  if (privacyStatus === "public" && !publishApproval) {
+    $("youtubeUploadStatus").textContent = "تم إلغاء النشر العام.";
+    return;
+  }
+  if (!confirm("هل تريد رفع الفيديو الآن إلى قناة YouTube المتصلة؟")) return;
+
+  const metadata = {
+    title: $("youtubeTitle").value.trim(),
+    description: $("youtubeDescription").value,
+    tags: $("youtubeTags").value.split(",").map(tag => tag.trim()).filter(Boolean),
+    privacyStatus,
+    publishApproval,
+    selfDeclaredMadeForKids: $("youtubeMadeForKids").checked,
+    mimeType: file.type || "application/octet-stream",
+    fileSize: file.size
+  };
+  const fingerprint = JSON.stringify({ name: file.name, size: file.size, lastModified: file.lastModified, metadata });
+  state.uploadBusy = true;
+  $("youtubeUploadProgress").value = 0;
+  $("youtubeUploadStatus").textContent = "جارٍ تجهيز جلسة رفع آمنة...";
+  updateYoutubeControls();
+  try {
+    if (!state.uploadSessionUrl || state.uploadFingerprint !== fingerprint) {
+      const response = await fetch("/api/youtube/upload-session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(metadata)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.uploadUrl !== "string") throw new Error(data.error || "تعذر إنشاء جلسة الرفع.");
+      state.uploadSessionUrl = data.uploadUrl;
+      state.uploadFingerprint = fingerprint;
+    }
+    $("youtubeUploadStatus").textContent = "جارٍ رفع الفيديو إلى YouTube. اترك الصفحة مفتوحة حتى يكتمل النقل...";
+    const result = await uploadYoutubeResumable(state.uploadSessionUrl, file, (loaded, total) => {
+      $("youtubeUploadProgress").value = Math.min(99, Math.round(loaded / total * 100));
+    });
+    $("youtubeUploadProgress").value = 100;
+    updateRunStep("youtube", "completed", result.id);
+    state.uploadSessionUrl = null;
+    state.uploadFingerprint = null;
+    const link = $("youtubeVideoLink");
+    link.href = "https://www.youtube.com/watch?v=" + result.id;
+    link.textContent = "فتح الفيديو المرفوع على YouTube";
+    link.hidden = false;
+    $("youtubeUploadStatus").textContent = "اكتمل الرفع. حالة العرض على YouTube: " + privacyStatus + ".";
+  } catch (error) {
+    $("youtubeUploadStatus").textContent = error.message || "تعذر رفع الفيديو.";
+  } finally {
+    state.uploadBusy = false;
+    updateYoutubeControls();
+  }
 }
 
 function applyWorkflowHandoff() {
@@ -504,6 +717,7 @@ async function renderVideo() {
     link.hidden = false;
     if (state.localRun) {
       updateRunStep("render", "completed", "تم إنشاء ملف الفيديو محليًا بحجم " + Math.round(blob.size / 1024) + " كيلوبايت.");
+      state.outputBlob = blob;
       state.localRun.output = { fileName: link.download, mimeType: blob.type || recorder.mimeType || mimeType, sizeBytes: blob.size, durationSeconds: plan.durationSeconds, localOnly: true };
       saveLocalRun();
       const reviewPlayer = $("renderedVideoReview");
@@ -564,10 +778,24 @@ $("approveReviewBtn").addEventListener("click", () => {
   if (!state.localRun || !state.reviewPlaybackCompleted) return;
   try {
     updateRunStep("review", "completed", "شاهد المستخدم الفيديو بالكامل ثم اعتمده صراحةً.");
-    setStatus("تم تسجيل موافقة المراجعة البشرية محليًا. النشر على YouTube ما زال محجوبًا.");
+    setStatus("تم تسجيل موافقة المراجعة البشرية. يمكنك الآن ربط القناة وبدء الرفع يدويًا.");
   } catch (error) { setStatus(error.message); }
 });
 $("generateVoiceBtn").addEventListener("click", generateLocalNarration);
+$("connectYoutubeBtn").addEventListener("click", () => { window.location.href = "/api/youtube/connect"; });
+$("disconnectYoutubeBtn").addEventListener("click", async () => {
+  if (!confirm("هل تريد فصل قناة YouTube وحذف رمز الربط المشفر من قاعدة البيانات؟")) return;
+  try {
+    const response = await fetch("/api/youtube/disconnect", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "تعذر فصل القناة.");
+    state.youtubeConnected = false;
+    $("youtubeConnectionStatus").textContent = "تم فصل القناة."; updateYoutubeControls();
+  } catch (error) { $("youtubeConnectionStatus").textContent = error.message; }
+});
+$("youtubeVideoFile").addEventListener("change", updateYoutubeControls);
+$("youtubePrivacy").addEventListener("change", updateYoutubeControls);
+$("uploadYoutubeBtn").addEventListener("click", uploadReviewedVideo);
 $("audio").addEventListener("change", event => {
   if (event.target.files[0]) clearGeneratedAudio();
   if (state.localRun) {
@@ -587,3 +815,4 @@ try {
 } catch { /* Ignore a malformed local run ledger. */ }
 applyWorkflowHandoff();
 updateControls();
+checkYoutubeConnection();
