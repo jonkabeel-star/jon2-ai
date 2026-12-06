@@ -1,6 +1,6 @@
 import {
   requireOwner, requireVideoDb, hasYoutubeConfig, randomBase64Url,
-  sha256Base64Url, oauthAuthorizationUrl
+  sha256Base64Url, oauthAuthorizationUrl, OWNER_ID
 } from "./_shared.js";
 
 export async function onRequestGet({ request, env }) {
@@ -26,7 +26,7 @@ export async function onRequestGet({ request, env }) {
     ).bind(now.toISOString()).run();
     await env.JON2_VIDEO_DB.prepare(
       "INSERT INTO jon2_youtube_oauth_states (state_hash, owner_id, code_verifier, expires_at, created_at) VALUES (?, ?, ?, ?, ?)"
-    ).bind(stateHash, "owner", verifier, expiresAt, now.toISOString()).run();
+    ).bind(stateHash, OWNER_ID, verifier, expiresAt, now.toISOString()).run();
     return new Response(null, {
       status: 302,
       headers: {
