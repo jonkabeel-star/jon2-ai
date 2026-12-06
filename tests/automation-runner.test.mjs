@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSampleWorkflow } from "../automation-graph.js";
-import { createLocalRun, transitionLocalRun } from "../automation-runner-core.js";
+import { createLocalRun, transitionLocalRun, invalidateLocalRunStep } from "../automation-runner-core.js";
 
 test("creates a local run with honest node states and blocked publishing", () => {
   const run = createLocalRun(createSampleWorkflow(), "run-test-0001", "2026-12-06T12:00:00.000Z");
@@ -11,7 +11,7 @@ test("creates a local run with honest node states and blocked publishing", () =>
   assert.equal(run.steps.find(step => step.type === "trigger").state, "completed");
   assert.equal(run.steps.find(step => step.type === "script").state, "completed");
   assert.equal(run.steps.find(step => step.type === "voice").state, "pending");
-  assert.equal(run.steps.find(step => step.type === "review").state, "blocked");
+  assert.equal(run.steps.find(step => step.type === "review").state, "pending");
   assert.equal(run.steps.find(step => step.type === "youtube").state, "blocked");
 });
 
@@ -45,4 +45,12 @@ test("rejects unsupported idea-generation nodes instead of pretending to generat
   workflow.nodes.push({ id: "idea", type: "idea", title: "فكرة", notes: "", config: {}, x: 0, y: 500 });
   workflow.edges.push({ from: "youtube", to: "idea" });
   assert.throws(() => createLocalRun(workflow, "run-test-0005"), /مولّد ذكاء اصطناعي/);
+});
+
+test("invalidates stale narration when scene text changes before rendering", () => {
+  const run = createLocalRun(createSampleWorkflow(), "run-test-0006");
+  transitionLocalRun(run, "voice", "completed", "تم توليد WAV");
+  invalidateLocalRunStep(run, "voice", "تغيّر النص ويجب إعادة توليد الصوت");
+  assert.equal(run.steps.find(step => step.type === "voice").state, "pending");
+  assert.throws(() => invalidateLocalRunStep(run, "voice", "غير مسموح"), /لا يمكن إعادة فتح/);
 });
