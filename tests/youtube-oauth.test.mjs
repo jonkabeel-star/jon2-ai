@@ -114,6 +114,8 @@ test("OAuth connect and upload routes are owner-protected", () => {
   assert.match(connect, /requireOwner\(request, env\)/);
   assert.match(upload, /requireOwner\(request, env, true\)/);
   assert.match(status, /requireOwner\(request, env\)/);
+  assert.match(disconnect, /requireOwner\(request, env, true\)/);
+  assert.match(disconnect, /oauth2\.googleapis\.com\/revoke/);
 });
 
 test("keeps OAuth access tokens server-side and only returns the resumable session URI", () => {
