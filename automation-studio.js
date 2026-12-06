@@ -452,9 +452,16 @@ function applyWorkflowEdit(prompt) {
   appendAiMessage("assistant", "حدّثت إعدادات المشروع. التغيير محفوظ كمسودة محلية؛ راجع التفاصيل قبل التشغيل. محرك الفهم الحالي محلي وليس نموذجًا لغويًا متصلًا.");
   return true;
 }
+let lastSubmittedPrompt = "";
+let lastSubmittedAt = 0;
 function buildWorkflowFromPrompt(rawPrompt) {
   const prompt = rawPrompt.trim();
   if (!prompt) { $("#aiPrompt").focus(); return; }
+  const normalizedSubmission = normalizeArabic(prompt);
+  const now = Date.now();
+  if (normalizedSubmission === lastSubmittedPrompt && now - lastSubmittedAt < 2500) return;
+  lastSubmittedPrompt = normalizedSubmission;
+  lastSubmittedAt = now;
   appendAiMessage("user", prompt);
   if (workflow.nodes.length && applyWorkflowEdit(prompt)) { $("#aiPrompt").value = ""; return; }
   const brief = parseVideoRequest(prompt);
