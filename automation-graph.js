@@ -211,17 +211,17 @@ export function createLocalRendererHandoff(workflow) {
 
 export function createSampleWorkflow() {
   const nodes = [
-    { id: "start", type: "trigger", title: "تشغيل يدوي", notes: "ابدأ عند الضغط على تجهيز الفيديو", config: { mode: "manual" }, x: 40, y: 70 },
+    { id: "start", type: "trigger", title: "تشغيل يدوي", notes: "ابدأ عند الضغط على تجهيز الفيديو", config: { mode: "manual" }, x: 30, y: 50 },
     { id: "script", type: "script", title: "سيناريو القصة", notes: "مشهد واحد في كل سطر", config: { scenes: [
       "في صباح هادئ، قرر شاب أن يبدأ خطوة جديدة نحو حلمه.",
       "واجهته صعوبات كثيرة، لكنه تعلّم أن الاستمرار أهم من السرعة.",
       "ومع كل محاولة، اقترب أكثر من هدفه حتى صنع قصته بنفسه."
-    ] }, x: 290, y: 70 },
-    { id: "visuals", type: "visuals", title: "المشاهد البصرية", notes: "أضف صورًا اختيارية لكل مشهد داخل المُصيّر", config: {}, x: 540, y: 70 },
-    { id: "voice", type: "voice", title: "التعليق الصوتي", notes: "يمكن توليد التعليق بمحرك Nabra المحلي من صفحة المُصيّر", config: { engine: "local_nabra", automatic: false }, x: 790, y: 70 },
-    { id: "render", type: "render", title: "تركيب الفيديو", notes: "تركيب محلي داخل المتصفح بعد مراجعة المشاهد والصوت", config: { mode: "browser_local" }, x: 1040, y: 70 },
-    { id: "review", type: "review", title: "مراجعة بشرية", notes: "راجع الفيديو بنفسك قبل أي نشر", config: { required: true }, x: 1290, y: 70 },
-    { id: "youtube", type: "youtube", title: "YouTube — غير مفعّل", notes: "عقدة تخطيط فقط؛ لا يوجد OAuth أو رفع في هذه النسخة", config: { enabled: false, privacy: "private" }, x: 1540, y: 70 }
+    ] }, x: 290, y: 50 },
+    { id: "visuals", type: "visuals", title: "المشاهد البصرية", notes: "أضف صورًا اختيارية لكل مشهد داخل المُصيّر", config: {}, x: 550, y: 50 },
+    { id: "voice", type: "voice", title: "التعليق الصوتي", notes: "يمكن توليد التعليق بمحرك Nabra المحلي من صفحة المُصيّر", config: { engine: "local_nabra", automatic: false }, x: 30, y: 220 },
+    { id: "render", type: "render", title: "تركيب الفيديو", notes: "تركيب محلي داخل المتصفح بعد مراجعة المشاهد والصوت", config: { mode: "browser_local" }, x: 290, y: 220 },
+    { id: "review", type: "review", title: "مراجعة بشرية", notes: "راجع الفيديو بنفسك قبل أي نشر", config: { required: true }, x: 550, y: 220 },
+    { id: "youtube", type: "youtube", title: "YouTube — غير مفعّل", notes: "عقدة تخطيط فقط؛ لا يوجد OAuth أو رفع في هذه النسخة", config: { enabled: false, privacy: "private" }, x: 290, y: 390 }
   ];
   return {
     version: 1,
