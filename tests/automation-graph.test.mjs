@@ -104,7 +104,7 @@ test("prefers visual scene copy and supports multiline script text", () => {
   const workflow = {
     name: "قصة",
     nodes: [
-      { ...node("script"), config: { script: "سطر أول\\nسطر ثانٍ" } },
+      { ...node("script"), config: { script: "سطر أول\nسطر ثانٍ" } },
       { ...node("visuals"), config: { scenes: ["نسخة المشهد البصري"] } }
     ]
   };
