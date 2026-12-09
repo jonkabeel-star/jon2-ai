@@ -12,6 +12,9 @@ const releaseGate = require("./release-gate");
 const youtubeConnections = require("./youtube-connections");
 const { collectTrendCandidates } = require("./trend-sources");
 const { generateVideoPackage } = require("./video-script");
+const videoRepository = require("./video-repository");
+const { normalizeChannelProfile } = require("./video-ideas");
+const { validateVideoBrief } = require("./video-pipeline");
 
 const PORT = Number(process.env.PORT) || 3000;
 const AI_MODEL_URL = (process.env.AI_MODEL_URL || "").trim();
@@ -361,9 +364,74 @@ const server = http.createServer(async (req, res) => {
       if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
       await auth.requireCsrf(req, session);
       const result = await collectTrendCandidates({ youtubeApiKey: process.env.YOUTUBE_DATA_API_KEY, youtube: { regionCode: "EG", maxResults: 25 } });
-      return send(res, 200, result);
+      const persistence = await videoRepository.saveTrendCandidates(session.user_id, result.candidates);
+      return send(res, 200, { ...result, persistence });
     } catch (error) {
       return send(res, error.status || 502, { error: error.message || "تعذر جلب الترندات." });
+    }
+  }
+
+
+  if (url.pathname === "/api/video/trends" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      const candidates = await videoRepository.listTrendCandidates(session.user_id, Number(url.searchParams.get("limit")) || 50);
+      return send(res, 200, { candidates });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر قراءة سجل الترندات." });
+    }
+  }
+
+  if (url.pathname === "/api/video/channel-profile" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const body = await readBody(req);
+      const profile = normalizeChannelProfile(body);
+      const saved = await videoRepository.saveChannelProfile(session.user_id, {
+        ...profile,
+        connectionId: body.connectionId,
+        brandVoice: typeof body.brandVoice === "string" ? body.brandVoice.slice(0, 500) : "",
+        publishingCadence: typeof body.publishingCadence === "string" ? body.publishingCadence.slice(0, 80) : ""
+      });
+      return send(res, 201, { profile: saved });
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر حفظ ملف القناة." });
+    }
+  }
+
+  if (url.pathname === "/api/video/projects" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      const projects = await videoRepository.listVideoProjects(session.user_id);
+      return send(res, 200, { projects });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر قراءة مشاريع الفيديو." });
+    }
+  }
+
+  if (url.pathname === "/api/video/projects" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const body = await readBody(req);
+      const brief = validateVideoBrief(body.brief);
+      if (typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 16 || body.idempotencyKey.length > 128) {
+        return send(res, 400, { error: "مفتاح منع التكرار غير صالح." });
+      }
+      const project = await videoRepository.createVideoProject(session.user_id, {
+        title: typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 180) : brief.topic,
+        brief,
+        connectionId: typeof body.connectionId === "string" ? body.connectionId : null,
+        idempotencyKey: body.idempotencyKey
+      });
+      return send(res, 201, { project, queued: true });
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر إنشاء مشروع الفيديو." });
     }
   }
 
