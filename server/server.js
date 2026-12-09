@@ -13,6 +13,7 @@ const crypto = require("crypto");
 const auth = require("./auth");
 const releaseGate = require("./release-gate");
 const youtubeConnections = require("./youtube-connections");
+const youtubeOAuth = require("./youtube-oauth");
 const { collectTrendCandidates } = require("./trend-sources");
 const { generateVideoPackage } = require("./video-script");
 const videoRepository = require("./video-repository");
@@ -352,6 +353,23 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       youtubeConnections.clearOAuthCookie(res);
       return send(res, error.status || 502, { error: error.message || "تعذر إكمال ربط YouTube." });
+    }
+  }
+
+
+  if (url.pathname === "/api/youtube/analysis" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      const connectionId = url.searchParams.get("connectionId") || "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(connectionId)) {
+        return send(res, 400, { error: "معرّف قناة YouTube غير صالح." });
+      }
+      const accessToken = await youtubeConnections.getAccessToken(session.user_id, connectionId);
+      const analysis = await youtubeOAuth.fetchChannelAnalysis(accessToken);
+      return send(res, 200, analysis);
+    } catch (error) {
+      return send(res, error.status || 502, { error: error.message || "تعذر تحليل قناة YouTube." });
     }
   }
 
