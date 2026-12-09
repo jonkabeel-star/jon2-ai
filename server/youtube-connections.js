@@ -47,7 +47,7 @@ function openState(token, env = process.env) {
 }
 
 function setOAuthCookie(res, token) {
-  res.setHeader("Set-Cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/api/youtube/oauth/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  res.setHeader("Set-Cookie", `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
 }
 
 function clearOAuthCookie(res) {
