@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "server/**"
+      - "video-studio.html"
+      - "video-studio.js"
+      - "index.html"
       - "ai_engine/**"
       - "requirements.txt"
       - "cloudflare-ts/**"
@@ -49,5 +52,7 @@ jobs:
         run: npm test
       - name: Test Node API release gate and validate JavaScript syntax
         run: npm --prefix server run check
+      - name: Check Video Studio JavaScript syntax
+        run: node --check video-studio.js
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('server/package.json', 'utf8')); console.log('package.json is valid')"
