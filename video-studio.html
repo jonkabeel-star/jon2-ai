@@ -239,10 +239,7 @@ $("renderVideo").onclick = async () => {
     latestVersion = data.version;
     $("queueUpload").disabled = false;
     const line = document.createElement("pre");
-    line.textContent = "تم إنتاج MP4
-المدة: " + data.render.durationSeconds + " ثانية
-الحجم: " + data.render.sizeBytes + " بايت
-SHA-256: " + latestVersion.mp4_sha256;
+    line.textContent = ["تم إنتاج MP4", "المدة: " + data.render.durationSeconds + " ثانية", "الحجم: " + data.render.sizeBytes + " بايت", "SHA-256: " + latestVersion.mp4_sha256].join("\\n");
     $("versionResult").replaceChildren(line);
     status("renderStatus", "اكتمل الرندر والتحقق من الملف.");
   } catch(e) { status("renderStatus", e.message, true); }
