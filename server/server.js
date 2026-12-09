@@ -6,6 +6,8 @@
 // Production authentication and shared rate limiting must be added before public launch.
 
 const http = require("http");
+const fs = require("fs/promises");
+const path = require("path");
 const crypto = require("crypto");
 const auth = require("./auth");
 const releaseGate = require("./release-gate");
@@ -517,6 +519,23 @@ const server = http.createServer(async (req, res) => {
         error: status === 503 ? error.message : "تعذر إكمال الطلب الآن.",
         reference
       });
+    }
+  }
+
+  if (req.method === "GET" && ["/", "/index.html", "/video-studio.html"].includes(url.pathname)) {
+    try {
+      const fileName = url.pathname === "/video-studio.html" ? "video-studio.html" : "index.html";
+      const filePath = path.resolve(__dirname, "..", fileName);
+      const html = await fs.readFile(filePath, "utf8");
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin"
+      });
+      return res.end(html);
+    } catch {
+      return send(res, 404, { error: "ملف الواجهة غير متاح على هذا الخادم." });
     }
   }
 
