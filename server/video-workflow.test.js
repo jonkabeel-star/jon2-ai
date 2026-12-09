@@ -28,7 +28,7 @@ test("upload jobs require approval for the exact video hash before insert", asyn
   const calls = [];
   const client = {
     async query(sql) {
-      calls.push(sql.trim().split(/\\s+/).slice(0, 3).join(" "));
+      calls.push(sql.trim().split(/\s+/).slice(0, 3).join(" "));
       if (sql.includes("FROM video_approvals")) return { rowCount: 0, rows: [] };
       return { rowCount: 0, rows: [] };
     },
