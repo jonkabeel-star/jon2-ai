@@ -268,6 +268,16 @@ async function queueApprovedUpload(userId, input) {
     if (!approval.rowCount || !connection.rowCount || !version.rowCount) {
       throw Object.assign(new Error("القناة أو الموافقة أو نسخة الفيديو غير صالحة للرفع."), { status: 403 });
     }
+    let thumbnailObjectKey = null;
+    if (input.thumbnailAssetId) {
+      const thumbnail = await client.query(
+        `SELECT object_key FROM video_assets WHERE id = $1 AND user_id = $2 AND project_id = $3
+         AND media_type = 'thumbnail' AND rights_status IN ('owned','licensed','public_domain')`,
+        [input.thumbnailAssetId, userId, input.projectId]
+      );
+      if (!thumbnail.rowCount) throw Object.assign(new Error("الصورة المصغرة غير موجودة أو حقوقها غير معتمدة."), { status: 403 });
+      thumbnailObjectKey = thumbnail.rows[0].object_key;
+    }
     const duplicate = await client.query(
       `SELECT id, status FROM youtube_upload_jobs
        WHERE user_id = $1 AND project_id = $2 AND video_version_sha256 = $3
@@ -286,7 +296,7 @@ async function queueApprovedUpload(userId, input) {
        RETURNING id, status, privacy_status, scheduled_at`,
       [userId, input.connectionId, input.projectId, input.approvalId, input.sha256,
         input.title, input.description || "", input.tags || [], input.categoryId || "22",
-        input.scheduledAt || null, input.thumbnailObjectKey || null]
+        input.scheduledAt || null, thumbnailObjectKey]
     );
     await client.query("COMMIT");
     return { created: true, job: inserted.rows[0] };
