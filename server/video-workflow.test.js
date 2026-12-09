@@ -39,3 +39,48 @@ test("upload jobs require approval for the exact video hash before insert", asyn
   assert.ok(!calls.some(call => call.startsWith("INSERT INTO youtube_upload_jobs")));
   assert.ok(calls.includes("RELEASE"));
 });
+
+
+test("upload job is queued privately only after exact approval and upload scope checks", async () => {
+  const statements = [];
+  const client = {
+    async query(sql, params) {
+      statements.push({ sql, params });
+      if (sql.includes("FROM video_approvals")) return { rowCount: 1, rows: [{ id: ids.approvalId }] };
+      if (sql.includes("FROM youtube_connections")) {
+        assert.match(sql, /granted_scopes\s+@>/);
+        assert.ok(sql.includes("youtube.upload"));
+        return { rowCount: 1, rows: [{ id: ids.connectionId }] };
+      }
+      if (sql.includes("FROM youtube_upload_jobs")) return { rowCount: 0, rows: [] };
+      if (sql.includes("INSERT INTO youtube_upload_jobs")) {
+        assert.equal(params[5], "private");
+        return { rowCount: 1, rows: [{ id: "job-1", status: "queued", privacy_status: "private" }] };
+      }
+      return { rowCount: 0, rows: [] };
+    },
+    release() {}
+  };
+  const result = await createApprovedUploadJob({ connect: async () => client }, ids);
+  assert.equal(result.created, true);
+  assert.equal(result.job.privacy_status, "private");
+  assert.ok(statements.some(item => item.sql === "COMMIT"));
+});
+
+test("duplicate active uploads return the existing job without inserting another", async () => {
+  let inserted = false;
+  const client = {
+    async query(sql) {
+      if (sql.includes("FROM video_approvals")) return { rowCount: 1, rows: [{ id: ids.approvalId }] };
+      if (sql.includes("FROM youtube_connections")) return { rowCount: 1, rows: [{ id: ids.connectionId }] };
+      if (sql.includes("FROM youtube_upload_jobs")) return { rowCount: 1, rows: [{ id: "existing-job", status: "queued", privacy_status: "private" }] };
+      if (sql.includes("INSERT INTO youtube_upload_jobs")) inserted = true;
+      return { rowCount: 0, rows: [] };
+    },
+    release() {}
+  };
+  const result = await createApprovedUploadJob({ connect: async () => client }, ids);
+  assert.equal(result.created, false);
+  assert.equal(result.job.id, "existing-job");
+  assert.equal(inserted, false);
+});
