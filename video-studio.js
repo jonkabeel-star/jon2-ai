@@ -38,6 +38,21 @@ $("connect").onclick = async () => {
   try { await refreshSession(); const data = await api("/api/youtube/connect", { method: "POST", body: "{}" }); location.href = data.authorizationUrl; }
   catch (e) { status("channelStatus", e.message, true); }
 };
+$("analyzeChannel").onclick = async () => {
+  try {
+    await refreshSession();
+    if (!$("connection").value) throw new Error("اختر قناة متصلة أولًا.");
+    status("channelStatus", "جارٍ تحليل آخر فيديوهات القناة وبياناتها العامة…");
+    const data = await api("/api/youtube/analysis?connectionId=" + encodeURIComponent($("connection").value));
+    renderItems("channelAnalysis", [
+      { title: "عدد المشتركين", value: data.channel.subscriberCount },
+      { title: "عدد الفيديوهات", value: data.channel.videoCount },
+      { title: "متوسط المشاهدات في العينة", value: data.averageViews },
+      { title: "أكثر كلمات العناوين تكرارًا", value: (data.topTitleTerms || []).map(x => x.term).join("، ") || "لا توجد عينة كافية" }
+    ], (node, item) => { const title=document.createElement("strong");title.textContent=item.title;const value=document.createElement("small");value.textContent=String(item.value);node.append(title,value); });
+    status("channelStatus", "اكتمل تحليل " + data.sampleSize + " فيديو. لا يتضمن ذلك بيانات YouTube Analytics الخاصة.");
+  } catch(e) { status("channelStatus", e.message, true); }
+};
 $("refreshChannels").onclick = async () => { try { await refreshSession(); await refreshConnections(); status("channelStatus", "تم تحديث القنوات."); } catch(e) { status("channelStatus", e.message, true); } };
 $("saveProfile").onclick = async () => {
   try {
