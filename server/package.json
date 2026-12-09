@@ -6,9 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check auth.js && node --check release-gate.js && node --check migrate.js && node --check video-workflow.js && node --check video-ideas.js && node --check video-pipeline.js && node --check trend-sources.js && node --check video-script.js && node --check youtube-oauth.js && node --check ffmpeg-renderer.js && node --test release-gate.test.js video-workflow.test.js video-ideas.test.js video-pipeline.test.js trend-sources.test.js video-script.test.js youtube-oauth.test.js ffmpeg-renderer.test.js",
+    "check": "node --check server.js && node --check auth.js && node --check release-gate.js && node --check migrate.js && node --check video-workflow.js && node --check video-ideas.js && node --check video-pipeline.js && node --check trend-sources.js && node --check video-script.js && node --check youtube-oauth.js && node --check youtube-connections.js && node --check ffmpeg-renderer.js && node --check video-repository.js && node --check youtube-upload.js && node --test release-gate.test.js video-workflow.test.js video-ideas.test.js video-pipeline.test.js trend-sources.test.js video-script.test.js youtube-oauth.test.js ffmpeg-renderer.test.js youtube-upload.test.js",
     "migrate": "node migrate.js",
-    "test": "node --test release-gate.test.js video-workflow.test.js video-ideas.test.js video-pipeline.test.js trend-sources.test.js video-script.test.js youtube-oauth.test.js ffmpeg-renderer.test.js"
+    "test": "node --test release-gate.test.js video-workflow.test.js video-ideas.test.js video-pipeline.test.js trend-sources.test.js video-script.test.js youtube-oauth.test.js ffmpeg-renderer.test.js youtube-upload.test.js"
   },
   "engines": {
     "node": ">=22"
