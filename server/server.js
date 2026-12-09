@@ -520,6 +520,7 @@ const server = http.createServer(async (req, res) => {
   const renderRoute = url.pathname.match(/^\/api\/video\/projects\/([0-9a-f-]{36})\/render$/i);
   if (renderRoute && req.method === "POST") {
     let tempDir = null;
+    let renderedOutputPath = null;
     try {
       const session = await auth.currentSession(req);
       if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
@@ -551,6 +552,7 @@ const server = http.createServer(async (req, res) => {
         aspectRatio: body.aspectRatio === "16:9" ? "16:9" : "9:16",
         assetRoot: tempDir
       });
+      renderedOutputPath = rendered.outputPath;
       const objectKey = "users/" + session.user_id + "/projects/" + renderRoute[1] + "/renders/" + rendered.sha256 + ".mp4";
       const stored = await objectStore.putFile(rendered.outputPath, objectKey, "video/mp4");
       const version = await videoRepository.createVideoVersion(session.user_id, renderRoute[1], {
@@ -563,6 +565,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, error.status || 502, { error: error.message || "تعذر تركيب الفيديو." });
     } finally {
       if (tempDir) await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+      if (renderedOutputPath) await fs.rm(renderedOutputPath, { force: true }).catch(() => {});
     }
   }
 
