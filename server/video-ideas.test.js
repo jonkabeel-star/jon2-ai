@@ -54,3 +54,14 @@ test("ranks idea candidates by score without fabricating trend evidence", () => 
   ], now);
   assert.equal(ranked[0].title, "فكرة ب");
 });
+
+test("ranks sourced trends against channel topics and exclusions", () => {
+  const { rankTrendCandidates } = require("./video-ideas");
+  const ranked = rankTrendCandidates(profile, [
+    { title: "اكتشاف جديد عن الكواكب", topic: "الفضاء", source: "YouTube", sourceUrl: "https://youtube.com/watch?v=1", observedAt: "2026-12-10T11:00:00Z", sourceConfidence: 95, viewCount: 120000 },
+    { title: "قصة رعب جديدة", topic: "رعب", source: "RSS", sourceUrl: "https://example.org/a", observedAt: "2026-12-10T11:00:00Z", sourceConfidence: 80 }
+  ], now);
+  assert.equal(ranked[0].title, "اكتشاف جديد عن الكواكب");
+  assert.equal(ranked[0].decision, "recommended");
+  assert.equal(ranked[1].decision, "rejected_topic");
+});
