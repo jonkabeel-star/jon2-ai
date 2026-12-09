@@ -9,6 +9,9 @@ const http = require("http");
 const crypto = require("crypto");
 const auth = require("./auth");
 const releaseGate = require("./release-gate");
+const youtubeConnections = require("./youtube-connections");
+const { collectTrendCandidates } = require("./trend-sources");
+const { generateVideoPackage } = require("./video-script");
 
 const PORT = Number(process.env.PORT) || 3000;
 const AI_MODEL_URL = (process.env.AI_MODEL_URL || "").trim();
@@ -294,6 +297,94 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, result);
     } catch (error) {
       return send(res, error.status || 503, { error: error.message || "تعذر قراءة الجلسة." });
+    }
+  }
+
+  if (url.pathname === "/api/youtube/connect" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const result = youtubeConnections.beginConnect(req, res, session);
+      return send(res, 200, result);
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر بدء ربط YouTube." });
+    }
+  }
+
+  if (url.pathname === "/api/youtube/oauth/callback" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "انتهت جلسة المستخدم. سجّل الدخول وابدأ ربط YouTube من جديد." });
+      const result = await youtubeConnections.completeConnect(req, res, session, {
+        code: url.searchParams.get("code") || "",
+        state: url.searchParams.get("state") || "",
+        error: url.searchParams.get("error") || ""
+      });
+      return send(res, 200, { ...result, message: "تم ربط قناة YouTube بنجاح." });
+    } catch (error) {
+      youtubeConnections.clearOAuthCookie(res);
+      return send(res, error.status || 502, { error: error.message || "تعذر إكمال ربط YouTube." });
+    }
+  }
+
+  if (url.pathname === "/api/youtube/connections" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      const connections = await youtubeConnections.listConnections(session.user_id);
+      return send(res, 200, { connections });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر قراءة القنوات المتصلة." });
+    }
+  }
+
+  if (url.pathname.startsWith("/api/youtube/connections/") && req.method === "DELETE") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const connectionId = url.pathname.split("/").pop();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(connectionId)) {
+        return send(res, 400, { error: "معرّف اتصال القناة غير صالح." });
+      }
+      const result = await youtubeConnections.disconnect(session.user_id, connectionId);
+      return send(res, 200, result);
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر فصل قناة YouTube." });
+    }
+  }
+
+  if (url.pathname === "/api/video/trends" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const result = await collectTrendCandidates({ youtubeApiKey: process.env.YOUTUBE_DATA_API_KEY, youtube: { regionCode: "EG", maxResults: 25 } });
+      return send(res, 200, result);
+    } catch (error) {
+      return send(res, error.status || 502, { error: error.message || "تعذر جلب الترندات." });
+    }
+  }
+
+  if (url.pathname === "/api/video/script" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const releaseApproved = releaseGate.isChatReleaseApproved();
+      const runtime = await inspectOriginalRuntime();
+      if (!releaseApproved || !runtime.api_ready || !runtime.model_ready) {
+        return send(res, 503, { error: "محرك Jon2 الأصلي لم يجتز بوابة الجاهزية والإصدار. لم يتم استخدام نموذج بديل.", code: "JON2_ORIGINAL_RUNTIME_NOT_READY" });
+      }
+      const body = await readBody(req);
+      const result = await generateVideoPackage(prompt => askModel(prompt, [], null), {
+        brief: body.brief,
+        sources: body.sources
+      });
+      return send(res, 200, result);
+    } catch (error) {
+      return send(res, error.status || 502, { error: error.message || "تعذر إنشاء سكريبت الفيديو بعقل Jon2 الأصلي." });
     }
   }
 
