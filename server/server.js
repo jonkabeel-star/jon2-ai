@@ -324,7 +324,8 @@ const server = http.createServer(async (req, res) => {
         state: url.searchParams.get("state") || "",
         error: url.searchParams.get("error") || ""
       });
-      return send(res, 200, { ...result, message: "تم ربط قناة YouTube بنجاح." });
+      res.writeHead(302, { Location: "/video-studio.html?youtube=connected", "Cache-Control": "no-store" });
+      return res.end();
     } catch (error) {
       youtubeConnections.clearOAuthCookie(res);
       return send(res, error.status || 502, { error: error.message || "تعذر إكمال ربط YouTube." });
