@@ -174,6 +174,99 @@ async function finishJob(jobId, workerId, outcome) {
   return result.rows[0];
 }
 
+
+async function claimNextUploadJob(workerId) {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `UPDATE youtube_upload_jobs SET status = 'queued', locked_at = NULL, locked_by = NULL,
+         available_at = now(), updated_at = now()
+       WHERE status = 'uploading' AND locked_at < now() - interval '30 minutes'`
+    );
+    const picked = await client.query(
+      `SELECT id FROM youtube_upload_jobs
+       WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts
+       ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1`
+    );
+    if (!picked.rowCount) {
+      await client.query("COMMIT");
+      return null;
+    }
+    const updated = await client.query(
+      `UPDATE youtube_upload_jobs SET status = 'uploading', attempts = attempts + 1,
+         locked_at = now(), locked_by = $2, updated_at = now()
+       WHERE id = $1 RETURNING id`,
+      [picked.rows[0].id, workerId]
+    );
+    await client.query("COMMIT");
+    return updated.rows[0] || null;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function getUploadJob(jobId, workerId) {
+  const result = await db().query(
+    `SELECT j.*, v.mp4_object_key, v.mp4_sha256, v.metadata AS video_metadata,
+            c.channel_id, c.channel_title, p.title AS project_title,
+            a.approval_status, a.revoked_at AS approval_revoked_at
+     FROM youtube_upload_jobs j
+     JOIN video_versions v ON v.project_id = j.project_id AND v.user_id = j.user_id
+       AND v.mp4_sha256 = j.video_version_sha256
+     JOIN youtube_connections c ON c.id = j.connection_id AND c.user_id = j.user_id
+       AND c.revoked_at IS NULL
+     JOIN user_projects p ON p.id = j.project_id AND p.user_id = j.user_id
+     JOIN video_approvals a ON a.id = j.approval_id AND a.user_id = j.user_id
+       AND a.project_id = j.project_id AND a.video_version_sha256 = j.video_version_sha256
+     WHERE j.id = $1 AND j.locked_by = $2 AND j.status = 'uploading'
+     LIMIT 1`,
+    [jobId, workerId]
+  );
+  if (!result.rowCount) throw Object.assign(new Error("تعذر التحقق من نسخة الفيديو أو موافقتها قبل الرفع."), { status: 403 });
+  const job = result.rows[0];
+  if (job.approval_status !== "approved" || job.approval_revoked_at || job.approval_id == null) {
+    throw Object.assign(new Error("موافقة الفيديو غير سارية."), { status: 403 });
+  }
+  if (job.privacy_status !== "private") {
+    throw Object.assign(new Error("عامل الرفع الحالي يسمح بالرفع الخاص فقط."), { status: 403 });
+  }
+  return job;
+}
+
+async function completeUploadJob(jobId, workerId, result) {
+  const updated = await db().query(
+    `UPDATE youtube_upload_jobs SET status = 'uploaded', youtube_video_id = $3,
+       privacy_status = $4, finished_at = now(), locked_at = NULL, locked_by = NULL,
+       error_code = NULL, updated_at = now()
+     WHERE id = $1 AND locked_by = $2 AND status = 'uploading'
+     RETURNING id, youtube_video_id, status, privacy_status`,
+    [jobId, workerId, result.videoId, result.privacyStatus || "private"]
+  );
+  if (!updated.rowCount) throw Object.assign(new Error("فقد عامل الرفع ملكية المهمة."), { status: 409 });
+  return updated.rows[0];
+}
+
+async function failUploadJob(jobId, workerId, errorCode) {
+  const updated = await db().query(
+    `UPDATE youtube_upload_jobs SET
+       status = CASE WHEN attempts < max_attempts THEN 'queued' ELSE 'failed' END,
+       error_code = $3,
+       available_at = CASE WHEN attempts < max_attempts
+         THEN now() + make_interval(secs => LEAST(1800, 30 * power(2, GREATEST(attempts - 1, 0))::int))
+         ELSE available_at END,
+       finished_at = CASE WHEN attempts >= max_attempts THEN now() ELSE NULL END,
+       locked_at = NULL, locked_by = NULL, updated_at = now()
+     WHERE id = $1 AND locked_by = $2 AND status = 'uploading'
+     RETURNING id, status, attempts, error_code`,
+    [jobId, workerId, String(errorCode || "UPLOAD_FAILED").slice(0, 100)]
+  );
+  return updated.rows[0] || null;
+}
+
 module.exports = {
   saveTrendCandidates, listTrendCandidates, saveChannelProfile, getChannelProfile,
   createVideoProject, listVideoProjects, claimNextJob, finishJob
