@@ -124,6 +124,11 @@ async function claimNextJob(workerId) {
   const client = await db().connect();
   try {
     await client.query("BEGIN");
+    await client.query(
+      `UPDATE generation_jobs SET status = 'queued', locked_at = NULL, locked_by = NULL,
+         available_at = now(), updated_at = now()
+       WHERE status = 'running' AND locked_at < now() - interval '20 minutes'`
+    );
     const result = await client.query(
       `SELECT id FROM generation_jobs
        WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts
@@ -150,14 +155,20 @@ async function claimNextJob(workerId) {
 }
 
 async function finishJob(jobId, workerId, outcome) {
-  const status = outcome.success ? "succeeded" : "failed";
   const result = await db().query(
-    `UPDATE generation_jobs SET status = $3, output_object_key = $4, error_code = $5,
-       finished_at = CASE WHEN $3 IN ('succeeded','failed') THEN now() ELSE NULL END,
+    `UPDATE generation_jobs SET
+       status = CASE WHEN $3::boolean THEN 'succeeded'
+                     WHEN attempts < max_attempts THEN 'queued' ELSE 'failed' END,
+       output_object_key = CASE WHEN $3::boolean THEN $4 ELSE output_object_key END,
+       error_code = CASE WHEN $3::boolean THEN NULL ELSE $5 END,
+       available_at = CASE WHEN NOT $3::boolean AND attempts < max_attempts
+                           THEN now() + make_interval(secs => LEAST(900, 15 * power(2, GREATEST(attempts - 1, 0))::int))
+                           ELSE available_at END,
+       finished_at = CASE WHEN $3::boolean OR attempts >= max_attempts THEN now() ELSE NULL END,
        locked_at = NULL, locked_by = NULL, updated_at = now()
      WHERE id = $1 AND locked_by = $2 AND status = 'running'
-     RETURNING id, status`,
-    [jobId, workerId, status, outcome.objectKey || null, outcome.errorCode || null]
+     RETURNING id, status, attempts, available_at`,
+    [jobId, workerId, Boolean(outcome.success), outcome.objectKey || null, outcome.errorCode || null]
   );
   if (!result.rowCount) throw Object.assign(new Error("مهمة العمل لم تعد مملوكة لهذا العامل."), { status: 409 });
   return result.rows[0];
