@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<title>Jon2 Video Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--panel2:#17243a;--line:#2a3a57;--text:#f4f7ff;--muted:#a9b6cc;--blue:#7791ff;--cyan:#62e1d6;--red:#ff8d9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1a2a51 0,transparent 42%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.65}
+main{width:min(880px,calc(100% - 28px));margin:0 auto;padding:24px 0 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 22px;border-bottom:1px solid var(--line)}.brand{font-weight:850;font-size:20px}.sub{color:var(--muted);font-size:12px}
+.panel{background:linear-gradient(150deg,rgba(23,36,58,.96),rgba(15,24,40,.96));border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 16px 42px #0002}
+h1{font-size:clamp(25px,5vw,36px);line-height:1.25;margin:20px 0 8px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;color:#d7e1f3;margin:10px 0 5px}input,textarea,select{width:100%;background:#0b1424;border:1px solid #30415f;border-radius:11px;padding:12px;color:var(--text);font:inherit;outline:none}textarea{min-height:90px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:0;border-radius:11px;padding:11px 15px;font:inherit;font-weight:750;background:linear-gradient(120deg,#7890ff,#5f70e6);color:white;cursor:pointer}button.secondary{background:#20314c;border:1px solid #3a4d6b}button:disabled{opacity:.55;cursor:wait}.status{margin-top:12px;color:var(--cyan);font-size:13px;white-space:pre-wrap}.error{color:var(--red)}.list{display:grid;gap:9px;margin-top:12px}.item{background:#0c1627;border:1px solid #263752;border-radius:12px;padding:12px}.item strong{display:block}.item small{display:block;color:var(--muted);overflow-wrap:anywhere}.chip{display:inline-block;border:1px solid #3b5070;border-radius:30px;padding:3px 9px;font-size:11px;color:var(--cyan);margin:2px}.scene{border-top:1px solid var(--line);padding:10px 0}.scene p{margin:4px 0;font-size:13px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1424;padding:13px;border-radius:12px;font-size:13px}
+@media(max-width:600px){main{width:min(100% - 22px,880px);padding-top:12px}.panel{padding:14px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.brand{font-size:18px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="brand">Jon2 Video Studio</div><div class="sub">من الفكرة إلى الفيديو — مساحة إنتاج واحدة</div></div><span class="chip">نسخة تجريبية</span></div>
+  <h1>اكتب فكرتك… واترك مراحل الإنتاج للنظام</h1>
+  <p class="muted">تعمل هذه الواجهة مع خدمات الخادم المتاحة فقط. المراحل غير المجهزة ستظهر بوضوح ولن تُعرض كأنها مكتملة.</p>
+
+  <section class="panel">
+    <h2>1. ربط قناة YouTube</h2>
+    <div id="channelList" class="muted">جارٍ فحص القنوات المتصلة…</div>
+    <div class="btns"><button id="connect">ربط قناة YouTube رسميًا</button><button class="secondary" id="refreshChannels">تحديث القنوات</button></div>
+    <div id="channelStatus" class="status" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. تعريف القناة</h2>
+    <div class="grid">
+      <div><label for="niche">مجال القناة</label><input id="niche" placeholder="علوم وفضاء للأطفال"></div>
+      <div><label for="audience">الجمهور المستهدف</label><input id="audience" placeholder="أطفال من 7 إلى 12 سنة"></div>
+      <div><label for="language">اللغة</label><select id="language"><option value="ar-EG">العربية المصرية</option><option value="ar">العربية الفصحى</option><option value="en">English</option></select></div>
+      <div><label for="formats">شكل الفيديو</label><select id="formats"><option value="vertical">عمودي 9:16</option><option value="horizontal">أفقي 16:9</option><option value="short">Shorts</option><option value="long">طويل</option></select></div>
+    </div>
+    <label for="topics">موضوعات مفضلة (افصل بينها بفواصل)</label><input id="topics" placeholder="الفضاء، الكواكب، العلوم">
+    <label for="avoidTopics">موضوعات مستبعدة</label><input id="avoidTopics" placeholder="الرعب، العنف">
+    <label for="brandVoice">أسلوب القناة</label><input id="brandVoice" placeholder="ممتع، علمي، بسيط">
+    <label for="connection">القناة المتصلة</label><select id="connection"><option value="">اختر قناة</option></select>
+    <div class="btns"><button class="secondary" id="saveProfile">حفظ إعدادات القناة</button></div>
+    <div id="profileStatus" class="status" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. اكتشاف أفكار وترندات حقيقية</h2>
+    <p class="muted">يجرب النظام Google Trends RSS وYouTube Data API لمصر. قد يتعذر أحد المصدرين إذا لم تُضبط مفاتيحه أو كان المصدر غير متاح.</p>
+    <div class="btns"><button id="collectTrends">اجلب الترندات الآن</button><button class="secondary" id="loadTrends">عرض المحفوظ</button></div>
+    <div id="trendStatus" class="status" role="status"></div><div id="trendList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>4. إعداد فيديو جديد بعقل Jon2 الأصلي</h2>
+    <label for="topic">موضوع الفيديو</label><textarea id="topic" placeholder="اعمل فيديو وثائقي عن الفضاء للأطفال"></textarea>
+    <div class="grid">
+      <div><label for="duration">المدة بالثواني</label><input id="duration" type="number" min="15" max="3600" value="180"></div>
+      <div><label for="style">الأسلوب</label><input id="style" value="وثائقي"></div>
+      <div><label for="dialect">اللهجة</label><input id="dialect" value="مصري"></div>
+      <div><label for="aspect">الأبعاد</label><select id="aspect"><option value="9:16">عمودي 9:16</option><option value="16:9">أفقي 16:9</option><option value="1:1">مربع 1:1</option></select></div>
+    </div>
+    <div class="btns"><button id="generate">اكتب السكريبت وقسّم المشاهد</button><button class="secondary" id="saveProject" disabled>حفظ المشروع</button></div>
+    <div id="scriptStatus" class="status" role="status"></div><div id="scriptResult"></div>
+  </section>
+
+  <section class="panel">
+    <h2>5. مشاريع الفيديو</h2>
+    <div class="btns"><button class="secondary" id="loadProjects">تحديث المشاريع</button></div>
+    <div id="projectList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>حالة بقية محركات الإنتاج</h2>
+    <div class="list">
+      <div class="item"><strong>توليد الصور والفيديو</strong><small>موصل توليد مرئي لم يُضبط بعد. يمكن حاليًا تجهيز أوصاف المشاهد وفحص أصول ترفعها بنفسك.</small></div>
+      <div class="item"><strong>الصوت والتعليق</strong><small>محرك TTS لم يُضبط بعد. لا توجد خدمة صوتية فعالة في هذه النسخة.</small></div>
+      <div class="item"><strong>مونتاج FFmpeg</strong><small>وحدة الرندر موجودة في الخادم، لكنها تحتاج خادمًا مثبتًا عليه FFmpeg ومجلدات أصول خاصة.</small></div>
+      <div class="item"><strong>الرفع والجدولة</strong><small>أساس OAuth والرفع موجود في الكود؛ تشغيل عامل الرفع وتخزين الفيديو ومراجعة النسخة لم تكتمل بعد.</small></div>
+    </div>
+  </section>
+</main>
+<script>
+let csrfToken = "";
+let connections = [];
+let latestPackage = null;
+let latestBrief = null;
+const $ = id => document.getElementById(id);
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body) headers["Content-Type"] = "application/json";
+  if (options.method && options.method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  const response = await fetch(path, { credentials: "same-origin", ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+  return data;
+}
+function status(id, message, error = false) { $(id).textContent = message; $(id).classList.toggle("error", error); }
+function renderItems(target, items, mapper) {
+  const root = $(target); root.replaceChildren();
+  for (const item of items) { const node = document.createElement("div"); node.className = "item"; mapper(node, item); root.append(node); }
+}
+async function refreshSession() {
+  const data = await api("/api/auth/me");
+  csrfToken = data.csrfToken || "";
+  if (!csrfToken) throw new Error("سجّل الدخول أولًا.");
+}
+async function refreshConnections() {
+  const data = await api("/api/youtube/connections");
+  connections = data.connections || [];
+  $("connection").replaceChildren(new Option("اختر قناة", ""));
+  for (const c of connections) $("connection").add(new Option(c.channel_title || c.channel_id, c.id));
+  $("channelList").textContent = connections.length ? connections.map(c => c.channel_title || c.channel_id).join("، ") : "لا توجد قناة متصلة حتى الآن.";
+}
+$("connect").onclick = async () => {
+  try { await refreshSession(); const data = await api("/api/youtube/connect", { method: "POST", body: "{}" }); location.href = data.authorizationUrl; }
+  catch (e) { status("channelStatus", e.message, true); }
+};
+$("refreshChannels").onclick = async () => { try { await refreshSession(); await refreshConnections(); status("channelStatus", "تم تحديث القنوات."); } catch(e) { status("channelStatus", e.message, true); } };
+$("saveProfile").onclick = async () => {
+  try {
+    await refreshSession();
+    if (!$("connection").value) throw new Error("اربط قناة YouTube واخترها أولًا.");
+    const data = {
+      connectionId: $("connection").value, niche: $("niche").value, audience: $("audience").value,
+      language: $("language").value, formats: [$("formats").value],
+      topics: $("topics").value.split(",").map(x => x.trim()).filter(Boolean),
+      avoidTopics: $("avoidTopics").value.split(",").map(x => x.trim()).filter(Boolean),
+      brandVoice: $("brandVoice").value
+    };
+    await api("/api/video/channel-profile", { method: "POST", body: JSON.stringify(data) });
+    status("profileStatus", "تم حفظ ملف القناة.");
+  } catch(e) { status("profileStatus", e.message, true); }
+};
+$("collectTrends").onclick = async () => {
+  try {
+    await refreshSession(); status("trendStatus", "جارٍ الاتصال بمصادر الترند…");
+    const data = await api("/api/video/trends", { method: "POST", body: "{}" });
+    status("trendStatus", "تم جمع " + data.candidates.length + " نتيجة. المصادر: " + data.sources.map(s => s.source + ": " + (s.ok ? s.count : "تعذر الاتصال")).join(" — "));
+    renderItems("trendList", data.candidates, (node, item) => {
+      const title = document.createElement("strong"); title.textContent = item.title;
+      const source = document.createElement("small"); source.textContent = item.source + " • " + item.observedAt;
+      const link = document.createElement("a"); link.href = item.sourceUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "فتح المصدر"; link.className = "muted";
+      node.append(title, source, link);
+    });
+  } catch(e) { status("trendStatus", e.message, true); }
+};
+$("loadTrends").onclick = async () => {
+  try { await refreshSession(); const data = await api("/api/video/trends"); renderItems("trendList", data.candidates, (node, item) => { const title=document.createElement("strong");title.textContent=item.title;const source=document.createElement("small");source.textContent=item.source_name+" • "+item.observed_at;const link=document.createElement("a");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح المصدر";node.append(title,source,link); }); status("trendStatus", "تم تحميل النتائج المحفوظة."); }
+  catch(e) { status("trendStatus", e.message, true); }
+};
+$("generate").onclick = async () => {
+  latestPackage = null; $("saveProject").disabled = true; $("scriptResult").replaceChildren();
+  try {
+    await refreshSession();
+    const brief = { topic: $("topic").value, audience: $("audience").value || "الجمهور العام", style: $("style").value, durationSeconds: Number($("duration").value), language: $("language").value, dialect: $("dialect").value, aspectRatio: $("aspect").value, factuality: "documentary" };
+    latestBrief = brief; status("scriptStatus", "جارٍ طلب السكريبت من محرك Jon2 الأصلي…");
+    latestPackage = await api("/api/video/script", { method: "POST", body: JSON.stringify({ brief, sources: [] }) });
+    const pre = document.createElement("pre"); pre.textContent = latestPackage.narration; $("scriptResult").append(pre);
+    for (const scene of latestPackage.scenes) {
+      const box = document.createElement("div"); box.className = "scene";
+      const title = document.createElement("strong"); title.textContent = scene.id + " • " + scene.durationSeconds + " ثانية";
+      const narration = document.createElement("p"); narration.textContent = scene.narration;
+      const visual = document.createElement("p"); visual.textContent = "الوصف البصري: " + scene.visualPrompt;
+      box.append(title, narration, visual); $("scriptResult").append(box);
+    }
+    status("scriptStatus", "تم إنشاء مسودة من Jon2 الأصلي. راجع النص والمشاهد والمصادر قبل الإنتاج.");
+    $("saveProject").disabled = false;
+  } catch(e) { status("scriptStatus", e.message, true); }
+};
+$("saveProject").onclick = async () => {
+  try {
+    await refreshSession();
+    const data = await api("/api/video/projects", { method: "POST", body: JSON.stringify({ brief: latestBrief, title: latestPackage.title, connectionId: $("connection").value || null, idempotencyKey: crypto.randomUUID() }) });
+    status("scriptStatus", "تم حفظ المشروع وإضافته لقائمة المهام. التنفيذ الفعلي ينتظر إعداد عامل الإنتاج.");
+    $("saveProject").disabled = true; await loadProjects();
+  } catch(e) { status("scriptStatus", e.message, true); }
+};
+async function loadProjects() {
+  const data = await api("/api/video/projects");
+  renderItems("projectList", data.projects, (node, item) => { const title=document.createElement("strong");title.textContent=item.title;const meta=document.createElement("small");meta.textContent="المشروع: "+item.status+" • المهمة: "+(item.job_status||"—")+" • "+new Date(item.created_at).toLocaleString("ar-EG");node.append(title,meta); });
+}
+$("loadProjects").onclick = async () => { try { await refreshSession(); await loadProjects(); } catch(e) { status("scriptStatus", e.message, true); } };
+(async () => {
+  if (new URLSearchParams(location.search).get("youtube") === "connected") status("channelStatus", "تم ربط قناة YouTube. حدّث القنوات.");
+  try { await refreshSession(); await refreshConnections(); await loadProjects(); }
+  catch(e) { status("channelStatus", e.message, true); }
+})();
+</script>
+</body>
+</html>
