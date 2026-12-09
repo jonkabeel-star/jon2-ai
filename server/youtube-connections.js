@@ -86,6 +86,13 @@ async function completeConnect(req, res, session, query, env = process.env) {
   const channel = await oauth.fetchAuthorizedChannel(tokens.accessToken);
   const encrypted = tokens.refreshToken ? oauth.encryptRefreshToken(tokens.refreshToken, env) : null;
   const db = requirePool();
+  if (!encrypted) {
+    const existing = await db.query("SELECT id FROM youtube_connections WHERE user_id = $1 AND channel_id = $2 AND revoked_at IS NULL", [session.user_id, channel.channelId]);
+    if (!existing.rowCount) throw Object.assign(new Error("لم تُرجع Google رمز تحديث. أعد التفويض مع الموافقة على الوصول دون اتصال."), { status: 502 });
+    await db.query("UPDATE youtube_connections SET channel_title = $1, granted_scopes = $2, connected_at = now() WHERE id = $3 AND user_id = $4", [channel.channelTitle, tokens.scopes, existing.rows[0].id]);
+    clearOAuthCookie(res);
+    return { connected: true, channel };
+  }
   await db.query(
     `INSERT INTO youtube_connections
        (user_id, channel_id, channel_title, refresh_token_ciphertext, encryption_key_version, granted_scopes, revoked_at)
@@ -150,4 +157,4 @@ async function getAccessToken(userId, connectionId, env = process.env) {
   return data.access_token;
 }
 
-module.exports = { beginConnect, completeConnect, listConnections, disconnect, getAccessToken, clearOAuthCookie };
+module.exports = { beginConnect, completeConnect, listConnections, disconnect, getAccessToken, clearOAuthCookie, sealState, openState };
