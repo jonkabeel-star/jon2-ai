@@ -123,6 +123,59 @@ async function fetchAuthorizedChannel(accessToken) {
   };
 }
 
+
+async function fetchChannelAnalysis(accessToken) {
+  const channel = await fetchAuthorizedChannel(accessToken);
+  const searchParams = new URLSearchParams({
+    part: "snippet", channelId: channel.channelId, type: "video",
+    order: "date", maxResults: "50"
+  });
+  const searchResponse = await fetch(`${YOUTUBE_API}/search?${searchParams}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(15000)
+  });
+  const searchData = await searchResponse.json().catch(() => ({}));
+  if (!searchResponse.ok) throw Object.assign(new Error("تعذر قراءة فيديوهات القناة."), { status: 502 });
+  const ids = (searchData.items || []).map(item => item.id?.videoId).filter(Boolean);
+  let videos = [];
+  if (ids.length) {
+    const params = new URLSearchParams({ part: "snippet,statistics,contentDetails", id: ids.join(",") });
+    const response = await fetch(`${YOUTUBE_API}/videos?${params}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(15000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error("تعذر تحليل بيانات فيديوهات القناة."), { status: 502 });
+    videos = (data.items || []).map(item => ({
+      videoId: item.id,
+      title: String(item.snippet?.title || "").slice(0, 200),
+      description: String(item.snippet?.description || "").slice(0, 500),
+      categoryId: item.snippet?.categoryId || "",
+      publishedAt: item.snippet?.publishedAt || null,
+      viewCount: Number(item.statistics?.viewCount || 0),
+      likeCount: Number(item.statistics?.likeCount || 0),
+      commentCount: Number(item.statistics?.commentCount || 0)
+    }));
+  }
+  const titleTerms = new Map();
+  for (const video of videos) {
+    for (const term of video.title.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2)) {
+      titleTerms.set(term, (titleTerms.get(term) || 0) + 1);
+    }
+  }
+  const topTerms = [...titleTerms.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([term, count]) => ({ term, count }));
+  const averageViews = videos.length ? Math.round(videos.reduce((sum, video) => sum + video.viewCount, 0) / videos.length) : 0;
+  return {
+    channel,
+    analyzedAt: new Date().toISOString(),
+    sampleSize: videos.length,
+    averageViews,
+    topTitleTerms: topTerms,
+    recentVideos: videos.slice(0, 20),
+    limitations: ["التحليل يعتمد على بيانات القناة والفيديوهات العامة المتاحة عبر YouTube Data API.", "لا يتضمن YouTube Analytics أو بيانات ديموغرافية خاصة بالجمهور."]
+  };
+}
+
 module.exports = {
   REQUIRED_SCOPES, createPkce, buildAuthorizationUrl, encryptRefreshToken,
   decryptRefreshToken, exchangeAuthorizationCode, fetchAuthorizedChannel
