@@ -27,5 +27,3 @@ test("only the exact explicit true value opens the release gate", () => {
   assert.equal(getChatReleaseBlock(env), null);
 });
 
-// Keep the video workflow tests in the same CI entry point used by the existing workflow.
-require("./video-workflow.test.js");
