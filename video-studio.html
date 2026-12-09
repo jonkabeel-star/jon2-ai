@@ -65,7 +65,26 @@ label{display:block;font-size:13px;color:#d7e1f3;margin:10px 0 5px}input,textare
   </section>
 
   <section class="panel">
-    <h2>5. مشاريع الفيديو</h2>
+    <h2>5. الأصول والمونتاج</h2>
+    <p class="muted">ارفع صورًا تملكها أو تملك ترخيص استخدامها، ويمكنك إضافة ملف تعليق صوتي وموسيقى مرخصة. بعد ذلك ينفذ FFmpeg تركيب MP4 على الخادم.</p>
+    <label for="imageFiles">صور المشاهد (ارفعها بنفس ترتيب المشاهد)</label><input id="imageFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+    <label for="audioFile">ملف التعليق الصوتي (اختياري)</label><input id="audioFile" type="file" accept="audio/mpeg,audio/wav,audio/mp4">
+    <label for="musicFile">الموسيقى (اختياري، يجب أن تكون مرخصة)</label><input id="musicFile" type="file" accept="audio/mpeg,audio/wav,audio/mp4">
+    <label for="rights">حالة حقوق الملفات المرفوعة</label><select id="rights"><option value="needs_review">تحتاج مراجعة</option><option value="owned">أملكها</option><option value="licensed">مرخصة لي</option><option value="public_domain">ملك عام موثق</option></select>
+    <div class="btns"><button class="secondary" id="uploadAssets">رفع الأصول الخاصة بالمشروع</button><button id="renderVideo" disabled>تركيب فيديو MP4</button></div>
+    <div id="renderStatus" class="status" role="status"></div><div id="versionResult"></div>
+  </section>
+
+  <section class="panel">
+    <h2>6. اعتماد الفيديو وتجهيز الرفع</h2>
+    <p class="muted">الموافقة مرتبطة ببصمة نسخة MP4 الحالية. أي تعديل أو إعادة رندر يحتاج موافقة جديدة. الرفع الافتراضي خاص.</p>
+    <label for="scheduleAt">موعد النشر المجدول (اختياري)</label><input id="scheduleAt" type="datetime-local">
+    <div class="btns"><button id="queueUpload" disabled>اعتماد النسخة وإضافتها لقائمة YouTube</button><button class="secondary" id="loadUploadJobs">حالة الرفع</button></div>
+    <div id="uploadStatus" class="status" role="status"></div><div id="uploadList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>7. مشاريع الفيديو</h2>
     <div class="btns"><button class="secondary" id="loadProjects">تحديث المشاريع</button></div>
     <div id="projectList" class="list"></div>
   </section>
@@ -85,6 +104,11 @@ let csrfToken = "";
 let connections = [];
 let latestPackage = null;
 let latestBrief = null;
+let latestProjectId = null;
+let latestVersion = null;
+let uploadedImages = [];
+let narrationAssetId = null;
+let musicAssetId = null;
 const $ = id => document.getElementById(id);
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -172,10 +196,86 @@ $("saveProject").onclick = async () => {
   try {
     await refreshSession();
     const data = await api("/api/video/projects", { method: "POST", body: JSON.stringify({ brief: latestBrief, title: latestPackage.title, connectionId: $("connection").value || null, idempotencyKey: crypto.randomUUID() }) });
-    status("scriptStatus", "تم حفظ المشروع وإضافته لقائمة المهام. التنفيذ الفعلي ينتظر إعداد عامل الإنتاج.");
+    latestProjectId = data.project.id; uploadedImages = []; narrationAssetId = null; musicAssetId = null; latestVersion = null; $("renderVideo").disabled = false; $("queueUpload").disabled = true; status("scriptStatus", "تم حفظ المشروع. يمكنك الآن رفع صور المشاهد والصوت لتركيب MP4.");
     $("saveProject").disabled = true; await loadProjects();
   } catch(e) { status("scriptStatus", e.message, true); }
 };
+async function uploadOneAsset(file, mediaType) {
+  const params = new URLSearchParams({ mediaType, rightsStatus: $("rights").value });
+  const response = await fetch(API_BASE + "/api/video/projects/" + encodeURIComponent(latestProjectId) + "/assets?" + params, {
+    method: "PUT", credentials: "include", headers: { "Content-Type": file.type, "X-CSRF-Token": csrfToken }, body: file
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "فشل رفع ملف الوسائط.");
+  return data.asset;
+}
+$("uploadAssets").onclick = async () => {
+  try {
+    await refreshSession();
+    if (!latestProjectId) throw new Error("احفظ مشروع الفيديو أولًا.");
+    const images = Array.from($("imageFiles").files || []);
+    if (!images.length) throw new Error("اختر صور المشاهد أولًا.");
+    status("renderStatus", "جارٍ رفع الصور والملفات الصوتية إلى التخزين الخاص…");
+    for (const file of images) uploadedImages.push(await uploadOneAsset(file, "image"));
+    if ($("audioFile").files[0]) narrationAssetId = (await uploadOneAsset($("audioFile").files[0], "audio")).id;
+    if ($("musicFile").files[0]) musicAssetId = (await uploadOneAsset($("musicFile").files[0], "audio")).id;
+    status("renderStatus", "تم رفع " + uploadedImages.length + " صورة." + (narrationAssetId ? " تم رفع التعليق الصوتي." : "") + (musicAssetId ? " تم رفع الموسيقى." : ""));
+  } catch(e) { status("renderStatus", e.message, true); }
+};
+$("renderVideo").onclick = async () => {
+  try {
+    await refreshSession();
+    if (!latestProjectId || !latestPackage) throw new Error("أنشئ السكريبت واحفظ المشروع أولًا.");
+    if (uploadedImages.length < latestPackage.scenes.length) throw new Error("ارفع صورة لكل مشهد على الأقل وبنفس ترتيب المشاهد.");
+    status("renderStatus", "جارٍ تنزيل الأصول وتشغيل FFmpeg…");
+    const data = await api("/api/video/projects/" + encodeURIComponent(latestProjectId) + "/render", {
+      method: "POST",
+      body: JSON.stringify({
+        aspectRatio: latestBrief.aspectRatio,
+        scenes: latestPackage.scenes.map((scene, i) => ({ assetId: uploadedImages[i].id, durationSeconds: scene.durationSeconds })),
+        narrationAssetId, musicAssetId
+      })
+    });
+    latestVersion = data.version;
+    $("queueUpload").disabled = false;
+    const line = document.createElement("pre");
+    line.textContent = "تم إنتاج MP4
+المدة: " + data.render.durationSeconds + " ثانية
+الحجم: " + data.render.sizeBytes + " بايت
+SHA-256: " + latestVersion.mp4_sha256;
+    $("versionResult").replaceChildren(line);
+    status("renderStatus", "اكتمل الرندر والتحقق من الملف.");
+  } catch(e) { status("renderStatus", e.message, true); }
+};
+$("queueUpload").onclick = async () => {
+  try {
+    await refreshSession();
+    if (!latestProjectId || !latestVersion) throw new Error("لا توجد نسخة MP4 جاهزة للمراجعة.");
+    if (!$("connection").value) throw new Error("اربط قناة YouTube واخترها.");
+    const approval = await api("/api/video/approvals", { method: "POST", body: JSON.stringify({ projectId: latestProjectId, sha256: latestVersion.mp4_sha256 }) });
+    const publishAt = $("scheduleAt").value ? new Date($("scheduleAt").value).toISOString() : null;
+    const queued = await api("/api/video/upload-queue", {
+      method: "POST",
+      body: JSON.stringify({
+        projectId: latestProjectId, connectionId: $("connection").value, approvalId: approval.approval.id,
+        sha256: latestVersion.mp4_sha256,
+        metadata: { title: latestPackage.title, description: latestPackage.description, tags: latestPackage.tags, publishAt }
+      })
+    });
+    status("uploadStatus", queued.created ? "تم اعتماد النسخة وإضافتها إلى قائمة الرفع الخاص. يلزم تشغيل عامل YouTube على الخادم لإتمام الرفع." : "هذه النسخة موجودة بالفعل في قائمة الرفع.");
+    await loadUploadJobs();
+  } catch(e) { status("uploadStatus", e.message, true); }
+};
+$("loadUploadJobs").onclick = async () => { try { await refreshSession(); await loadUploadJobs(); } catch(e) { status("uploadStatus", e.message, true); } };
+async function loadUploadJobs() {
+  const data = await api("/api/video/upload-jobs");
+  renderItems("uploadList", data.jobs, (node, job) => {
+    const title = document.createElement("strong"); title.textContent = job.status + " • " + job.privacy_status;
+    const meta = document.createElement("small"); meta.textContent = "المشروع: " + job.project_id + " • " + (job.scheduled_at || "بدون جدولة") + (job.youtube_video_id ? " • YouTube ID: " + job.youtube_video_id : "");
+    node.append(title, meta);
+  });
+}
+
 async function loadProjects() {
   const data = await api("/api/video/projects");
   renderItems("projectList", data.projects, (node, item) => { const title=document.createElement("strong");title.textContent=item.title;const meta=document.createElement("small");meta.textContent="المشروع: "+item.status+" • المهمة: "+(item.job_status||"—")+" • "+new Date(item.created_at).toLocaleString("ar-EG");node.append(title,meta); });
