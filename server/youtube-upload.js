@@ -59,7 +59,7 @@ async function uploadApprovedVideo(options) {
     body: JSON.stringify(metadata),
     signal: AbortSignal.timeout(30000)
   });
-  if (!start.ok) throw Object.assign(new Error("تعذر بدء رفع الفيديو إلى YouTube."), { status: 502 });
+  if (!start.ok) throw Object.assign(new Error("تعذر بدء رفع الفيديو إلى YouTube."), { status: 502, code: "YOUTUBE_UPLOAD_INIT_FAILED" });
   const uploadUrl = start.headers.get("location");
   if (!uploadUrl || !uploadUrl.startsWith("https://")) throw new Error("لم يُرجع YouTube رابط رفع آمنًا.");
   const uploadResponse = await fetch(uploadUrl, {
@@ -70,7 +70,7 @@ async function uploadApprovedVideo(options) {
     signal: AbortSignal.timeout(60 * 60 * 1000)
   });
   const uploaded = await uploadResponse.json().catch(() => ({}));
-  if (!uploadResponse.ok || !uploaded.id) throw Object.assign(new Error("فشل رفع الفيديو أو لم يُرجع YouTube معرّف الفيديو."), { status: 502 });
+  if (!uploadResponse.ok || !uploaded.id) throw Object.assign(new Error("نتيجة رفع الفيديو غير مؤكدة؛ أوقفنا إعادة المحاولة التلقائية لتجنب تكرار الفيديو."), { status: 502, code: "YOUTUBE_UPLOAD_UNCERTAIN" });
   if (options.thumbnailPath) {
     const thumbnailPath = path.resolve(options.thumbnailPath);
     const thumbnailStat = await fs.stat(thumbnailPath);
@@ -82,7 +82,16 @@ async function uploadApprovedVideo(options) {
       body: thumbnail,
       signal: AbortSignal.timeout(30000)
     });
-    if (!thumbnailResponse.ok) throw Object.assign(new Error("تم رفع الفيديو لكن تعذر تعيين الصورة المصغرة."), { status: 502, videoId: uploaded.id });
+    if (!thumbnailResponse.ok) {
+      return {
+        videoId: uploaded.id,
+        url: `https://www.youtube.com/watch?v=${encodeURIComponent(uploaded.id)}`,
+        privacyStatus: uploaded.status?.privacyStatus || metadata.status.privacyStatus,
+        sha256: actualHash,
+        scheduledAt: metadata.status.publishAt || null,
+        thumbnailWarning: "VIDEO_UPLOADED_THUMBNAIL_FAILED"
+      };
+    }
   }
   return {
     videoId: uploaded.id,
