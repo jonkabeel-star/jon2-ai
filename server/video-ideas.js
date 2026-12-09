@@ -66,9 +66,49 @@ function rankIdeas(profile, ideas, now = Date.now()) {
     .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
 }
 
+
+function rankTrendCandidates(profileInput, candidates, now = Date.now()) {
+  const profile = normalizeChannelProfile(profileInput);
+  if (!Array.isArray(candidates)) throw new TypeError("قائمة الترندات غير صالحة.");
+  const tokenize = value => cleanText(value, 1000).toLocaleLowerCase()
+    .split(/[^\\p{L}\\p{N}]+/u).filter(word => word.length > 2);
+  const nicheTerms = tokenize(profile.niche + " " + profile.audience);
+  const ranked = candidates.map(candidate => {
+    const title = cleanText(candidate.title, 180);
+    const topic = cleanText(candidate.topic || title, 100);
+    const titleTerms = new Set(tokenize(title + " " + topic));
+    const priorityMatches = profile.topics.filter(item => {
+      const terms = tokenize(item);
+      return terms.some(term => titleTerms.has(term));
+    });
+    const nicheMatches = nicheTerms.filter(term => titleTerms.has(term)).length;
+    const channelFit = priorityMatches.length
+      ? Math.min(100, 80 + priorityMatches.length * 10)
+      : nicheMatches ? Math.min(75, 35 + nicheMatches * 15) : 30;
+    const views = Number(candidate.viewCount || 0);
+    const audienceInterest = views > 0 ? Math.min(100, Math.round(Math.log10(views + 1) * 12)) : 50;
+    const scored = scoreIdea(profile, {
+      title, topic, audienceInterest, channelFit,
+      productionFeasibility: 70,
+      sourceConfidence: candidate.sourceConfidence,
+      observedAt: candidate.observedAt,
+      sourceUrl: candidate.sourceUrl,
+      format: profile.formats[0] || ""
+    }, now);
+    return {
+      ...scored,
+      source: candidate.source,
+      feedUrl: candidate.feedUrl || null,
+      locale: candidate.locale || "EG",
+      viewCount: views || null
+    };
+  });
+  return ranked.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+}
+
 function clamp(value, min, max) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : 0;
 }
 
-module.exports = { normalizeChannelProfile, scoreIdea, rankIdeas };
+module.exports = { normalizeChannelProfile, scoreIdea, rankIdeas, rankTrendCandidates };
