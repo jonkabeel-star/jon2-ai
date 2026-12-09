@@ -220,7 +220,15 @@ ALTER TABLE youtube_upload_jobs
   ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS thumbnail_object_key TEXT,
   ADD COLUMN IF NOT EXISTS error_code TEXT,
+  ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS max_attempts INTEGER NOT NULL DEFAULT 3,
+  ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS locked_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS locked_by TEXT,
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE INDEX IF NOT EXISTS youtube_upload_claim_idx
+  ON youtube_upload_jobs(status, available_at, created_at)
+  WHERE status IN ('queued', 'uploading');
 
 -- Keep background jobs claimable by a worker with bounded retries and leases.
 ALTER TABLE generation_jobs
