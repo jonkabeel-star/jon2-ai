@@ -45,6 +45,7 @@ async function createApprovedUploadJob(pool, input) {
     const connection = await client.query(
       `SELECT id FROM youtube_connections
        WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL
+         AND granted_scopes @> ARRAY['https://www.googleapis.com/auth/youtube.upload']::text[]
        FOR UPDATE`,
       [request.connectionId, request.userId]
     );
