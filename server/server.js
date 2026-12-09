@@ -675,18 +675,19 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === "GET" && ["/", "/index.html", "/video-studio.html"].includes(url.pathname)) {
+  if (req.method === "GET" && ["/", "/index.html", "/video-studio.html", "/video-studio.js"].includes(url.pathname)) {
     try {
-      const fileName = url.pathname === "/video-studio.html" ? "video-studio.html" : "index.html";
+      const fileName = url.pathname === "/video-studio.html" ? "video-studio.html" :
+        url.pathname === "/video-studio.js" ? "video-studio.js" : "index.html";
       const filePath = path.resolve(__dirname, "..", fileName);
-      const html = await fs.readFile(filePath, "utf8");
+      const content = await fs.readFile(filePath);
       res.writeHead(200, {
-        "Content-Type": "text/html; charset=utf-8",
+        "Content-Type": fileName.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8",
         "Cache-Control": "no-cache",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin"
       });
-      return res.end(html);
+      return res.end(content);
     } catch {
       return send(res, 404, { error: "ملف الواجهة غير متاح على هذا الخادم." });
     }
