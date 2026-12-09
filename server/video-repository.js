@@ -175,6 +175,139 @@ async function finishJob(jobId, workerId, outcome) {
 }
 
 
+
+async function addVideoAsset(userId, projectId, asset) {
+  const owner = await db().query(
+    "SELECT id FROM user_projects WHERE id = $1 AND user_id = $2 AND project_type = 'video'",
+    [projectId, userId]
+  );
+  if (!owner.rowCount) throw Object.assign(new Error("مشروع الفيديو غير موجود."), { status: 404 });
+  const result = await db().query(
+    `INSERT INTO video_assets
+      (user_id, project_id, object_key, media_type, mime_type, sha256, size_bytes, rights_status, source_url)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     RETURNING id, object_key, media_type, mime_type, sha256, size_bytes, rights_status, created_at`,
+    [userId, projectId, asset.objectKey, asset.mediaType, asset.mimeType, asset.sha256, asset.sizeBytes,
+      asset.rightsStatus || "needs_review", asset.sourceUrl || null]
+  );
+  return result.rows[0];
+}
+
+async function getVideoAssets(userId, projectId, assetIds = null) {
+  const result = await db().query(
+    `SELECT id, object_key, media_type, mime_type, sha256, size_bytes, rights_status
+     FROM video_assets WHERE user_id = $1 AND project_id = $2
+       AND ($3::uuid[] IS NULL OR id = ANY($3::uuid[])) ORDER BY created_at`,
+    [userId, projectId, assetIds]
+  );
+  return result.rows;
+}
+
+async function createVideoVersion(userId, projectId, render) {
+  const result = await db().query(
+    `INSERT INTO video_versions
+      (user_id, project_id, version_number, mp4_object_key, mp4_sha256, duration_seconds, width, height, metadata)
+     SELECT $1, $2, COALESCE(MAX(version_number), 0) + 1, $3, $4, $5, $6, $7, $8::jsonb
+     FROM video_versions WHERE user_id = $1 AND project_id = $2
+     RETURNING id, version_number, mp4_object_key, mp4_sha256, duration_seconds, width, height, created_at`,
+    [userId, projectId, render.objectKey, render.sha256, Math.round(render.durationSeconds), render.width, render.height, JSON.stringify(render.metadata || {})]
+  );
+  return result.rows[0];
+}
+
+async function createVideoApproval(userId, projectId, sha256) {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const eligible = await client.query(
+      `SELECT v.id FROM video_versions v
+       WHERE v.user_id = $1 AND v.project_id = $2 AND v.mp4_sha256 = $3
+         AND EXISTS (SELECT 1 FROM video_assets a WHERE a.user_id = $1 AND a.project_id = $2 AND a.media_type IN ('image','video'))
+         AND NOT EXISTS (SELECT 1 FROM video_assets a WHERE a.user_id = $1 AND a.project_id = $2
+           AND a.rights_status NOT IN ('owned','licensed','public_domain'))`,
+      [userId, projectId, sha256]
+    );
+    if (!eligible.rowCount) throw Object.assign(new Error("لا يمكن اعتماد هذه النسخة: تحقق من وجودها ومراجعة حقوق جميع الأصول."), { status: 403 });
+    const approval = await client.query(
+      `INSERT INTO video_approvals (user_id, project_id, video_version_sha256, approval_status)
+       VALUES ($1,$2,$3,'approved')
+       ON CONFLICT (user_id, project_id, video_version_sha256) DO UPDATE SET
+         approval_status = 'approved', approved_at = now(), revoked_at = NULL
+       RETURNING id, video_version_sha256, approval_status, approved_at`,
+      [userId, projectId, sha256]
+    );
+    await client.query("COMMIT");
+    return approval.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function queueApprovedUpload(userId, input) {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const approval = await client.query(
+      `SELECT id FROM video_approvals
+       WHERE id = $1 AND user_id = $2 AND project_id = $3 AND video_version_sha256 = $4
+         AND approval_status = 'approved' AND revoked_at IS NULL FOR UPDATE`,
+      [input.approvalId, userId, input.projectId, input.sha256]
+    );
+    const connection = await client.query(
+      `SELECT id FROM youtube_connections WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL
+       AND granted_scopes @> ARRAY['https://www.googleapis.com/auth/youtube.upload']::text[] FOR UPDATE`,
+      [input.connectionId, userId]
+    );
+    const version = await client.query(
+      "SELECT id FROM video_versions WHERE user_id = $1 AND project_id = $2 AND mp4_sha256 = $3",
+      [userId, input.projectId, input.sha256]
+    );
+    if (!approval.rowCount || !connection.rowCount || !version.rowCount) {
+      throw Object.assign(new Error("القناة أو الموافقة أو نسخة الفيديو غير صالحة للرفع."), { status: 403 });
+    }
+    const duplicate = await client.query(
+      `SELECT id, status FROM youtube_upload_jobs
+       WHERE user_id = $1 AND project_id = $2 AND video_version_sha256 = $3
+         AND status IN ('queued','uploading','uploaded') LIMIT 1`,
+      [userId, input.projectId, input.sha256]
+    );
+    if (duplicate.rowCount) {
+      await client.query("COMMIT");
+      return { created: false, job: duplicate.rows[0] };
+    }
+    const inserted = await client.query(
+      `INSERT INTO youtube_upload_jobs
+       (user_id, connection_id, project_id, approval_id, video_version_sha256,
+        privacy_status, title, description, tags, category_id, scheduled_at, thumbnail_object_key, status)
+       VALUES ($1,$2,$3,$4,$5,'private',$6,$7,$8,$9,$10,$11,'queued')
+       RETURNING id, status, privacy_status, scheduled_at`,
+      [userId, input.connectionId, input.projectId, input.approvalId, input.sha256,
+        input.title, input.description || "", input.tags || [], input.categoryId || "22",
+        input.scheduledAt || null, input.thumbnailObjectKey || null]
+    );
+    await client.query("COMMIT");
+    return { created: true, job: inserted.rows[0] };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function listUploadJobs(userId, limit = 30) {
+  const result = await db().query(
+    `SELECT id, project_id, video_version_sha256, youtube_video_id, privacy_status, status,
+            scheduled_at, error_code, created_at, finished_at
+     FROM youtube_upload_jobs WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`,
+    [userId, Math.max(1, Math.min(100, Number(limit) || 30))]
+  );
+  return result.rows;
+}
+
 async function claimNextUploadJob(workerId) {
   const client = await db().connect();
   try {
