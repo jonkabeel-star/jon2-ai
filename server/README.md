@@ -22,3 +22,25 @@ The Node API gateway blocks `POST /api/chat` unless `JON2_CHAT_RELEASE_APPROVED=
 Do not set this flag based on CI success, model loading, or automated metrics. Require the exact checkpoint's completed human review record first. The API health response reports `chatReleaseApproved` and `chatEnabled`; `publicLaunchReady` remains false until the broader security and deployment review is complete.
 
 Run the release-gate unit tests with `npm test` or `npm run check`.
+
+## Video Studio backend foundations
+
+The dedicated Arabic mobile UI is `/video-studio.html`. It calls authenticated API routes for:
+- `POST /api/youtube/connect` and `GET /api/youtube/oauth/callback` (Google OAuth PKCE).
+- `GET /api/youtube/connections` and `DELETE /api/youtube/connections/:id`.
+- `POST /api/video/trends` and `GET /api/video/trends`.
+- `POST /api/video/channel-profile`.
+- `POST /api/video/script` (calls only the configured original Jon2 runtime and stays closed until its release gate passes).
+- `POST/GET /api/video/projects`.
+
+Before using these routes, apply the updated existing PostgreSQL schema with the normal migration process. This modifies the configured PostgreSQL database; it does not create a new D1 database.
+
+### Required server-side configuration
+
+See `.env.example` for the exact variable names. Google OAuth needs an approved Google Cloud OAuth client and the exact redirect URI `/api/youtube/oauth/callback`; YouTube Data API trend lookup needs an API key. Store the Google client secret, OAuth state secret, AES-256 token key, and R2 secret only in the backend host's secret manager.
+
+The private R2 adapter expects a dedicated private video bucket and an R2 S3 API token. Do not point it at the private model-checkpoint bucket. The FFmpeg renderer requires FFmpeg and FFprobe installed on a persistent worker, plus private input/output directories. The original Jon2 script endpoint additionally requires the existing Jon2 runtime URL/token and the already-approved release gate.
+
+### Current execution boundary
+
+These are backend/UI foundations, not a deployed service claim. The OAuth flow, PostgreSQL migration, Google consent screen, R2 credentials/bucket, FFmpeg worker process, and live YouTube upload still require environment configuration and end-to-end testing. The job repository supports leases and bounded retry scheduling, but no continuously running production worker is provisioned by this repository. No image/video generation or Arabic TTS provider is configured; the system must not label those stages complete until a provider or locally hosted model is selected and tested.
