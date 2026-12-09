@@ -44,8 +44,8 @@ async function runOnce() {
     const saved = await repository.completeUploadJob(claimed.id, WORKER_ID, result);
     return { uploaded: true, job: saved };
   } catch (error) {
-    const code = error.status === 403 ? "APPROVAL_OR_PERMISSION_BLOCKED" :
-      error.status === 502 ? "YOUTUBE_OR_STORAGE_UPSTREAM_ERROR" : "UPLOAD_WORKER_ERROR";
+    const code = error.code || (error.status === 403 ? "APPROVAL_OR_PERMISSION_BLOCKED" :
+      error.status === 502 ? "YOUTUBE_OR_STORAGE_UPSTREAM_ERROR" : "UPLOAD_WORKER_ERROR");
     const retry = await repository.failUploadJob(claimed.id, WORKER_ID, code).catch(() => null);
     process.stderr.write(JSON.stringify({ event: "youtube_upload_failed", jobId: claimed.id, code, retryStatus: retry?.status || null }) + "\n");
     return { uploaded: false, job: retry, code };
