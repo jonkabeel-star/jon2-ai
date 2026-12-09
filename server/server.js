@@ -8,6 +8,7 @@
 const http = require("http");
 const fs = require("fs/promises");
 const path = require("path");
+const os = require("os");
 const crypto = require("crypto");
 const auth = require("./auth");
 const releaseGate = require("./release-gate");
@@ -17,6 +18,9 @@ const { generateVideoPackage } = require("./video-script");
 const videoRepository = require("./video-repository");
 const { normalizeChannelProfile } = require("./video-ideas");
 const { validateVideoBrief } = require("./video-pipeline");
+const objectStore = require("./private-object-store");
+const { renderMp4 } = require("./ffmpeg-renderer");
+const { validateUploadMetadata } = require("./youtube-upload");
 
 const PORT = Number(process.env.PORT) || 3000;
 const AI_MODEL_URL = (process.env.AI_MODEL_URL || "").trim();
@@ -91,6 +95,23 @@ function readBody(req) {
   });
 }
 
+function readBinaryBody(req, maxBytes = 50 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let bytes = 0;
+    req.on("data", chunk => {
+      bytes += chunk.length;
+      if (bytes > maxBytes) {
+        reject(Object.assign(new Error("حجم الملف أكبر من الحد المسموح."), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
 function allowRequest(req) {
   const forwarded = TRUST_PROXY ? req.headers["x-forwarded-for"] : null;
   const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket.remoteAddress) || "unknown";
@@ -435,6 +456,138 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, { project, queued: true });
     } catch (error) {
       return send(res, error.status || 400, { error: error.message || "تعذر إنشاء مشروع الفيديو." });
+    }
+  }
+
+
+  const assetRoute = url.pathname.match(/^\/api\/video\/projects\/([0-9a-f-]{36})\/assets$/i);
+  if (assetRoute && req.method === "PUT") {
+    let tempDir = null;
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const projectId = assetRoute[1];
+      const mediaType = url.searchParams.get("mediaType") || "";
+      const mimeType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+      const allowed = {
+        image: ["image/jpeg", "image/png", "image/webp"],
+        thumbnail: ["image/jpeg", "image/png"],
+        audio: ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4"],
+        video: ["video/mp4"],
+        subtitle: ["text/vtt"]
+      };
+      if (!allowed[mediaType] || !allowed[mediaType].includes(mimeType)) return send(res, 415, { error: "نوع الملف غير مسموح لهذا النوع من الأصول." });
+      const rightsStatus = url.searchParams.get("rightsStatus") || "needs_review";
+      if (!["owned", "licensed", "public_domain", "needs_review"].includes(rightsStatus)) return send(res, 400, { error: "حالة الحقوق غير صالحة." });
+      const data = await readBinaryBody(req);
+      if (!data.length) return send(res, 400, { error: "الملف فارغ." });
+      const extension = ({ "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "audio/mpeg": ".mp3", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mp4": ".m4a", "video/mp4": ".mp4", "text/vtt": ".vtt" })[mimeType];
+      tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "jon2-asset-"));
+      const localPath = path.join(tempDir, "upload" + extension);
+      await fs.writeFile(localPath, data, { mode: 0o600 });
+      const objectKey = "users/" + session.user_id + "/projects/" + projectId + "/assets/" + crypto.randomUUID() + extension;
+      const stored = await objectStore.putFile(localPath, objectKey, mimeType);
+      const asset = await videoRepository.addVideoAsset(session.user_id, projectId, {
+        ...stored, mediaType, mimeType, rightsStatus
+      });
+      return send(res, 201, { asset });
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر حفظ أصل الوسائط." });
+    } finally {
+      if (tempDir) await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  const renderRoute = url.pathname.match(/^\/api\/video\/projects\/([0-9a-f-]{36})\/render$/i);
+  if (renderRoute && req.method === "POST") {
+    let tempDir = null;
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const body = await readBody(req);
+      if (!Array.isArray(body.scenes) || body.scenes.length < 1 || body.scenes.length > 120) return send(res, 400, { error: "أضف مشاهد صالحة أولًا." });
+      const ids = [...new Set([...body.scenes.map(scene => scene.assetId), body.narrationAssetId, body.musicAssetId].filter(Boolean))];
+      const assets = await videoRepository.getVideoAssets(session.user_id, renderRoute[1], ids);
+      const byId = new Map(assets.map(asset => [asset.id, asset]));
+      if (ids.some(id => !byId.has(id))) return send(res, 404, { error: "بعض ملفات المشروع غير موجودة." });
+      for (const scene of body.scenes) {
+        const asset = byId.get(scene.assetId);
+        if (!asset || asset.media_type !== "image") return send(res, 400, { error: "كل مشهد يحتاج أصل صورة محفوظًا." });
+      }
+      if (body.narrationAssetId && byId.get(body.narrationAssetId).media_type !== "audio") return send(res, 400, { error: "ملف التعليق الصوتي يجب أن يكون صوتًا." });
+      if (body.musicAssetId && byId.get(body.musicAssetId).media_type !== "audio") return send(res, 400, { error: "ملف الموسيقى يجب أن يكون صوتًا." });
+      tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "jon2-render-input-"));
+      const localFiles = new Map();
+      for (const asset of assets) {
+        const ext = path.extname(asset.object_key) || ".bin";
+        const local = path.join(tempDir, asset.id + ext);
+        await objectStore.getFile(asset.object_key, local);
+        localFiles.set(asset.id, local);
+      }
+      const rendered = await renderMp4({
+        scenes: body.scenes.map(scene => ({ imagePath: localFiles.get(scene.assetId), durationSeconds: Number(scene.durationSeconds) })),
+        narrationPath: body.narrationAssetId ? localFiles.get(body.narrationAssetId) : null,
+        musicPath: body.musicAssetId ? localFiles.get(body.musicAssetId) : null,
+        aspectRatio: body.aspectRatio === "16:9" ? "16:9" : "9:16",
+        assetRoot: tempDir
+      });
+      const objectKey = "users/" + session.user_id + "/projects/" + renderRoute[1] + "/renders/" + rendered.sha256 + ".mp4";
+      const stored = await objectStore.putFile(rendered.outputPath, objectKey, "video/mp4");
+      const version = await videoRepository.createVideoVersion(session.user_id, renderRoute[1], {
+        objectKey: stored.objectKey, sha256: stored.sha256, durationSeconds: rendered.durationSeconds,
+        width: rendered.width, height: rendered.height,
+        metadata: { videoCodec: rendered.videoCodec, audioCodec: rendered.audioCodec, sizeBytes: rendered.sizeBytes }
+      });
+      return send(res, 201, { version, render: { durationSeconds: rendered.durationSeconds, sizeBytes: rendered.sizeBytes, width: rendered.width, height: rendered.height } });
+    } catch (error) {
+      return send(res, error.status || 502, { error: error.message || "تعذر تركيب الفيديو." });
+    } finally {
+      if (tempDir) await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  if (url.pathname === "/api/video/approvals" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const body = await readBody(req);
+      const approval = await videoRepository.createVideoApproval(session.user_id, body.projectId, body.sha256);
+      return send(res, 201, { approval });
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر اعتماد نسخة الفيديو." });
+    }
+  }
+
+  if (url.pathname === "/api/video/upload-queue" && req.method === "POST") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      await auth.requireCsrf(req, session);
+      const body = await readBody(req);
+      const metadata = validateUploadMetadata({ ...body.metadata, privacyStatus: "private" });
+      const result = await videoRepository.queueApprovedUpload(session.user_id, {
+        projectId: body.projectId, connectionId: body.connectionId, approvalId: body.approvalId,
+        sha256: body.sha256, title: metadata.snippet.title, description: metadata.snippet.description,
+        tags: metadata.snippet.tags, categoryId: metadata.snippet.categoryId,
+        scheduledAt: metadata.status.publishAt || null, thumbnailAssetId: body.thumbnailAssetId || null
+      });
+      return send(res, 201, result);
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.message || "تعذر إضافة الفيديو إلى قائمة الرفع." });
+    }
+  }
+
+  if (url.pathname === "/api/video/upload-jobs" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      const jobs = await videoRepository.listUploadJobs(session.user_id);
+      return send(res, 200, { jobs });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر قراءة قائمة الرفع." });
     }
   }
 
