@@ -72,11 +72,11 @@ $("saveProfile").onclick = async () => {
 $("collectTrends").onclick = async () => {
   try {
     await refreshSession(); status("trendStatus", "جارٍ الاتصال بمصادر الترند…");
-    const data = await api("/api/video/trends", { method: "POST", body: "{}" });
+    const data = await api("/api/video/trends", { method: "POST", body: JSON.stringify({ connectionId: $("connection").value || null }) });
     status("trendStatus", "تم جمع " + data.candidates.length + " نتيجة. المصادر: " + data.sources.map(s => s.source + ": " + (s.ok ? s.count : "تعذر الاتصال")).join(" — "));
     renderItems("trendList", data.candidates, (node, item) => {
       const title = document.createElement("strong"); title.textContent = item.title;
-      const source = document.createElement("small"); source.textContent = item.source + " • " + item.observedAt;
+      const source = document.createElement("small"); source.textContent = item.source + " • " + item.observedAt + (item.score !== undefined ? " • تقييم الملاءمة: " + item.score + "/100" : "");
       const link = document.createElement("a"); link.href = item.sourceUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "فتح المصدر"; link.className = "muted";
       node.append(title, source, link);
     });
