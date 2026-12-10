@@ -170,6 +170,8 @@ async function inspectOriginalRuntime() {
       inference_tested: data.inference_tested === true,
       quality_review_passed: data.quality_review_passed === true,
       release_approved: data.release_approved === true,
+      checkpoint_configured: data.checkpoint_configured === true,
+      model_loaded: data.model_loaded === true,
       model_status: typeof data.model_status === "string" ? data.model_status : "unknown"
     };
   } catch {
@@ -242,6 +244,8 @@ const server = http.createServer(async (req, res) => {
       inference_tested: runtime.inference_tested,
       quality_review_passed: runtime.quality_review_passed,
       runtime_release_approved: runtime.release_approved,
+      checkpoint_configured: runtime.checkpoint_configured,
+      model_loaded: runtime.model_loaded,
       chat_ready: chatReady,
       model_status: runtime.model_status,
       authentication: auth.configured() ? "configured_not_yet_security_reviewed" : "not_configured",
