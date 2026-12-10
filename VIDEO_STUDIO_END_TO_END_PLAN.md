@@ -82,6 +82,26 @@ A mobile-first Arabic workspace where the owner configures a channel once, gives
 - Upload requires exact-version approval, correct owner/channel, and no duplicate active job.
 - A private test upload completes end to end before public/scheduled publishing is enabled.
 
-## Current verified boundary
+## Current verified boundary (branch implementation)
 
-The repository currently contains account/API foundations, a PostgreSQL schema, and an approval-gated YouTube upload queue foundation on an unmerged draft PR. It does not yet contain a live trend connector, a capable approved Jon2 generation runtime, image/video/audio generation adapters, an FFmpeg worker, a deployed object store/queue, a completed Google OAuth callback/token exchange, or an end-to-end YouTube upload. This document and the idea scoring module do not make those external services operational.
+Implemented in the unmerged feature branch:
+- Mobile-first Arabic Video Studio UI, served from the Node API origin, with login/register/logout controls.
+- Public trend-source adapters for Google Trends RSS (Egypt) and YouTube Data API v3 mostPopular, source URL/timestamp capture, per-channel ranking, PostgreSQL persistence, and daily/weekly idea-plan worker.
+- Official Google OAuth authorization URL with PKCE/state verification, channel metadata/recent-video analysis, AES-256-GCM refresh-token encryption, owner-scoped connection persistence, token refresh, and disconnect.
+- Original-Jon2-only script package adapter, strict JSON/schema checks, scene duration validation, and fail-closed behavior if the approved original runtime is unavailable.
+- Private R2-compatible SigV4 storage adapter for video assets and MP4 outputs.
+- Private asset upload endpoints, FFmpeg/FFprobe MP4 renderer, checksum/version persistence, rights-gated exact-version approval, and owner-scoped PostgreSQL project/job persistence.
+- Resumable YouTube upload implementation and a separate background upload worker. Uploads are private by default; uncertain remote outcomes are not automatically retried to avoid duplicates.
+- PostgreSQL schema additions for channel profiles, trend candidates, assets, rendered versions, idea plans, and leased/retryable jobs. These are schema changes only; no database migration was run.
+- Automated CI checks for the server modules and Video Studio JavaScript.
+
+Not yet operational or end-to-end verified:
+- The feature branch is still an unmerged draft PR; no production deployment was made.
+- No backend host, PostgreSQL instance, dedicated private video R2 bucket, Google OAuth client/consent configuration, YouTube API key, OAuth encryption secrets, or persistent worker process has been configured in this task.
+- No live OAuth authorization has been completed with the owner's YouTube account.
+- The original Jon2 runtime is not currently approved/ready, so real script generation through Jon2 remains blocked by its release gate.
+- No automatic image/video generation model or Arabic TTS engine is installed or connected. The current render workflow accepts owner-provided image/audio assets; it does not fabricate generated media.
+- FFmpeg rendering, R2 upload/download, scheduled worker operation, and actual YouTube upload have not been executed against live infrastructure.
+- No real private test upload or scheduled publication has been performed.
+
+The successful CI run validates JavaScript syntax and unit tests; it does not prove the external integrations or a completed video job are live.
