@@ -75,7 +75,8 @@ function rankTrendCandidates(profileInput, candidates, now = Date.now()) {
   const nicheTerms = tokenize(profile.niche + " " + profile.audience);
   const ranked = candidates.map(candidate => {
     const title = cleanText(candidate.title, 180);
-    const suppliedTopic = cleanText(candidate.topic, 100);\n    const topic = /\\p{L}/u.test(suppliedTopic) ? suppliedTopic : title;
+    const suppliedTopic = cleanText(candidate.topic, 100);
+    const topic = /\p{L}/u.test(suppliedTopic) ? suppliedTopic : title;
     const titleTerms = new Set(tokenize(title + " " + topic));
     const priorityMatches = profile.topics.filter(item => {
       const terms = tokenize(item);
