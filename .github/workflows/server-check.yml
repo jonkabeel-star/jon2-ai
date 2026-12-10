@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "server/**"
+      - ".dockerignore"
       - "video-studio.html"
       - "video-studio.js"
       - "index.html"
