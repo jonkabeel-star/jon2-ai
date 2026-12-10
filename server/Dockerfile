@@ -16,8 +16,5 @@ COPY server/package.json ./package.json
 RUN npm install --omit=dev --no-audit --no-fund
 
 COPY server/ ./
-COPY video-studio.html /app/public/video-studio.html
-COPY video-studio.js /app/public/video-studio.js
-
 EXPOSE 3000
 CMD ["node", "server.js"]
