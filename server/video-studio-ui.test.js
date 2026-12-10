@@ -23,3 +23,8 @@ test("API helper and binary upload use same-origin relative routes", () => {
   assert.match(script, /fetch\("\/api\/video\/projects\//);
   assert.doesNotMatch(script, /fetch\(API_BASE \+/);
 });
+
+test("freshly collected trends are retained for the script source list", () => {
+  assert.match(script, /latestTrends = data\.candidates \|\| \[\];/);
+  assert.match(script, /sources: latestTrends\.slice\(0, 12\)/);
+});
