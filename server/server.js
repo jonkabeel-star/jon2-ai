@@ -423,6 +423,18 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+
+  if (url.pathname === "/api/video/idea-plans" && req.method === "GET") {
+    try {
+      const session = await auth.currentSession(req);
+      if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
+      const plans = await videoRepository.listIdeaPlans(session.user_id, 30);
+      return send(res, 200, { plans });
+    } catch (error) {
+      return send(res, error.status || 503, { error: error.message || "تعذر قراءة خطط الأفكار." });
+    }
+  }
+
   if (url.pathname === "/api/video/trends" && req.method === "GET") {
     try {
       const session = await auth.currentSession(req);
