@@ -51,7 +51,7 @@ function setOAuthCookie(res, token) {
 }
 
 function clearOAuthCookie(res) {
-  res.setHeader("Set-Cookie", `${COOKIE}=; Path=/api/youtube/oauth/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
 }
 
 function requirePool() {
