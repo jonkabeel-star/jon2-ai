@@ -65,5 +65,7 @@ jobs:
         run: node --experimental-default-type=module --test pocket/jon2-transformer.test.mjs
       - name: Test production Cloudflare gateway fail-closed behavior
         run: node --test tests/test_cloudflare_worker.mjs
+      - name: Install Node.js API dependencies
+        run: npm install --prefix server --no-package-lock --no-audit --no-fund
       - name: Check Node.js API server and release-gate tests
         run: npm run check --prefix server
