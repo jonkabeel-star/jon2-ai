@@ -357,8 +357,8 @@ async function claimNextUploadJob(workerId) {
   try {
     await client.query("BEGIN");
     await client.query(
-      `UPDATE youtube_upload_jobs SET status = 'queued', locked_at = NULL, locked_by = NULL,
-         available_at = now(), updated_at = now()
+      `UPDATE youtube_upload_jobs SET status = 'failed', error_code = 'UPLOAD_OUTCOME_UNKNOWN',
+         finished_at = now(), locked_at = NULL, locked_by = NULL, updated_at = now()
        WHERE status = 'uploading' AND locked_at < now() - interval '30 minutes'`
     );
     const picked = await client.query(
@@ -430,12 +430,12 @@ async function completeUploadJob(jobId, workerId, result) {
 async function failUploadJob(jobId, workerId, errorCode) {
   const updated = await db().query(
     `UPDATE youtube_upload_jobs SET
-       status = CASE WHEN $3 = 'YOUTUBE_UPLOAD_UNCERTAIN' THEN 'failed' WHEN attempts < max_attempts THEN 'queued' ELSE 'failed' END,
+       status = CASE WHEN $3 IN ('YOUTUBE_UPLOAD_UNCERTAIN','APPROVAL_OR_PERMISSION_BLOCKED') THEN 'failed' WHEN attempts < max_attempts THEN 'queued' ELSE 'failed' END,
        error_code = $3,
-       available_at = CASE WHEN $3 <> 'YOUTUBE_UPLOAD_UNCERTAIN' AND attempts < max_attempts
+       available_at = CASE WHEN $3 NOT IN ('YOUTUBE_UPLOAD_UNCERTAIN','APPROVAL_OR_PERMISSION_BLOCKED') AND attempts < max_attempts
          THEN now() + make_interval(secs => LEAST(1800, 30 * power(2, GREATEST(attempts - 1, 0))::int))
          ELSE available_at END,
-       finished_at = CASE WHEN $3 = 'YOUTUBE_UPLOAD_UNCERTAIN' OR attempts >= max_attempts THEN now() ELSE NULL END,
+       finished_at = CASE WHEN $3 IN ('YOUTUBE_UPLOAD_UNCERTAIN','APPROVAL_OR_PERMISSION_BLOCKED') OR attempts >= max_attempts THEN now() ELSE NULL END,
        locked_at = NULL, locked_by = NULL, updated_at = now()
      WHERE id = $1 AND locked_by = $2 AND status = 'uploading'
      RETURNING id, status, attempts, error_code`,
