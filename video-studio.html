@@ -18,6 +18,16 @@ label{display:block;font-size:13px;color:#d7e1f3;margin:10px 0 5px}input,textare
 <body>
 <main>
   <div class="top"><div><div class="brand">Jon2 Video Studio</div><div class="sub">من الفكرة إلى الفيديو — مساحة إنتاج واحدة</div></div><span class="chip">نسخة تجريبية</span></div>
+  <section class="panel">
+    <h2>تسجيل الدخول إلى مساحة الإنتاج</h2>
+    <div class="grid">
+      <div><label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div>
+      <div><label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128"></div>
+    </div>
+    <div class="btns"><button id="login">تسجيل الدخول</button><button class="secondary" id="register">إنشاء حساب</button><button class="secondary" id="logout">تسجيل الخروج</button></div>
+    <div id="authStatus" class="status" role="status"></div>
+  </section>
+
   <h1>اكتب فكرتك… واترك مراحل الإنتاج للنظام</h1>
   <p class="muted">تعمل هذه الواجهة مع خدمات الخادم المتاحة فقط. المراحل غير المجهزة ستظهر بوضوح ولن تُعرض كأنها مكتملة.</p>
 
