@@ -71,7 +71,7 @@ function rankTrendCandidates(profileInput, candidates, now = Date.now()) {
   const profile = normalizeChannelProfile(profileInput);
   if (!Array.isArray(candidates)) throw new TypeError("قائمة الترندات غير صالحة.");
   const tokenize = value => cleanText(value, 1000).toLocaleLowerCase()
-    .split(/[^\\p{L}\\p{N}]+/u).filter(word => word.length > 2);
+    .split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
   const nicheTerms = tokenize(profile.niche + " " + profile.audience);
   const ranked = candidates.map(candidate => {
     const title = cleanText(candidate.title, 180);
