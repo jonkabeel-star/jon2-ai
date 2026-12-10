@@ -64,8 +64,9 @@ def check_inline_scripts(html_path: Path) -> int:
         "saved.manifestText",
         "limitedPublicReply",
         "Jon2 limited rule-based reply",
-        'addMessage(limitedPublicReply(value), "assistant")',
-        "public answer generation; use the transparent limited reply path instead.",
+        "const enabled = !chatBusy && Boolean(API_BASE_URL) && chatReady",
+        "if (!API_BASE_URL || !chatReady)",
+        "We will not present canned or rule-based replies as model output",
         "حتى يجتاز النموذج مراجعة الجودة والاعتماد البشري",
 
         'const oneWord = text.split(" ").filter(Boolean).length === 1',
