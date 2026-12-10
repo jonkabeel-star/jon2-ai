@@ -1,5 +1,6 @@
 let csrfToken = "";
 let connections = [];
+let latestTrends = [];
 let latestPackage = null;
 let latestBrief = null;
 let latestProjectId = null;
@@ -12,7 +13,7 @@ async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body) headers["Content-Type"] = "application/json";
   if (options.method && options.method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
-  const response = await fetch(target, { credentials: "include", ...options, headers });
+  const response = await fetch(path, { credentials: "include", ...options, headers });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
   return data;
@@ -155,7 +156,7 @@ $("saveProject").onclick = async () => {
 };
 async function uploadOneAsset(file, mediaType) {
   const params = new URLSearchParams({ mediaType, rightsStatus: $("rights").value });
-  const response = await fetch(API_BASE + "/api/video/projects/" + encodeURIComponent(latestProjectId) + "/assets?" + params, {
+  const response = await fetch("/api/video/projects/" + encodeURIComponent(latestProjectId) + "/assets?" + params, {
     method: "PUT", credentials: "include", headers: { "Content-Type": file.type, "X-CSRF-Token": csrfToken }, body: file
   });
   const data = await response.json().catch(() => ({}));
