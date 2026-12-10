@@ -81,13 +81,16 @@ async function uploadApprovedVideo(options) {
     const thumbnailStat = await fs.stat(thumbnailPath);
     if (!thumbnailStat.isFile() || thumbnailStat.size > 2 * 1024 * 1024) throw new Error("الصورة المصغرة غير صالحة أو أكبر من 2 ميجابايت.");
     const thumbnail = await fs.readFile(thumbnailPath);
-    const thumbnailResponse = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(uploaded.id)}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${options.accessToken}`, "Content-Type": "image/jpeg", "Content-Length": String(thumbnail.length) },
-      body: thumbnail,
-      signal: AbortSignal.timeout(30000)
-    });
-    if (!thumbnailResponse.ok) {
+    let thumbnailResponse = null;
+    try {
+      thumbnailResponse = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(uploaded.id)}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${options.accessToken}`, "Content-Type": "image/jpeg", "Content-Length": String(thumbnail.length) },
+        body: thumbnail,
+        signal: AbortSignal.timeout(30000)
+      });
+    } catch {}
+    if (!thumbnailResponse?.ok) {
       return {
         videoId: uploaded.id,
         url: `https://www.youtube.com/watch?v=${encodeURIComponent(uploaded.id)}`,
