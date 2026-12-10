@@ -14,7 +14,7 @@ test("gateway distinguishes runtime reachability from configured credentials", (
 });
 
 test("gateway exposes the original model readiness gates without exposing secrets", () => {
-  for (const field of ["inference_tested", "quality_review_passed", "runtime_release_approved", "model_status"]) {
+  for (const field of ["inference_tested", "quality_review_passed", "runtime_release_approved", "checkpoint_configured", "model_loaded", "model_status"]) {
     assert.match(source, new RegExp(field));
   }
   assert.match(source, /runtime\.inference_tested\s*&&\s*runtime\.quality_review_passed/);
