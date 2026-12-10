@@ -62,13 +62,18 @@ async function uploadApprovedVideo(options) {
   if (!start.ok) throw Object.assign(new Error("تعذر بدء رفع الفيديو إلى YouTube."), { status: 502, code: "YOUTUBE_UPLOAD_INIT_FAILED" });
   const uploadUrl = start.headers.get("location");
   if (!uploadUrl || !uploadUrl.startsWith("https://")) throw new Error("لم يُرجع YouTube رابط رفع آمنًا.");
-  const uploadResponse = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${options.accessToken}`, "Content-Type": mimeType, "Content-Length": String(stat.size) },
-    body: Readable.toWeb(createReadStream(filePath)),
-    duplex: "half",
-    signal: AbortSignal.timeout(60 * 60 * 1000)
-  });
+  let uploadResponse;
+  try {
+    uploadResponse = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${options.accessToken}`, "Content-Type": mimeType, "Content-Length": String(stat.size) },
+      body: Readable.toWeb(createReadStream(filePath)),
+      duplex: "half",
+      signal: AbortSignal.timeout(60 * 60 * 1000)
+    });
+  } catch {
+    throw Object.assign(new Error("انقطع اتصال رفع الفيديو ونتيجته غير مؤكدة. أوقفنا الإعادة التلقائية لمنع التكرار."), { status: 502, code: "YOUTUBE_UPLOAD_UNCERTAIN" });
+  }
   const uploaded = await uploadResponse.json().catch(() => ({}));
   if (!uploadResponse.ok || !uploaded.id) throw Object.assign(new Error("نتيجة رفع الفيديو غير مؤكدة؛ أوقفنا إعادة المحاولة التلقائية لتجنب تكرار الفيديو."), { status: 502, code: "YOUTUBE_UPLOAD_UNCERTAIN" });
   if (options.thumbnailPath) {
