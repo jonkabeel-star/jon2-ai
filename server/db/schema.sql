@@ -241,3 +241,18 @@ ALTER TABLE generation_jobs
 CREATE INDEX IF NOT EXISTS generation_jobs_claim_idx
   ON generation_jobs(status, available_at, created_at)
   WHERE status IN ('queued', 'running');
+
+
+CREATE TABLE IF NOT EXISTS video_idea_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  connection_id UUID REFERENCES youtube_connections(id) ON DELETE SET NULL,
+  plan_type TEXT NOT NULL CHECK (plan_type IN ('daily','weekly')),
+  period_start DATE NOT NULL,
+  ideas JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sources JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, connection_id, plan_type, period_start)
+);
+CREATE INDEX IF NOT EXISTS video_idea_plans_owner_idx ON video_idea_plans(user_id, period_start DESC);
