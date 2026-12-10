@@ -97,7 +97,8 @@ $("collectTrends").onclick = async () => {
   try {
     await refreshSession(); status("trendStatus", "جارٍ الاتصال بمصادر الترند…");
     const data = await api("/api/video/trends", { method: "POST", body: JSON.stringify({ connectionId: $("connection").value || null }) });
-    status("trendStatus", "تم جمع " + data.candidates.length + " نتيجة. المصادر: " + data.sources.map(s => s.source + ": " + (s.ok ? s.count : "تعذر الاتصال")).join(" — "));
+    latestTrends = data.candidates || [];
+    status("trendStatus", "تم جمع " + latestTrends.length + " نتيجة. المصادر: " + data.sources.map(s => s.source + ": " + (s.ok ? s.count : "تعذر الاتصال")).join(" — "));
     renderItems("trendList", latestTrends, (node, item) => {
       const title = document.createElement("strong"); title.textContent = item.title;
       const source = document.createElement("small"); source.textContent = item.source + " • " + item.observedAt + (item.score !== undefined ? " • تقييم الملاءمة: " + item.score + "/100" : "");
