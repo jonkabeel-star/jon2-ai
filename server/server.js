@@ -405,9 +405,18 @@ const server = http.createServer(async (req, res) => {
       const session = await auth.currentSession(req);
       if (!session) return send(res, 401, { error: "سجّل الدخول أولًا." });
       await auth.requireCsrf(req, session);
+      const body = await readBody(req);
       const result = await collectTrendCandidates({ youtubeApiKey: process.env.YOUTUBE_DATA_API_KEY, youtube: { regionCode: "EG", maxResults: 25 } });
       const persistence = await videoRepository.saveTrendCandidates(session.user_id, result.candidates);
-      return send(res, 200, { ...result, persistence });
+      let rankedIdeas = [];
+      if (body.connectionId) {
+        const profile = await videoRepository.getChannelProfile(session.user_id, body.connectionId);
+        if (profile) rankedIdeas = require("./video-ideas").rankTrendCandidates({
+          niche: profile.niche, audience: profile.audience, language: profile.language,
+          formats: profile.preferred_formats, topics: profile.preferred_topics, avoidTopics: profile.excluded_topics
+        }, result.candidates);
+      }
+      return send(res, 200, { ...result, rankedIdeas, persistence });
     } catch (error) {
       return send(res, error.status || 502, { error: error.message || "تعذر جلب الترندات." });
     }
