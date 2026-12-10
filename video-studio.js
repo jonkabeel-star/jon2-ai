@@ -82,6 +82,23 @@ $("collectTrends").onclick = async () => {
     });
   } catch(e) { status("trendStatus", e.message, true); }
 };
+$("loadIdeaPlans").onclick = async () => {
+  try {
+    await refreshSession();
+    const data = await api("/api/video/idea-plans");
+    renderItems("ideaPlanList", data.plans, (node, plan) => {
+      const title = document.createElement("strong");
+      title.textContent = (plan.plan_type === "weekly" ? "الخطة الأسبوعية" : "أفكار اليوم") + " • " + plan.period_start;
+      node.append(title);
+      for (const idea of (plan.ideas || []).slice(0, 10)) {
+        const line = document.createElement("small");
+        line.textContent = idea.title + " — " + idea.score + "/100";
+        node.append(line);
+      }
+    });
+    status("trendStatus", "تم تحميل " + data.plans.length + " خطة محفوظة. التحديث التلقائي يتطلب تشغيل عامل الأفكار.");
+  } catch(e) { status("trendStatus", e.message, true); }
+};
 $("loadTrends").onclick = async () => {
   try { await refreshSession(); const data = await api("/api/video/trends"); latestTrends = data.candidates || []; renderItems("trendList", data.candidates, (node, item) => { const title=document.createElement("strong");title.textContent=item.title;const source=document.createElement("small");source.textContent=item.source_name+" • "+item.observed_at;const link=document.createElement("a");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح المصدر";node.append(title,source,link); }); status("trendStatus", "تم تحميل النتائج المحفوظة."); }
   catch(e) { status("trendStatus", e.message, true); }
