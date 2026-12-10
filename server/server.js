@@ -135,15 +135,24 @@ function allowRequest(req) {
 
 async function inspectOriginalRuntime() {
   const runtimeToken = (process.env.JON2_RUNTIME_TOKEN || "").trim();
+  const unavailable = model_status => ({
+    runtime_reachable: false,
+    api_ready: false,
+    model_ready: false,
+    inference_tested: false,
+    quality_review_passed: false,
+    release_approved: false,
+    model_status
+  });
   if (!AI_MODEL_URL || runtimeToken.length < 32) {
-    return { api_ready: false, model_ready: false, model_status: "runtime_configuration_missing" };
+    return unavailable("runtime_configuration_missing");
   }
   try {
     const endpoint = new URL(AI_MODEL_URL);
     let runtimePath = endpoint.pathname;
     if (runtimePath.endsWith("/")) runtimePath = runtimePath.slice(0, -1);
     if (!runtimePath.endsWith("/v1/chat")) {
-      return { api_ready: false, model_ready: false, model_status: "runtime_endpoint_must_be_v1_chat" };
+      return unavailable("runtime_endpoint_must_be_v1_chat");
     }
     endpoint.pathname = runtimePath.slice(0, -8) + "/v1/health";
     const response = await fetch(endpoint, {
@@ -153,14 +162,18 @@ async function inspectOriginalRuntime() {
       signal: AbortSignal.timeout(8000)
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return { api_ready: false, model_ready: false, model_status: "runtime_health_unavailable" };
+    if (!response.ok) return unavailable("runtime_health_unavailable");
     return {
+      runtime_reachable: true,
       api_ready: data.api_ready === true,
       model_ready: data.model_ready === true,
+      inference_tested: data.inference_tested === true,
+      quality_review_passed: data.quality_review_passed === true,
+      release_approved: data.release_approved === true,
       model_status: typeof data.model_status === "string" ? data.model_status : "unknown"
     };
   } catch {
-    return { api_ready: false, model_ready: false, model_status: "runtime_unreachable" };
+    return unavailable("runtime_unreachable");
   }
 }
 
@@ -212,12 +225,23 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/api/health" && req.method === "GET") {
     const runtime = await inspectOriginalRuntime();
     const releaseApproved = releaseGate.isChatReleaseApproved();
-    const chatReady = releaseApproved && runtime.api_ready && runtime.model_ready;
+    const chatReady = releaseApproved
+      && runtime.runtime_reachable
+      && runtime.api_ready
+      && runtime.model_ready
+      && runtime.inference_tested
+      && runtime.quality_review_passed
+      && runtime.release_approved;
     return send(res, 200, {
       project: "Jon2 AI",
       status: "online",
-      aiEngine: runtime.api_ready ? "connected" : "not_connected",
+      aiEngine: runtime.runtime_reachable ? "connected" : "not_connected",
+      runtime_reachable: runtime.runtime_reachable,
+      api_ready: runtime.api_ready,
       model_ready: runtime.model_ready,
+      inference_tested: runtime.inference_tested,
+      quality_review_passed: runtime.quality_review_passed,
+      runtime_release_approved: runtime.release_approved,
       chat_ready: chatReady,
       model_status: runtime.model_status,
       authentication: auth.configured() ? "configured_not_yet_security_reviewed" : "not_configured",
