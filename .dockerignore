@@ -15,4 +15,10 @@ ai_engine/tests/
 ai_engine/*.ipynb
 tests/
 kaggle/
-server/
+# Keep server source available to the Docker build, but never copy secrets or local runtime data.
+server/.env
+server/.env.*
+!server/.env.example
+server/node_modules/
+server/uploads/
+server/storage/

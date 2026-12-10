@@ -26,3 +26,4 @@ test("only the exact explicit true value opens the release gate", () => {
   assert.equal(isChatReleaseApproved(env), true);
   assert.equal(getChatReleaseBlock(env), null);
 });
+

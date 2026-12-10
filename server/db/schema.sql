@@ -143,3 +143,116 @@ CREATE INDEX IF NOT EXISTS security_audit_created_idx ON security_audit_events(c
 -- * An upload worker must verify the approval's version hash matches the exact
 --   video artifact before it contacts YouTube.
 -- * Never store prompts, passwords, OAuth tokens, or file contents in audit logs.
+
+
+-- Video Studio: channel intelligence, sourced trend snapshots, private assets, and versioned renders.
+CREATE TABLE IF NOT EXISTS youtube_channel_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  connection_id UUID REFERENCES youtube_connections(id) ON DELETE SET NULL,
+  niche TEXT NOT NULL,
+  audience TEXT NOT NULL,
+  language TEXT NOT NULL DEFAULT 'ar-EG',
+  preferred_formats TEXT[] NOT NULL DEFAULT ARRAY['9:16']::text[],
+  preferred_topics TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
+  excluded_topics TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
+  brand_voice TEXT,
+  publishing_cadence TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, connection_id)
+);
+CREATE INDEX IF NOT EXISTS youtube_channel_profiles_owner_idx ON youtube_channel_profiles(user_id);
+
+CREATE TABLE IF NOT EXISTS video_trend_candidates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source_name TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  feed_url TEXT,
+  title TEXT NOT NULL,
+  topic TEXT,
+  locale TEXT NOT NULL DEFAULT 'EG',
+  observed_at TIMESTAMPTZ NOT NULL,
+  collected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  source_confidence INTEGER NOT NULL DEFAULT 0 CHECK (source_confidence BETWEEN 0 AND 100),
+  signals JSONB NOT NULL DEFAULT '{}'::jsonb,
+  UNIQUE(user_id, source_name, source_url)
+);
+CREATE INDEX IF NOT EXISTS video_trends_owner_time_idx ON video_trend_candidates(user_id, observed_at DESC);
+
+CREATE TABLE IF NOT EXISTS video_assets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  project_id UUID NOT NULL REFERENCES user_projects(id) ON DELETE CASCADE,
+  object_key TEXT NOT NULL,
+  media_type TEXT NOT NULL CHECK (media_type IN ('image', 'video', 'audio', 'subtitle', 'thumbnail')),
+  mime_type TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+  rights_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (rights_status IN ('owned', 'licensed', 'public_domain', 'needs_review', 'rejected')),
+  source_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, object_key)
+);
+
+CREATE TABLE IF NOT EXISTS video_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  project_id UUID NOT NULL REFERENCES user_projects(id) ON DELETE CASCADE,
+  version_number INTEGER NOT NULL CHECK (version_number > 0),
+  mp4_object_key TEXT NOT NULL,
+  mp4_sha256 TEXT NOT NULL,
+  duration_seconds INTEGER NOT NULL CHECK (duration_seconds > 0),
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(project_id, version_number),
+  UNIQUE(user_id, project_id, mp4_sha256)
+);
+
+ALTER TABLE youtube_upload_jobs
+  ADD COLUMN IF NOT EXISTS title TEXT,
+  ADD COLUMN IF NOT EXISTS description TEXT,
+  ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
+  ADD COLUMN IF NOT EXISTS category_id TEXT NOT NULL DEFAULT '22',
+  ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS thumbnail_object_key TEXT,
+  ADD COLUMN IF NOT EXISTS error_code TEXT,
+  ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS max_attempts INTEGER NOT NULL DEFAULT 3,
+  ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS locked_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS locked_by TEXT,
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE INDEX IF NOT EXISTS youtube_upload_claim_idx
+  ON youtube_upload_jobs(status, available_at, created_at)
+  WHERE status IN ('queued', 'uploading');
+
+-- Keep background jobs claimable by a worker with bounded retries and leases.
+ALTER TABLE generation_jobs
+  ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS max_attempts INTEGER NOT NULL DEFAULT 3,
+  ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS locked_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS locked_by TEXT,
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE INDEX IF NOT EXISTS generation_jobs_claim_idx
+  ON generation_jobs(status, available_at, created_at)
+  WHERE status IN ('queued', 'running');
+
+
+CREATE TABLE IF NOT EXISTS video_idea_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  connection_id UUID REFERENCES youtube_connections(id) ON DELETE SET NULL,
+  plan_type TEXT NOT NULL CHECK (plan_type IN ('daily','weekly')),
+  period_start DATE NOT NULL,
+  ideas JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sources JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, connection_id, plan_type, period_start)
+);
+CREATE INDEX IF NOT EXISTS video_idea_plans_owner_idx ON video_idea_plans(user_id, period_start DESC);

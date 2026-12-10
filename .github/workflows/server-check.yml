@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - "server/**"
+      - ".dockerignore"
+      - "video-studio.html"
+      - "video-studio.js"
+      - "index.html"
       - "ai_engine/**"
       - "requirements.txt"
       - "cloudflare-ts/**"
@@ -47,7 +51,13 @@ jobs:
       - name: Test TypeScript Worker preview
         working-directory: cloudflare-ts
         run: npm test
+      - name: Install Node API dependencies
+        run: npm --prefix server install --no-package-lock --no-audit --no-fund
       - name: Test Node API release gate and validate JavaScript syntax
         run: npm --prefix server run check
+      - name: Check Video Studio JavaScript syntax
+        run: node --check video-studio.js
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('server/package.json', 'utf8')); console.log('package.json is valid')"
+      - name: Build FFmpeg-enabled Video Studio container
+        run: docker build -f server/Dockerfile -t jon2-video-studio-ci .

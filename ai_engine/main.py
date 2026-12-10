@@ -208,6 +208,9 @@ def runtime_v1_health():
         "model_type": "jon2_original",
         "inference_tested": bool(snapshot["inference_tested"]),
         "quality_review_passed": bool(snapshot["quality_review_passed"]),
+        "release_approved": bool(snapshot["release_approved"]),
+        "checkpoint_configured": bool(snapshot["checkpoint_configured"]),
+        "model_loaded": bool(snapshot["model_loaded"]),
         "model_status": snapshot["model_status"],
     }
 

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<title>Jon2 Video Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--panel2:#17243a;--line:#2a3a57;--text:#f4f7ff;--muted:#a9b6cc;--blue:#7791ff;--cyan:#62e1d6;--red:#ff8d9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#1a2a51 0,transparent 42%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.65}
+main{width:min(880px,calc(100% - 28px));margin:0 auto;padding:24px 0 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 22px;border-bottom:1px solid var(--line)}.brand{font-weight:850;font-size:20px}.sub{color:var(--muted);font-size:12px}
+.panel{background:linear-gradient(150deg,rgba(23,36,58,.96),rgba(15,24,40,.96));border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 16px 42px #0002}
+h1{font-size:clamp(25px,5vw,36px);line-height:1.25;margin:20px 0 8px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;color:#d7e1f3;margin:10px 0 5px}input,textarea,select{width:100%;background:#0b1424;border:1px solid #30415f;border-radius:11px;padding:12px;color:var(--text);font:inherit;outline:none}textarea{min-height:90px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:0;border-radius:11px;padding:11px 15px;font:inherit;font-weight:750;background:linear-gradient(120deg,#7890ff,#5f70e6);color:white;cursor:pointer}button.secondary{background:#20314c;border:1px solid #3a4d6b}button:disabled{opacity:.55;cursor:wait}.status{margin-top:12px;color:var(--cyan);font-size:13px;white-space:pre-wrap}.error{color:var(--red)}.list{display:grid;gap:9px;margin-top:12px}.item{background:#0c1627;border:1px solid #263752;border-radius:12px;padding:12px}.item strong{display:block}.item small{display:block;color:var(--muted);overflow-wrap:anywhere}.chip{display:inline-block;border:1px solid #3b5070;border-radius:30px;padding:3px 9px;font-size:11px;color:var(--cyan);margin:2px}.scene{border-top:1px solid var(--line);padding:10px 0}.scene p{margin:4px 0;font-size:13px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1424;padding:13px;border-radius:12px;font-size:13px}
+@media(max-width:600px){main{width:min(100% - 22px,880px);padding-top:12px}.panel{padding:14px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.brand{font-size:18px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="brand">Jon2 Video Studio</div><div class="sub">من الفكرة إلى الفيديو — مساحة إنتاج واحدة</div></div><span class="chip">نسخة تجريبية</span></div>
+  <section class="panel">
+    <h2>تسجيل الدخول إلى مساحة الإنتاج</h2>
+    <div class="grid">
+      <div><label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="username" placeholder="name@example.com"></div>
+      <div><label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128"></div>
+    </div>
+    <div class="btns"><button id="login">تسجيل الدخول</button><button class="secondary" id="register">إنشاء حساب</button><button class="secondary" id="logout">تسجيل الخروج</button></div>
+    <div id="authStatus" class="status" role="status"></div>
+  </section>
+
+  <h1>اكتب فكرتك… واترك مراحل الإنتاج للنظام</h1>
+  <p class="muted">تعمل هذه الواجهة مع خدمات الخادم المتاحة فقط. المراحل غير المجهزة ستظهر بوضوح ولن تُعرض كأنها مكتملة.</p>
+
+  <section class="panel">
+    <h2>1. ربط قناة YouTube</h2>
+    <div id="channelList" class="muted">جارٍ فحص القنوات المتصلة…</div>
+    <div class="btns"><button id="connect">ربط قناة YouTube رسميًا</button><button class="secondary" id="refreshChannels">تحديث القنوات</button><button class="secondary" id="analyzeChannel">تحليل القناة</button></div><div id="channelAnalysis" class="list"></div>
+    <div id="channelStatus" class="status" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. تعريف القناة</h2>
+    <div class="grid">
+      <div><label for="niche">مجال القناة</label><input id="niche" placeholder="علوم وفضاء للأطفال"></div>
+      <div><label for="audience">الجمهور المستهدف</label><input id="audience" placeholder="أطفال من 7 إلى 12 سنة"></div>
+      <div><label for="language">اللغة</label><select id="language"><option value="ar-EG">العربية المصرية</option><option value="ar">العربية الفصحى</option><option value="en">English</option></select></div>
+      <div><label for="formats">شكل الفيديو</label><select id="formats"><option value="vertical">عمودي 9:16</option><option value="horizontal">أفقي 16:9</option><option value="short">Shorts</option><option value="long">طويل</option></select></div>
+    </div>
+    <label for="topics">موضوعات مفضلة (افصل بينها بفواصل)</label><input id="topics" placeholder="الفضاء، الكواكب، العلوم">
+    <label for="avoidTopics">موضوعات مستبعدة</label><input id="avoidTopics" placeholder="الرعب، العنف">
+    <label for="brandVoice">أسلوب القناة</label><input id="brandVoice" placeholder="ممتع، علمي، بسيط">
+    <label for="connection">القناة المتصلة</label><select id="connection"><option value="">اختر قناة</option></select>
+    <div class="btns"><button class="secondary" id="saveProfile">حفظ إعدادات القناة</button></div>
+    <div id="profileStatus" class="status" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. اكتشاف أفكار وترندات حقيقية</h2>
+    <p class="muted">يجرب النظام Google Trends RSS وYouTube Data API لمصر. قد يتعذر أحد المصدرين إذا لم تُضبط مفاتيحه أو كان المصدر غير متاح.</p>
+    <div class="btns"><button id="collectTrends">اجلب الترندات الآن</button><button class="secondary" id="loadTrends">عرض المحفوظ</button><button class="secondary" id="loadIdeaPlans">خطط يومية وأسبوعية</button></div>
+    <div id="trendStatus" class="status" role="status"></div><div id="trendList" class="list"></div><div id="ideaPlanList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>4. إعداد فيديو جديد بعقل Jon2 الأصلي</h2>
+    <label for="topic">موضوع الفيديو</label><textarea id="topic" placeholder="اعمل فيديو وثائقي عن الفضاء للأطفال"></textarea>
+    <div class="grid">
+      <div><label for="duration">المدة بالثواني</label><input id="duration" type="number" min="15" max="3600" value="180"></div>
+      <div><label for="style">الأسلوب</label><input id="style" value="وثائقي"></div>
+      <div><label for="dialect">اللهجة</label><input id="dialect" value="مصري"></div>
+      <div><label for="aspect">الأبعاد</label><select id="aspect"><option value="9:16">عمودي 9:16</option><option value="16:9">أفقي 16:9</option><option value="1:1">مربع 1:1</option></select></div>
+    </div>
+    <div class="btns"><button id="generate">اكتب السكريبت وقسّم المشاهد</button><button class="secondary" id="saveProject" disabled>حفظ المشروع</button></div>
+    <div id="scriptStatus" class="status" role="status"></div><div id="scriptResult"></div>
+  </section>
+
+  <section class="panel">
+    <h2>5. الأصول والمونتاج</h2>
+    <p class="muted">ارفع صورًا تملكها أو تملك ترخيص استخدامها، ويمكنك إضافة ملف تعليق صوتي وموسيقى مرخصة. بعد ذلك ينفذ FFmpeg تركيب MP4 على الخادم.</p>
+    <label for="imageFiles">صور المشاهد (ارفعها بنفس ترتيب المشاهد)</label><input id="imageFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+    <label for="audioFile">ملف التعليق الصوتي (اختياري)</label><input id="audioFile" type="file" accept="audio/mpeg,audio/wav,audio/mp4">
+    <label for="musicFile">الموسيقى (اختياري، يجب أن تكون مرخصة)</label><input id="musicFile" type="file" accept="audio/mpeg,audio/wav,audio/mp4">
+    <label for="rights">حالة حقوق الملفات المرفوعة</label><select id="rights"><option value="needs_review">تحتاج مراجعة</option><option value="owned">أملكها</option><option value="licensed">مرخصة لي</option><option value="public_domain">ملك عام موثق</option></select>
+    <div class="btns"><button class="secondary" id="uploadAssets">رفع الأصول الخاصة بالمشروع</button><button id="renderVideo" disabled>تركيب فيديو MP4</button></div>
+    <div id="renderStatus" class="status" role="status"></div><div id="versionResult"></div>
+  </section>
+
+  <section class="panel">
+    <h2>6. اعتماد الفيديو وتجهيز الرفع</h2>
+    <p class="muted">الموافقة مرتبطة ببصمة نسخة MP4 الحالية. أي تعديل أو إعادة رندر يحتاج موافقة جديدة. الرفع الافتراضي خاص.</p>
+    <label for="scheduleAt">موعد النشر المجدول (اختياري)</label><input id="scheduleAt" type="datetime-local">
+    <div class="btns"><button id="queueUpload" disabled>اعتماد النسخة وإضافتها لقائمة YouTube</button><button class="secondary" id="loadUploadJobs">حالة الرفع</button></div>
+    <div id="uploadStatus" class="status" role="status"></div><div id="uploadList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>7. مشاريع الفيديو</h2>
+    <div class="btns"><button class="secondary" id="loadProjects">تحديث المشاريع</button></div>
+    <div id="projectList" class="list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>حالة بقية محركات الإنتاج</h2>
+    <div class="list">
+      <div class="item"><strong>توليد الصور والفيديو</strong><small>موصل توليد مرئي لم يُضبط بعد. يمكن حاليًا تجهيز أوصاف المشاهد وفحص أصول ترفعها بنفسك.</small></div>
+      <div class="item"><strong>الصوت والتعليق</strong><small>محرك TTS لم يُضبط بعد. لا توجد خدمة صوتية فعالة في هذه النسخة.</small></div>
+      <div class="item"><strong>مونتاج FFmpeg</strong><small>وحدة الرندر موجودة في الخادم، لكنها تحتاج خادمًا مثبتًا عليه FFmpeg ومجلدات أصول خاصة.</small></div>
+      <div class="item"><strong>الرفع والجدولة</strong><small>أساس OAuth والرفع موجود في الكود؛ تشغيل عامل الرفع وتخزين الفيديو ومراجعة النسخة لم تكتمل بعد.</small></div>
+    </div>
+  </section>
+</main>
+<script src="./video-studio.js" defer></script>
+</body>
+</html>

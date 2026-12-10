@@ -352,18 +352,22 @@ test("Public Safari chat keeps the unapproved native checkpoint out of answers",
   assert.doesNotMatch(page, /JON2_OPEN_MODEL|openModel-client|Qwen|Jais/i);
   assert.doesNotMatch(page, /experimentalAutoReply/);
   assert.doesNotMatch(page, /window.JON2_LOCAL_CLIENT.generate(normalizedValue, history)/);
-  assert.ok(page.includes('addMessage(limitedPublicReply(value), "assistant")'));
+  assert.doesNotMatch(page, /addMessage\\(limitedPublicReply\\(value\\), "assistant"\\)/);
+  assert.ok(page.includes("const enabled = !chatBusy && Boolean(API_BASE_URL) && chatReady"));
+  assert.ok(page.includes("if (!API_BASE_URL || !chatReady)"));
   assert.ok(page.includes("مراجعة الجودة والاعتماد البشري"));
   assert.doesNotMatch(page, /تعذر على النموذج المحلي توليد رد|The local model could not generate a reply/);
 });
 
-test("Public chat uses clear limited replies until native model approval", async () => {
+test("Public chat stays closed until the original model release gate passes", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(page, /experimentalAutoReply/);
   assert.ok(page.includes("function isJon2ReplyDisplayable(answer)"));
   assert.doesNotMatch(page, /Jon2 original-model reply failed the Arabic display-integrity check/);
   assert.doesNotMatch(page, /localQualityRejected/);
-  assert.ok(page.includes('addMessage(limitedPublicReply(value), "assistant")'));
+  assert.doesNotMatch(page, /addMessage\\(limitedPublicReply\\(value\\), "assistant"\\)/);
+  assert.ok(page.includes("const enabled = !chatBusy && Boolean(API_BASE_URL) && chatReady"));
+  assert.ok(page.includes("if (!API_BASE_URL || !chatReady)"));
   assert.doesNotMatch(page, /window\.JON2_LOCAL_CLIENT\.generate\(normalizedValue, history\)/);
   assert.doesNotMatch(page, /JON2_OPEN_MODEL_REQUESTED|JON2_OPEN_MODEL_READY/);
 });
