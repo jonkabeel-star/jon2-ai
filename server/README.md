@@ -44,3 +44,14 @@ The private R2 adapter expects a dedicated private video bucket and an R2 S3 API
 ### Current execution boundary
 
 These are backend/UI foundations, not a deployed service claim. The OAuth flow, PostgreSQL migration, Google consent screen, R2 credentials/bucket, FFmpeg worker process, and live YouTube upload still require environment configuration and end-to-end testing. The job repository supports leases and bounded retry scheduling, but no continuously running production worker is provisioned by this repository. No image/video generation or Arabic TTS provider is configured; the system must not label those stages complete until a provider or locally hosted model is selected and tested.
+
+### Asset upload, rendering and publishing workflow
+
+- Upload private project assets with `PUT /api/video/projects/:id/assets` (authenticated, CSRF-protected; 50 MB request cap).
+- Render a scene manifest with `POST /api/video/projects/:id/render`. The worker downloads only project-owned R2 objects, runs FFmpeg/FFprobe, hashes the MP4, and stores the rendered object privately.
+- Approve the exact MP4 hash with `POST /api/video/approvals`; rights on every project asset must be marked owned, licensed, or public domain.
+- Queue a private upload with `POST /api/video/upload-queue`. Public visibility is deliberately not exposed in this UI.
+- Start a persistent YouTube worker with `npm run start:youtube-worker`. It claims jobs using PostgreSQL leases, refreshes the owner's OAuth token, verifies the exact approved MP4 hash, and uploads to YouTube. Ambiguous upload outcomes are not retried automatically to avoid duplicate public videos.
+- Start daily/weekly idea discovery with `npm run start:ideas-worker`. It refreshes available public sources and stores daily and weekly ranked plans for connected channels.
+
+The Video Studio page is served from the API origin at `/video-studio.html`; the home page links to it. Keep the UI and API same-site where possible because iOS Safari may block cross-site session cookies.
