@@ -51,6 +51,8 @@ jobs:
       - name: Test TypeScript Worker preview
         working-directory: cloudflare-ts
         run: npm test
+      - name: Install Node API dependencies
+        run: npm --prefix server install --no-package-lock --no-audit --no-fund
       - name: Test Node API release gate and validate JavaScript syntax
         run: npm --prefix server run check
       - name: Check Video Studio JavaScript syntax
