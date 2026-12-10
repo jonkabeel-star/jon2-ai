@@ -22,6 +22,29 @@ function renderItems(target, items, mapper) {
   const root = $(target); root.replaceChildren();
   for (const item of items) { const node = document.createElement("div"); node.className = "item"; mapper(node, item); root.append(node); }
 }
+$("login").onclick = async () => {
+  try {
+    const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email: $("authEmail").value, password: $("authPassword").value }) });
+    await refreshSession();
+    status("authStatus", "تم تسجيل الدخول. " + (result.message || ""));
+    await refreshConnections();
+    await loadProjects();
+  } catch(e) { status("authStatus", e.message, true); }
+};
+$("register").onclick = async () => {
+  try {
+    const result = await api("/api/auth/register", { method: "POST", body: JSON.stringify({ email: $("authEmail").value, password: $("authPassword").value }) });
+    status("authStatus", result.message || "إذا كان البريد صالحًا، ستصلك رسالة تأكيد.");
+  } catch(e) { status("authStatus", e.message, true); }
+};
+$("logout").onclick = async () => {
+  try {
+    await refreshSession();
+    await api("/api/auth/logout", { method: "POST", body: "{}" });
+    csrfToken = "";
+    status("authStatus", "تم تسجيل الخروج.");
+  } catch(e) { status("authStatus", e.message, true); }
+};
 async function refreshSession() {
   const data = await api("/api/auth/me");
   csrfToken = data.csrfToken || "";
