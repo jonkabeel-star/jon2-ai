@@ -120,6 +120,40 @@ async function listVideoProjects(userId, limit = 30) {
   return result.rows;
 }
 
+
+async function listActiveChannelProfiles() {
+  const result = await db().query(
+    `SELECT p.user_id, p.connection_id, p.niche, p.audience, p.language,
+            p.preferred_formats, p.preferred_topics, p.excluded_topics, p.publishing_cadence
+     FROM youtube_channel_profiles p
+     JOIN youtube_connections c ON c.id = p.connection_id AND c.user_id = p.user_id AND c.revoked_at IS NULL
+     ORDER BY p.updated_at DESC`
+  );
+  return result.rows;
+}
+
+async function saveIdeaPlan(userId, connectionId, planType, periodStart, ideas, sources) {
+  const result = await db().query(
+    `INSERT INTO video_idea_plans (user_id, connection_id, plan_type, period_start, ideas, sources)
+     VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb)
+     ON CONFLICT (user_id, connection_id, plan_type, period_start) DO UPDATE SET
+       ideas = EXCLUDED.ideas, sources = EXCLUDED.sources, updated_at = now()
+     RETURNING id, plan_type, period_start, ideas, sources, updated_at`,
+    [userId, connectionId, planType, periodStart, JSON.stringify(ideas), JSON.stringify(sources)]
+  );
+  return result.rows[0];
+}
+
+async function listIdeaPlans(userId, limit = 14) {
+  const result = await db().query(
+    `SELECT id, connection_id, plan_type, period_start, ideas, sources, created_at, updated_at
+     FROM video_idea_plans WHERE user_id = $1
+     ORDER BY period_start DESC, plan_type LIMIT $2`,
+    [userId, Math.max(1, Math.min(60, Number(limit) || 14))]
+  );
+  return result.rows;
+}
+
 async function claimNextJob(workerId) {
   const client = await db().connect();
   try {
