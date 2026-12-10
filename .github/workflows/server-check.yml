@@ -56,3 +56,5 @@ jobs:
         run: node --check video-studio.js
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('server/package.json', 'utf8')); console.log('package.json is valid')"
+      - name: Build FFmpeg-enabled Video Studio container
+        run: docker build -f server/Dockerfile -t jon2-video-studio-ci .
