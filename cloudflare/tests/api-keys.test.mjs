@@ -4,7 +4,9 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const workerSource = await readFile(fileURLToPath(new URL("../worker.js", import.meta.url)), "utf8");
-const workerModule = await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"));
+const flowRuntimeUrl = new URL("../flow-runtime.js", import.meta.url).href;
+const workerWithRuntimeImport = workerSource.replace('from "./flow-runtime.js"', `from "${flowRuntimeUrl}"`);
+const workerModule = await import("data:text/javascript;base64," + Buffer.from(workerWithRuntimeImport).toString("base64"));
 const worker = workerModule.default;
 const MASTER = "test-master-secret-value-which-is-long-enough-for-tests";
 

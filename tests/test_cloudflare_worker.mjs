@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 const source = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const { default: worker } = await import(moduleUrl);
+const flowRuntimeUrl = new URL("../cloudflare/flow-runtime.js", import.meta.url).href;
+const workerWithRuntimeImport = source.replace('from "./flow-runtime.js"', `from "${flowRuntimeUrl}"`);
+const workerModuleUrl = `data:text/javascript;base64,${Buffer.from(workerWithRuntimeImport).toString("base64")}`;
+const { default: worker } = await import(workerModuleUrl);
 
 async function call(path, init = {}) {
   return worker.fetch(new Request(`https://jon2-worker.test${path}`, init));
