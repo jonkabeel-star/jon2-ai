@@ -23,6 +23,8 @@ on:
       - "ai_engine/**"
       - "server/**"
       - "cloudflare/**"
+      - "functions/**"
+      - "docs/**"
       - "wrangler.toml"
       - "index.html"
       - "jon2-config.js"
@@ -63,6 +65,8 @@ jobs:
         run: node --test tests/test_safari_runtime.mjs
       - name: Test Safari transformer generation edge cases
         run: node --experimental-default-type=module --test pocket/jon2-transformer.test.mjs
+      - name: Test private Jon2 bundle access route security contract
+        run: node --test tests/private-model-route.test.mjs
       - name: Test production Cloudflare gateway fail-closed behavior
         run: node --test tests/test_cloudflare_worker.mjs
       - name: Check Node.js API server and release-gate tests
