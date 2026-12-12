@@ -1,0 +1,30 @@
+name: Jon2 Safari Runtime Tests
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "cloudflare/worker.js"
+      - "wrangler.toml"
+      - "pocket/**"
+      - "tests/test_safari_runtime.mjs"
+      - "tests/test_cloudflare_worker.mjs"
+      - ".github/workflows/jon2-safari-runtime-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safari-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test original Jon2 Safari runtime and Cloudflare bundle gate
+        run: node --experimental-default-type=module --test tests/test_safari_runtime.mjs tests/test_cloudflare_worker.mjs
