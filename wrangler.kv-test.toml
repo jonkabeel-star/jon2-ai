@@ -1,0 +1,8 @@
+name = "jon2-memory-kv-test"
+main = "cloudflare/kv-test-worker.js"
+compatibility_date = "2026-11-06"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "JON2_MEMORY_TEST"
+id = "90269f6c698641e99b6377889a9f383d"

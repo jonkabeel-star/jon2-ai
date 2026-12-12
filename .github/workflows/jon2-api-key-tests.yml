@@ -6,6 +6,8 @@ on:
     paths:
       - "cloudflare/worker.js"
       - "cloudflare/tests/api-keys.test.mjs"
+      - "cloudflare/tests/storage-health.test.mjs"
+      - "cloudflare/tests/memory-security.test.mjs"
       - ".github/workflows/jon2-api-key-tests.yml"
   workflow_dispatch:
 
@@ -14,7 +16,7 @@ permissions:
 
 jobs:
   api-key-tests:
-    name: API key security regression tests
+    name: API key and memory security regression tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out review branch
@@ -23,5 +25,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run API key tests
-        run: node --test cloudflare/tests/api-keys.test.mjs
+      - name: Run isolated security tests
+        run: node --test cloudflare/tests/api-keys.test.mjs cloudflare/tests/storage-health.test.mjs cloudflare/tests/memory-security.test.mjs
