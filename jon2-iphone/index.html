@@ -43,6 +43,15 @@
       <div class="section-head"><div><p class="eyebrow">استمر من حيث توقفت</p><h2>مشاريعي</h2></div><div class="actions"><button id="exportBtn" class="subtle">تصدير</button><button id="importBtn" class="subtle">استيراد</button><input id="importFile" type="file" accept="application/json" hidden></div></div>
       <div id="projects" class="projects"><p class="muted">لا توجد مشاريع محفوظة بعد.</p></div>
     </section>
+    <section class="panel" id="memoryPanel">
+      <div class="section-head"><div><p class="eyebrow">ذاكرة الجهاز</p><h2>ذاكرة Jon2 المحلية</h2></div><span class="muted" id="memoryCount">0 ذكريات</span></div>
+      <p class="muted">احفظ قرارات ومعلومات تريد استرجاعها لاحقًا على هذا المتصفح. هذه ذاكرة محلية وليست ذاكرة سحابية أو فهمًا آليًا.</p>
+      <label for="memoryText">معلومة أو قرار للحفظ</label>
+      <textarea id="memoryText" rows="3" placeholder="مثال: أفضّل أن تكون فيديوهات Jon2 باللهجة المصرية..."></textarea>
+      <div class="composer-row"><input id="memoryTags" class="tag-input" placeholder="وسوم اختيارية: تفضيلات، مشروع، فكرة"><button id="addMemory" class="primary">حفظ في الذاكرة</button></div>
+      <input id="memorySearch" class="search-input" placeholder="ابحث في الذكريات المحفوظة">
+      <div id="memoryList" class="projects"><p class="muted">لا توجد ذكريات محفوظة.</p></div>
+    </section>
     <p class="disclaimer">هذه النسخة تحفظ بياناتك محليًا وتبني خطط عمل منظمة. لا تدّعي تشغيل نموذج لغوي أو توليد صور وصوت وفيديو قبل ربط محركات حقيقية واختبارها.</p>
   </main>
   <nav class="bottom-nav"><a class="active" href="#top">الرئيسية</a><a href="#planSection">التنفيذ</a><a href="#projects">المشاريع</a></nav>
