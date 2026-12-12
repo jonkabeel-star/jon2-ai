@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b14">
+  <meta name="description" content="Jon2 AI Studio — مساحة عمل عربية محلية لإدارة مشاريع الذكاء الاصطناعي.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Jon2 AI Studio</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="mark">J2</div><div><strong>Jon2 AI Studio</strong><small>Imagine. Create. Innovate.</small></div></div>
+    <button id="installBtn" class="icon-btn" hidden aria-label="تثبيت التطبيق">＋</button>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">مساحة العمل الخاصة بك</p>
+      <h1>أهلًا بك في <span>Jon2</span></h1>
+      <p>حوّل فكرتك إلى خطة عمل واضحة، واحفظ مشاريعك على جهازك.</p>
+      <div class="status"><i></i> وضع محلي — لا يوجد اتصال بنموذج ذكاء اصطناعي حاليًا</div>
+    </section>
+    <section class="panel composer">
+      <label for="idea">ما الذي تريد إنجازه؟</label>
+      <textarea id="idea" rows="4" placeholder="مثال: أريد إعداد فيديو وثائقي للأطفال عن المجموعة الشمسية باللهجة المصرية..."></textarea>
+      <div class="composer-row"><span id="charCount">0 حرف</span><button id="planBtn" class="primary">إنشاء خطة <span>←</span></button></div>
+    </section>
+    <section id="planSection" class="panel" hidden>
+      <div class="section-head"><div><p class="eyebrow">مساحة التنفيذ</p><h2>خطة المشروع</h2></div><button id="saveProject" class="subtle">حفظ المشروع</button></div>
+      <div id="planOutput"></div>
+    </section>
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">وحدات العمل</p><h2>استوديو Jon2</h2></div><span class="muted">نسخة تأسيسية</span></div>
+      <div class="modules">
+        <article><b>01</b><strong>العقل والذاكرة</strong><small>سجل المحادثات والمشاريع محليًا</small></article>
+        <article><b>02</b><strong>البحث والاستدلال</strong><small>مساحة لتجميع الأسئلة والأدلة</small></article>
+        <article><b>03</b><strong>وكلاء المهام</strong><small>تقسيم العمل إلى مسارات مستقلة</small></article>
+        <article><b>04</b><strong>استوديو الفيديو</strong><small>تخطيط السيناريو والمشاهد والإنتاج</small></article>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">استمر من حيث توقفت</p><h2>مشاريعي</h2></div><div class="actions"><button id="exportBtn" class="subtle">تصدير</button><button id="importBtn" class="subtle">استيراد</button><input id="importFile" type="file" accept="application/json" hidden></div></div>
+      <div id="projects" class="projects"><p class="muted">لا توجد مشاريع محفوظة بعد.</p></div>
+    </section>
+    <p class="disclaimer">هذه النسخة تحفظ بياناتك محليًا وتبني خطط عمل منظمة. لا تدّعي تشغيل نموذج لغوي أو توليد صور وصوت وفيديو قبل ربط محركات حقيقية واختبارها.</p>
+  </main>
+  <nav class="bottom-nav"><a class="active" href="#top">الرئيسية</a><a href="#planSection">التنفيذ</a><a href="#projects">المشاريع</a></nav>
+  <script src="./app.js"></script>
+</body>
+</html>
