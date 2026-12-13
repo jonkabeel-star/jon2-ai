@@ -18,12 +18,10 @@ self.onmessage = async (event) => {
         const pct = Number.isFinite(p.progress) ? Math.round(p.progress) : null;
         self.postMessage({type:"progress",status,text:(status==="progress" ? "تنزيل "+name+" — "+(pct===null?"":pct+"%") : status==="done" ? "اكتمل: "+name : "تجهيز ملفات النموذج: "+name)});
       };
-      try {
-        generator = await pipeline("text-generation", "amrshawqy/amr-lite-270m", { device:"webgpu", dtype:"q4", progress_callback });
-      } catch (gpuError) {
-        self.postMessage({type:"status",state:"loading",text:"تعذر مسار GPU؛ أجرب تشغيلًا أبطأ عبر WASM..."});
-        generator = await pipeline("text-generation", "amrshawqy/amr-lite-270m", { device:"wasm", dtype:"q4", progress_callback });
+      if (!self.navigator?.gpu) {
+        throw new Error("متصفح Safari لا يوفّر WebGPU في هذه الجلسة؛ أوقفت التحميل بدل تشغيل WASM الذي قد يستهلك الذاكرة ويتسبب في إعادة تحميل الصفحة.");
       }
+      generator = await pipeline("text-generation", "amrshawqy/amr-lite-270m", { device:"webgpu", dtype:"q4", progress_callback });
       loading = false;
       self.postMessage({type:"status",state:"ready",text:"النموذج جاهز. الاستدلال يعمل محليًا على الجهاز."});
     } catch (error) {
