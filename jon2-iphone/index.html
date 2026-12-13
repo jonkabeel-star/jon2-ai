@@ -22,14 +22,14 @@
       <div class="status"><i></i> وضع محلي — لا يوجد اتصال بنموذج ذكاء اصطناعي حاليًا</div>
     </section>
     <section class="panel" id="aiBrain">
-      <div class="section-head"><div><p class="eyebrow">المساعد الذكي</p><h2>Jon2 — تشغيل العقل المحلي</h2></div><span id="aiState" class="ai-state">لم يتم تحميل النموذج</span></div>
-      <p class="muted">نموذج لغوي صغير يعمل على جهازك بعد تنزيله أول مرة. يحتاج اتصال إنترنت للتنزيل الأول فقط، وبعد التخزين المؤقت قد يعمل دون اتصال حسب المتصفح.</p>
+      <div class="section-head"><div><p class="eyebrow">المساعد الذكي</p><h2>Jon2 — تشغيل العقل المحلي</h2></div><span id="aiState" class="ai-state loading">يفتح تلقائيًا</span></div>
+      <p class="muted">المحادثة مفتوحة تلقائيًا. عند أول زيارة يتم تجهيز النموذج، وبعدها يحاول التطبيق استخدام النسخة المخزنة في المتصفح دون طلب الضغط على زر.</p>
       <div class="ai-model-row"><span><strong>النموذج:</strong> Gemma 3 270M — نسخة عربية خفيفة Q4</span><small>حوالي 261 MB تنزيل أولي</small></div>
-      <div class="agent-controls"><button id="loadAI" class="primary">تحميل وتشغيل الذكاء</button><button id="testAI" class="subtle" disabled>اختبار المحرك</button></div>
-      <div id="aiProgress" class="ai-progress" role="status">اضغط تحميل وتشغيل لبدء تنزيل النموذج.</div>
-      <div id="aiMessages" class="ai-messages"><p class="muted">بعد تحميل النموذج، اكتب طلبك هنا. قد تكون الاستجابة بطيئة على الهواتف القديمة.</p></div>
+      
+      <div id="aiProgress" class="ai-progress" role="status">جاري فتح المحادثة وتجهيز العقل المحلي تلقائيًا...</div>
+      <div id="aiMessages" class="ai-messages"><p class="muted">المحادثة جاهزة للفتح. يتم تجهيز النموذج في الخلفية أولًا.</p></div>
       <label for="aiInput">اكتب إلى Jon2</label>
-      <textarea id="aiInput" rows="3" placeholder="مثال: اكتب لي مقدمة فيديو قصيرة عن الفضاء باللهجة المصرية..." disabled></textarea>
+      <textarea id="aiInput" rows="3" placeholder="اكتب رسالتك إلى Jon2... (سيُفتح الإدخال عند جاهزية العقل المحلي)" disabled></textarea>
       <div class="composer-row"><span id="aiLocalNote">المحادثة محفوظة محليًا</span><button id="sendAI" class="primary" disabled>إرسال ←</button></div>
       <button id="clearAI" class="subtle">مسح المحادثة المحلية</button>
       <p class="muted">مهم: هذا نموذج مفتوح صغير من عائلة Gemma، وليس أوزان Jon2 الأصلية. لا يستخدم API مدفوعًا ولا يرسل المحادثة إلى خادم استدلال. جودة العربية والاستدلال محدودة وقد يخطئ.</p>
