@@ -30,6 +30,14 @@
       <div class="section-head"><div><p class="eyebrow">مساحة التنفيذ</p><h2>خطة المشروع</h2></div><button id="saveProject" class="subtle">حفظ المشروع</button></div>
       <div id="memoryMatches" class="memory-matches" hidden></div>\n      <div id="planOutput"></div>
     </section>
+    <section class="panel" id="agentPanel">
+      <div class="section-head"><div><p class="eyebrow">مركز التنفيذ</p><h2>مدير الوكلاء والمهام</h2></div><span id="queueCount" class="muted">0 مهام</span></div>
+      <p class="muted">منسّق مهام محلي: ينظّم الطابور ويسجّل الحالات. لا يشغّل نماذج مستقلة أو ينفّذ البحث والتوليد تلقائيًا بعد.</p>
+      <div class="agent-controls"><button id="queueFromPlan" class="primary">إضافة خطة إلى الطابور</button><button id="clearQueue" class="subtle">مسح الطابور</button></div>
+      <div id="agentQueue" class="agent-queue"><p class="muted">أنشئ خطة ثم أضفها إلى الطابور.</p></div>
+      <div class="agent-controls"><button id="startNext" class="primary">بدء المهمة التالية</button><button id="completeActive" class="subtle">إنهاء النشطة</button><button id="pauseActive" class="subtle">إيقاف مؤقت</button></div>
+      <div id="agentLog" class="agent-log"><strong>سجل التنفيذ</strong><p class="muted">لا توجد أحداث بعد.</p></div>
+    </section>
     <section class="panel">
       <div class="section-head"><div><p class="eyebrow">وحدات العمل</p><h2>استوديو Jon2</h2></div><span class="muted">نسخة تأسيسية</span></div>
       <div class="modules">
