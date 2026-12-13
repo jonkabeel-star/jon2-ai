@@ -30,3 +30,10 @@ If the repository's Pages deployment serves the repository root, open `/jon2-iph
 - Exports a basic SRT subtitle file using each scene caption and duration, plus a JSON asset manifest (metadata only).
 - Binary assets can be downloaded individually. They are not included in the JSON project backup.
 - Storage quota is browser/device dependent. This module does not generate media, synthesize speech, render MP4, or guarantee character consistency.
+
+## Local AI brain (experimental)
+- Adds actual on-device text generation through Transformers.js and the open-weight `amrshawqy/amr-lite-270m` Gemma 3 270M Arabic/English fine-tuned model in Q4 (model card reports ~261 MiB).
+- The model is downloaded from Hugging Face on first use and runs locally in the browser; it is not the original Jon2 checkpoint and does not call a paid inference API.
+- Requires a compatible Safari/WebGPU or WASM runtime and enough free device memory. iPhone 12 may be slow or may fail to allocate memory; the UI reports the actual load/inference state and does not fall back to canned answers.
+- Conversations are saved in localStorage. Up to three keyword-matched local memories are added to the generation context.
+- No model weights are uploaded to this repository. Browser runtime library is loaded from jsDelivr; model files are fetched from Hugging Face.
