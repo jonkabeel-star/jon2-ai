@@ -17,3 +17,9 @@ This folder is an isolated, static, installable PWA foundation. It does not modi
 
 ## Preview
 If the repository's Pages deployment serves the repository root, open `/jon2-iphone/` on the deployed domain. Otherwise deploy this folder as a separate static Pages project without changing the current production project.
+
+
+## Video Studio (local storyboard)
+- Creates an editable six-scene production outline with duration, audience, dialect, style, and aspect ratio settings.
+- Stores drafts in local browser storage and exports a UTF-8 text production brief.
+- Scene text uses deterministic local templates. It does not generate AI scripts, images, voice, subtitles, MP4 files, or publish to YouTube.
