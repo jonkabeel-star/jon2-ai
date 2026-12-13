@@ -15,16 +15,10 @@
     <button id="installBtn" class="icon-btn" hidden aria-label="تثبيت التطبيق">＋</button>
   </header>
   <main>
-    <section class="hero">
-      <p class="eyebrow">مساحة العمل الخاصة بك</p>
-      <h1>أهلًا بك في <span>Jon2</span></h1>
-      <p>حوّل فكرتك إلى خطة عمل واضحة، واحفظ مشاريعك على جهازك.</p>
-      <div class="status"><i></i> وضع محلي — لا يوجد اتصال بنموذج ذكاء اصطناعي حاليًا</div>
-    </section>
     <section class="panel" id="aiBrain">
-      <div class="section-head"><div><p class="eyebrow">المساعد الذكي</p><h2>Jon2 — تشغيل العقل المحلي</h2></div><span id="aiState" class="ai-state loading">يفتح تلقائيًا</span></div>
-      <p class="muted">المحادثة مفتوحة تلقائيًا. عند أول زيارة يتم تجهيز النموذج، وبعدها يحاول التطبيق استخدام النسخة المخزنة في المتصفح دون طلب الضغط على زر.</p>
-      <div class="ai-model-row"><span><strong>النموذج:</strong> Gemma 3 270M — نسخة عربية خفيفة Q4</span><small>حوالي 261 MB تنزيل أولي</small></div>
+      <div class="section-head"><div><p class="eyebrow">المساعد الذكي</p><h2>محادثة Jon2 AI</h2></div><span id="aiState" class="ai-state loading">يفتح تلقائيًا</span></div>
+      <p class="muted">المحادثة مفتوحة مباشرة. يعمل العقل المحلي تلقائيًا في الخلفية ويعيد استخدام الملفات المخزنة متى كانت متاحة.</p>
+      <div class="ai-model-row"><span><strong>النموذج:</strong> Gemma 3 270M — نسخة عربية خفيفة Q4</span><small>يتم تجهيز ملفات العقل تلقائيًا عند أول تشغيل</small></div>
       
       <div id="aiProgress" class="ai-progress" role="status">جاري فتح المحادثة وتجهيز العقل المحلي تلقائيًا...</div>
       <div id="aiMessages" class="ai-messages"><p class="muted">المحادثة جاهزة للفتح. يتم تجهيز النموذج في الخلفية أولًا.</p></div>
@@ -33,6 +27,12 @@
       <div class="composer-row"><span id="aiLocalNote">المحادثة محفوظة محليًا</span><button id="sendAI" class="primary" disabled>إرسال ←</button></div>
       <button id="clearAI" class="subtle">مسح المحادثة المحلية</button>
       <p class="muted">مهم: هذا نموذج مفتوح صغير من عائلة Gemma، وليس أوزان Jon2 الأصلية. لا يستخدم API مدفوعًا ولا يرسل المحادثة إلى خادم استدلال. جودة العربية والاستدلال محدودة وقد يخطئ.</p>
+    </section>
+    <section class="hero">
+      <p class="eyebrow">مساحة العمل الخاصة بك</p>
+      <h1>أهلًا بك في <span>Jon2</span></h1>
+      <p>حوّل فكرتك إلى خطة عمل واضحة، واحفظ مشاريعك على جهازك.</p>
+      <div class="status"><i></i> وضع محلي — يتم تجهيز العقل الذكي تلقائيًا</div>
     </section>
     <section class="panel composer">
       <label for="idea">ما الذي تريد إنجازه؟</label>
