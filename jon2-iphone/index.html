@@ -66,6 +66,23 @@
       <div class="agent-controls"><button id="buildVideoPlan" class="primary">إعداد مخطط الفيديو</button><button id="exportVideoPlan" class="subtle">تصدير ملف الإنتاج</button></div>
       <div id="videoOutput"><p class="muted">أدخل الموضوع واضغط إعداد مخطط الفيديو.</p></div>
     </section>
+    <section class="panel" id="assetStudio">
+      <div class="section-head"><div><p class="eyebrow">ملفات الإنتاج</p><h2>استوديو الأصول والشخصيات</h2></div><span class="muted" id="assetCount">0 ملفات</span></div>
+      <p class="muted">اربط صورًا وصوتًا بكل مشهد، واحفظ وصف الشخصيات لاستخدامه في تعليمات المشاهد. الملفات تبقى على هذا المتصفح والجهاز.</p>
+      <label for="assetScene">المشهد</label><select id="assetScene" class="search-input"><option value="0">المشهد الأول</option></select>
+      <label for="imageFile">صورة المشهد</label><input id="imageFile" class="search-input" type="file" accept="image/*">
+      <label for="audioFile">ملف الصوت / التعليق</label><input id="audioFile" class="search-input" type="file" accept="audio/*">
+      <div id="assetList" class="projects"><p class="muted">اختر مخطط فيديو ثم أضف ملفاته.</p></div>
+      <div class="quality-gate">
+        <strong>بطاقات الشخصيات</strong>
+        <label for="characterName">اسم الشخصية</label><input id="characterName" class="search-input" placeholder="مثال: رائد">
+        <label for="characterLook">الملامح والملابس الثابتة</label><textarea id="characterLook" rows="3" placeholder="العمر التقريبي للشخصية الكرتونية، شكل الوجه، الشعر، الملابس والألوان..."></textarea>
+        <div class="agent-controls"><button id="saveCharacter" class="primary">حفظ بطاقة الشخصية</button></div>
+        <div id="characterList" class="projects"><p class="muted">لا توجد شخصيات محفوظة.</p></div>
+      </div>
+      <div class="agent-controls"><button id="exportSrt" class="primary">إنشاء ملف ترجمة SRT</button><button id="exportAssetManifest" class="subtle">تصدير قائمة الأصول</button></div>
+      <p class="muted">تنبيه: رفع الملفات وحفظها لا يعني توليد صور أو صوت. لا يوجد هنا TTS أو توليد صور أو مونتاج MP4 أو ثبات آلي للشخصيات.</p>
+    </section>
     <section class="panel" id="researchPanel">
       <div class="section-head"><div><p class="eyebrow">الأدلة والمراجعة</p><h2>مصادر البحث وبوابة الجودة</h2></div><span id="sourceCount" class="muted">0 مصادر</span></div>
       <p class="muted">سجّل المصادر التي راجعتها بنفسك واربطها بالمشروع الحالي. لا يجلب النظام صفحات الإنترنت تلقائيًا في هذه النسخة.</p>
