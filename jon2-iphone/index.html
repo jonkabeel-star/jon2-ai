@@ -52,6 +52,20 @@
       <div class="section-head"><div><p class="eyebrow">استمر من حيث توقفت</p><h2>مشاريعي</h2></div><div class="actions"><button id="exportBtn" class="subtle">تصدير</button><button id="importBtn" class="subtle">استيراد</button><input id="importFile" type="file" accept="application/json" hidden></div></div>
       <div id="projects" class="projects"><p class="muted">لا توجد مشاريع محفوظة بعد.</p></div>
     </section>
+    <section class="panel" id="videoStudio">
+      <div class="section-head"><div><p class="eyebrow">إنتاج المحتوى</p><h2>Video Studio — مخطط الفيديو</h2></div><span class="muted">إنشاء محلي</span></div>
+      <p class="muted">كوّن مسودة إنتاج قابلة للتعديل: فكرة، إعدادات، مشاهد، تعليق صوتي، وتعليمات بصرية. النصوص تُنشأ بقوالب محلية وليست مولّدة بنموذج ذكاء اصطناعي.</p>
+      <label for="videoTopic">موضوع الفيديو</label><textarea id="videoTopic" rows="2" placeholder="مثال: رحلة استكشافية للتعرف على كواكب المجموعة الشمسية"></textarea>
+      <div class="video-settings">
+        <div><label for="videoAudience">الجمهور</label><select id="videoAudience"><option>الأطفال</option><option>العائلة</option><option>الشباب</option><option>الجمهور العام</option></select></div>
+        <div><label for="videoDialect">اللهجة</label><select id="videoDialect"><option value="مصري">مصري</option><option value="فصحى">العربية الفصحى</option><option value="خليجي">خليجي</option></select></div>
+        <div><label for="videoStyle">الأسلوب</label><select id="videoStyle"><option>وثائقي مبسط</option><option>كرتوني مرح</option><option>تعليمي</option><option>قصصي سينمائي</option></select></div>
+        <div><label for="videoFormat">الأبعاد</label><select id="videoFormat"><option>عمودي 9:16</option><option>أفقي 16:9</option><option>مربع 1:1</option></select></div>
+        <div><label for="videoDuration">المدة</label><select id="videoDuration"><option value="60">دقيقة واحدة</option><option value="180" selected>3 دقائق</option><option value="300">5 دقائق</option><option value="600">10 دقائق</option></select></div>
+      </div>
+      <div class="agent-controls"><button id="buildVideoPlan" class="primary">إعداد مخطط الفيديو</button><button id="exportVideoPlan" class="subtle">تصدير ملف الإنتاج</button></div>
+      <div id="videoOutput"><p class="muted">أدخل الموضوع واضغط إعداد مخطط الفيديو.</p></div>
+    </section>
     <section class="panel" id="researchPanel">
       <div class="section-head"><div><p class="eyebrow">الأدلة والمراجعة</p><h2>مصادر البحث وبوابة الجودة</h2></div><span id="sourceCount" class="muted">0 مصادر</span></div>
       <p class="muted">سجّل المصادر التي راجعتها بنفسك واربطها بالمشروع الحالي. لا يجلب النظام صفحات الإنترنت تلقائيًا في هذه النسخة.</p>
