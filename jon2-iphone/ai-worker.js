@@ -2,7 +2,6 @@ import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transfo
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 env.useWasmCache = true;
-env.cacheKey = "jon2-gemma-270m-cache-v1";
 let generator = null;
 let loading = false;
 self.onmessage = async (event) => {
