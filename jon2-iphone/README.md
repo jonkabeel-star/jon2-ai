@@ -23,3 +23,10 @@ If the repository's Pages deployment serves the repository root, open `/jon2-iph
 - Creates an editable six-scene production outline with duration, audience, dialect, style, and aspect ratio settings.
 - Stores drafts in local browser storage and exports a UTF-8 text production brief.
 - Scene text uses deterministic local templates. It does not generate AI scripts, images, voice, subtitles, MP4 files, or publish to YouTube.
+
+## Media Asset Studio
+- Uploads image/audio files per storyboard scene and stores their blobs in IndexedDB on the current browser/device.
+- Stores local character description cards per video.
+- Exports a basic SRT subtitle file using each scene caption and duration, plus a JSON asset manifest (metadata only).
+- Binary assets can be downloaded individually. They are not included in the JSON project backup.
+- Storage quota is browser/device dependent. This module does not generate media, synthesize speech, render MP4, or guarantee character consistency.
