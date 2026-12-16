@@ -28,6 +28,23 @@
       <button id="clearAI" class="subtle">مسح المحادثة المحلية</button>
       <p class="muted">مهم: هذا نموذج مفتوح صغير من عائلة Gemma، وليس أوزان Jon2 الأصلية. لا يستخدم API مدفوعًا ولا يرسل المحادثة إلى خادم استدلال. جودة العربية والاستدلال محدودة وقد يخطئ.</p>
     </section>
+    <section class="panel" id="agentStudio">
+      <div class="section-head"><div><p class="eyebrow">هندسة الأوامر والوكلاء</p><h2>AI Agent Studio</h2></div><span class="muted">محلي</span></div>
+      <p class="muted">ابنِ Master Prompt لمشروعك، ثم شغّل سير عمل منسقًا بأدوار متخصصة باستخدام النموذج المحلي المتاح على جهازك.</p>
+      <label for="masterRole">دور Jon2 الأساسي</label><input id="masterRole" class="search-input" value="مساعد ذكي ومنسق مشاريع عربي">
+      <label for="masterGoal">الهدف الرئيسي والتعليمات</label><textarea id="masterGoal" rows="3" placeholder="اكتب ما الذي تريد من Jon2 إنجازه..."></textarea>
+      <label for="masterRules">قواعد وحدود العمل</label><textarea id="masterRules" rows="3" placeholder="مثال: لا تخترع مصادر، وضّح ما لا تعرفه، لا تنفذ النشر دون موافقتي..."></textarea>
+      <label for="masterFormat">شكل المخرجات</label><select id="masterFormat" class="search-input"><option>خطة عملية بخطوات واضحة</option><option>تقرير منظم مع افتراضات ومخاطر</option><option>جدول مهام ومخرجات لكل وكيل</option><option>سيناريو ومشاهد إنتاج</option></select>
+      <div class="agent-controls"><button id="buildMasterPrompt" class="primary">بناء Master Prompt</button><button id="saveMasterPrompt" class="subtle">حفظ التعليمات</button></div>
+      <textarea id="masterPreview" rows="7" readonly placeholder="سيظهر هنا Master Prompt الذي تم بناؤه..."></textarea>
+      <div class="divider-line"></div>
+      <label for="agentTask">المهمة التي تريد من فريق الوكلاء تنفيذها</label><textarea id="agentTask" rows="3" placeholder="مثال: صمّم خطة فيديو كرتوني من 6 مشاهد عن الفضاء للأطفال باللهجة المصرية."></textarea>
+      <label for="agentRoles">الأدوار المشاركة</label><select id="agentRoles" class="search-input"><option value="تحليل المتطلبات، البحث وتحديد الأدلة، كتابة المحتوى، تصميم المشاهد، مراجعة الجودة">الفريق الكامل (5 أدوار)</option><option value="تحليل المتطلبات، كتابة المحتوى، مراجعة الجودة">محلل + كاتب + مراجع</option><option value="البحث وتحديد الأدلة، تحليل المتطلبات، مراجعة الجودة">باحث + محلل + مراجع</option><option value="كتابة المحتوى، تصميم المشاهد، تخطيط الإنتاج، مراجعة الجودة">كاتب + مصمم مشاهد + منتج + مراجع</option></select>
+      <button id="runAgentWorkflow" class="primary">تشغيل سير عمل الوكلاء بالذكاء الاصطناعي</button>
+      <div id="agentWorkflowStatus" class="ai-progress" role="status">أنشئ Master Prompt واكتب المهمة، ثم شغّل سير العمل عند جاهزية العقل المحلي.</div>
+      <div id="agentWorkflowOutput" class="agent-work-output"><p class="muted">ستظهر نتيجة سير العمل هنا.</p></div>
+      <p class="muted">ملاحظة: الأدوار مراحل تنسيق داخل نموذج محلي واحد، وليست نماذج مستقلة. لا يوجد بحث إنترنت تلقائي أو تنفيذ أدوات خارجية في هذه النسخة.</p>
+    </section>
     <section class="hero">
       <p class="eyebrow">مساحة العمل الخاصة بك</p>
       <h1>أهلًا بك في <span>Jon2</span></h1>
