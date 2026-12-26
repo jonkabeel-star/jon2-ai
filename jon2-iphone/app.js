@@ -106,4 +106,7 @@ function aiStart(){}
 async function aiSend(){const text=$("#aiInput").value.trim();if(!text)return;aiHistory.push({role:"user",content:text});aiChatSave();aiRender();$("#aiInput").value="";aiHistory.push({role:"assistant",content:"تم حفظ رسالتك في المحادثة المحلية. محرك الذكاء الاصطناعي غير موصول حاليًا؛ لذلك لن أختلق ردًا أو أدّعي أن النموذج يعمل."});aiChatSave();aiRender();$("#aiProgress").textContent="المحادثة تعمل دون تنزيل ملفات نموذج. الرد الذكي يحتاج ربط محرك مستقل.";}
 $("#clearAI").onclick=()=>{if(!confirm("مسح سجل محادثة Jon2 المحلي؟"))return;aiHistory=[];aiChatSave();aiRender()};
 aiHistory=aiChatLoad();aiRender();
-if(!navigator.gpu){aiStatus("WebGPU غير متاح","error");$("#aiProgress").textContent="Safari لا يتيح WebGPU في هذه الجلسة. أبقينا الصفحة مستقرة ولم نبدأ تحميل النموذج.";return}try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}aiStart();if(!aiWorker)return;aiBusy=true;$("#startAI").disabled=true;aiControls();aiStatus("جارٍ التجهيز","loading");$("#aiProgress").textContent="بدأ تجهيز النموذج بعد طلبك. اترك الصفحة مفتوحة؛ إذا توقف التحميل لن تعيد الصفحة تشغيله تلقائيًا.";aiWorker.postMessage({type:"load"})};
+$("#sendAI").onclick=aiSend;
+$("#aiInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();aiSend()}});
+aiStatus("المحادثة مفتوحة","ready");
+$("#aiProgress").textContent="يمكنك الكتابة الآن. المحادثة تحفظ الرسائل محليًا دون تنزيل نموذج.";
