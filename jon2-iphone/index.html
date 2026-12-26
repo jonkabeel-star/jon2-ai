@@ -17,17 +17,14 @@
   <main>
     <section class="panel" id="aiBrain">
       <div class="section-head"><div><p class="eyebrow">المساعد الذكي</p><h2>محادثة Jon2 AI</h2></div><span id="aiState" class="ai-state loading">يفتح تلقائيًا</span></div>
-      <p class="muted">المحادثة مفتوحة مباشرة. يعمل العقل المحلي تلقائيًا في الخلفية ويعيد استخدام الملفات المخزنة متى كانت متاحة.</p>
-      <div class="ai-model-row"><span><strong>النموذج:</strong> Gemma 3 270M — نسخة عربية خفيفة Q4</span><small>يتم تجهيز ملفات العقل تلقائيًا عند أول تشغيل</small></div>
-      
-      <button id="startAI" class="primary">تشغيل العقل المحلي</button>
-      <div id="aiProgress" class="ai-progress" role="status">جاري فتح المحادثة وتجهيز العقل المحلي تلقائيًا...</div>
-      <div id="aiMessages" class="ai-messages"><p class="muted">المحادثة جاهزة للفتح. يتم تجهيز النموذج في الخلفية أولًا.</p></div>
+      <p class="muted">المحادثة تفتح فورًا. لا يوجد تنزيل نموذج أو ملف إضافي عند فتح الصفحة.</p>
+<div id="aiProgress" class="ai-progress" role="status">المحادثة مفتوحة. اكتب رسالتك للمتابعة.</div>
+      <div id="aiMessages" class="ai-messages"><p class="muted">مرحبًا بك في محادثة Jon2.</p></div>
       <label for="aiInput">اكتب إلى Jon2</label>
-      <textarea id="aiInput" rows="3" placeholder="اكتب رسالتك إلى Jon2... (سيُفتح الإدخال عند جاهزية العقل المحلي)" disabled></textarea>
-      <div class="composer-row"><span id="aiLocalNote">المحادثة محفوظة محليًا</span><button id="sendAI" class="primary" disabled>إرسال ←</button></div>
+      <textarea id="aiInput" rows="3" placeholder="اكتب رسالتك إلى Jon2..."></textarea>
+      <div class="composer-row"><span id="aiLocalNote">المحادثة محفوظة محليًا</span><button id="sendAI" class="primary">إرسال ←</button></div>
       <button id="clearAI" class="subtle">مسح المحادثة المحلية</button>
-      <p class="muted">مهم: هذا نموذج مفتوح صغير من عائلة Gemma، وليس أوزان Jon2 الأصلية. لا يستخدم API مدفوعًا ولا يرسل المحادثة إلى خادم استدلال. جودة العربية والاستدلال محدودة وقد يخطئ.</p>
+      <p class="muted">المحادثة تحفظ رسائلك محليًا. محرك الرد الذكي غير موصول في وضع فتح المحادثة دون نموذج.</p>
     </section>
     <section class="panel" id="agentStudio">
       <div class="section-head"><div><p class="eyebrow">هندسة الأوامر والوكلاء</p><h2>AI Agent Studio</h2></div><span class="muted">محلي</span></div>
